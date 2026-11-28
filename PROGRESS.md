@@ -1,4 +1,4 @@
-STATUS: IN PROGRESS
+STATUS: COMPLETE
 
 # Progress
 
@@ -379,7 +379,7 @@ Quality pass
 - [x] T9.19b The remove buttons of the header lines and the signers are 40 px (finding 2).
 - [x] T9.19c The titles Page, Header lines and Signatures use the label of the form (finding 3).
 - [x] T9.19d The UI audit skips `[data-drawing]` (finding 4).
-- [ ] T9.20 Final run: `npm ci`, then `npm run gates` (seven gates) and `npm run test:acceptance:pages`; set `STATUS: COMPLETE` only if both pass. Consult the advisor before the last tick.
+- [x] T9.20 Final run: `npm ci`, then `npm run gates` (seven gates) and `npm run test:acceptance:pages`; set `STATUS: COMPLETE` only if both pass. Consult the advisor before the last tick.
 
 ## Needs Harold
 
@@ -455,12 +455,21 @@ Decisions with a default. Build with the default unless this list says otherwise
 | Phase 9: linked tables: when B changes | When a version of A is published; the new values go into a draft of B (one is made when there is none) and B is not published; a value that leaves A stays in B |
 | Phase 9: the notice to the admin | In the app only (the table, a dot in the sidebar, "New" rows); no email; it closes when the draft with the values is published |
 | Phase 9: chains and cycles | A feeds B and B feeds C is allowed; a cycle is refused with the names; a table has one source |
+| Phase 9: a sheet without a layout beside a sheet with one (D137) | The whole file is written by ExcelJS, so the plain sheet keeps its cells but gets the table style of the writer and not the bytes of the old path. A file with no layout at all is byte for byte as before |
+| Phase 9: "Not in A any more" (D140) | Follows the latest published version of A, not the one in effect today, so a dropped value is marked when the version is published |
+| Phase 9: print preview | An estimate (one line per row); Excel decides the real breaks. Its page text is at an 8 px scale and is left out of the font size rule (D138) |
+| Phase 9: drawn icons | The ten icons drawn in the Harold style in Phase 8 (six align, two distribute, grid, maximize) are still drawn by the build; the Harold set has none of them |
 
 ## Blockers
 
 None. The Pages file size blocker of T3.9 is solved by D71.
 
 ## Log
+
+### 2026-11-28 T9.20 Final run
+Ran `npm ci` (exit 0) and then, in one command, `npm run gates` (started 13:50 UTC after the `npm ci`; the first start was lost to a restart of the container and was run again from the beginning): check 2,787 unit tests in 138 files PASS; spike PASS; test:acceptance 45 passed (both datasets of the timesheet flow, the layout files, the generated flow of each Phase 8 step, the print layout flow and the privacy tests); test:e2e 531 passed in 12.3 min (the canvas drag spec inside it, `git diff main -- e2e/canvas-drag.spec.ts` empty); test:ui-rules 6,882 passed in 2.5 h, 2,294 in each of light-1280, light-1440 and dark-1440, none failed, with 74 print group, 75 print preview, 68 link dialog and 34 notice results in each of the three; test:db exit 0 (migration 20261118000021 applied from zero among 1 to 21, Files=21, Tests=629, PASS); test:functions exit 0 (14 passed). The gates command exit 0.
+Then: `npm run test:acceptance:pages` exit 0 (46 passed); `git diff main -- flows/monthly-timesheet.flow.json` empty (main is the merge of PR 22); `git status --porcelain testcase` empty.
+Left for Harold: see "Needs Harold".
 
 ### 2026-11-28 T9.19 UI review of Phase 9, and T9.19a to T9.19d
 Reviewed: the 38 Phase 9 audits in both themes at 1440 px, the screenshots at a tall viewport, the measurements; `docs/UI_AUDIT_P9.md` has nine findings.
