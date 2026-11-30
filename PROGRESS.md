@@ -475,6 +475,10 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 
 ## Log
 
+### 2026-11-30 Final gates skipped by Harold; migration 21 applied by hand
+Harold saw the Reference tables screen fail ("Không tải được các bảng tham chiếu") and asked for the migration to be applied. The Supabase project `workflow-automation-platform` had migrations 1 to 20; migration 21 (`ref_table_links`) was applied to it with the same SQL as `20261118000021_ref_table_links.sql`, and is recorded there as version `20261130030837`. A `supabase db push` from this repository may see the two versions as different.
+Harold checked the branch preview and asked to skip the full gates for PR 25. The run (`npm ci`, `npm run gates`, `test:acceptance:pages`) was stopped before it finished, so there is no result for it. STATUS stays IN PROGRESS: it is not COMPLETE until the gates pass.
+
 ### 2026-11-30 T9.23 Total rows at the bottom of the table
 Changed: `load.ts` (`dropLastRows`, 0 to 10; xlsx holds the last rows back so they are neither written nor counted for the column type; csv drops them with a window after the empty rows), `analyze.ts` (`trailingTotals`, `extendForTotals`, proposal and `proposalToSettings`), `proposal-lines.ts`, `analyze-file.ts`, `input-file-logic.ts`, `input-file-form.tsx`, `bindable.ts` (not bindable, with the reason), messages `engine.layoutDropTotals` and the form texts in `en` and `vi`, fixtures `trailingTotals` in `layout-fixtures.ts`.
 Tests: `load.test.ts` 4, `analyze.test.ts` 4 plus the clear layouts, `forms.test.ts` 3, `layouts.test.ts` and `layout-fixtures.test.ts` with the two new layouts, `e2e/analyze-file.spec.ts` 2, `e2e/input-region.spec.ts` 1, `acceptance/layouts.spec.ts` reads the new layouts.
