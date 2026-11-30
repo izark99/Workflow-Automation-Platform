@@ -371,7 +371,8 @@ function checkOutputSheets(nodes: FlowNode[], edges: FlowEdge[], byId: Map<strin
     const outputOf = (e: FlowEdge): string => e.sourceHandle ?? NODE_PORTS[byId.get(e.source)?.type ?? 'input_file'].outputs[0] ?? 'out';
     let parsed: ReturnType<typeof parseOutputSettings>;
     try {
-      parsed = parseOutputSettings(node.settings, node.id);
+      // A field that holds a parameter is read as the value it can take: the value comes with a run.
+      parsed = parseOutputSettings(withBindingPlaceholders({ nodes: [{ type: node.type, settings: node.settings }] }).nodes[0]!.settings, node.id);
     } catch (e) {
       // The old shape is checked when it runs, as before; a message about `sheets` is shown on the step at once.
       if (e instanceof EngineError && node.settings.sheets !== undefined) errors.push({ code: 'invalid_sheets', message: e.message, nodeId: node.id });
@@ -415,33 +416,44 @@ function checkSheetsVersion(schemaVersion: unknown, nodes: FlowNode[], errors: F
   }
 }
 
-/** A print layout needs schemaVersion 5, and its tokens and parameters must exist (SPEC 16.1 item 4). */
+/** A print layout needs schemaVersion 5, and its tokens and parameters must exist (SPEC 16.1 item 4). Each sheet of an Output step has its own layout (SPEC 17.2). */
 function checkPrintLayouts(schemaVersion: unknown, nodes: FlowNode[], parameters: FlowParameter[], errors: FlowError[]): void {
   const keys = parameters.map((p) => p.key);
   for (const node of nodes) {
-    if (node.type !== 'output' || node.settings.print === undefined) continue;
-    const step = node.label ?? node.id;
-    if (typeof schemaVersion !== 'number' || schemaVersion < PRINT_SCHEMA_VERSION) {
-      errors.push({ ...paramError('engine.printNeedsV5', { step }), nodeId: node.id });
-      continue;
+    if (node.type !== 'output') continue;
+    const name = node.label ?? node.id;
+    // The layouts of the step: one at the top of the settings (the old shape), or one for each sheet that has one. A layout that holds a
+    // parameter is checked as the value it can take (the placeholder of the field): the value comes with a run.
+    const settings = withBindingPlaceholders({ nodes: [{ type: node.type, settings: node.settings }] }).nodes[0]!.settings;
+    const layouts: { raw: unknown; step: string }[] = [];
+    if (settings.print !== undefined) layouts.push({ raw: settings.print, step: name });
+    if (Array.isArray(settings.sheets)) {
+      (settings.sheets as unknown[]).forEach((card, i) => {
+        if (isRecord(card) && card.print !== undefined) layouts.push({ raw: card.print, step: `${name}, sheet ${i + 1}` });
+      });
     }
-    let print: ReturnType<typeof parsePrintSettings>;
-    try {
-      // A field that holds a parameter is checked as the value it can take (the placeholder of the field): the value comes with a run.
-      print = parsePrintSettings(withBindingPlaceholders({ nodes: [{ type: node.type, settings: node.settings }] }).nodes[0]!.settings.print);
-    } catch (e) {
-      if (e instanceof PrintSettingsError) {
-        errors.push({ code: 'invalid_print_layout', message: `Output step "${step}": ${e.message} Change it in the print layout of the step.`, nodeId: node.id });
+    for (const { raw, step } of layouts) {
+      if (step === name && (typeof schemaVersion !== 'number' || schemaVersion < PRINT_SCHEMA_VERSION)) {
+        errors.push({ ...paramError('engine.printNeedsV5', { step }), nodeId: node.id });
         continue;
       }
-      throw e;
-    }
-    for (const problem of printTokenProblems(print, keys)) {
-      errors.push(
-        problem.kind === 'param'
-          ? { ...paramError('engine.printParam', { step, token: problem.token, where: problem.where, key: problem.key ?? '' }), nodeId: node.id }
-          : { ...paramError('engine.printToken', { step, token: problem.token, where: problem.where, tokens: [...PRINT_TOKENS, 'param:key'].map((t) => `{${t}}`).join(' ') }), nodeId: node.id },
-      );
+      let print: ReturnType<typeof parsePrintSettings>;
+      try {
+        print = parsePrintSettings(raw);
+      } catch (e) {
+        if (e instanceof PrintSettingsError) {
+          errors.push({ code: 'invalid_print_layout', message: `Output step "${step}": ${e.message} Change it in the print layout of the step.`, nodeId: node.id });
+          continue;
+        }
+        throw e;
+      }
+      for (const problem of printTokenProblems(print, keys)) {
+        errors.push(
+          problem.kind === 'param'
+            ? { ...paramError('engine.printParam', { step, token: problem.token, where: problem.where, key: problem.key ?? '' }), nodeId: node.id }
+            : { ...paramError('engine.printToken', { step, token: problem.token, where: problem.where, tokens: [...PRINT_TOKENS, 'param:key'].map((t) => `{${t}}`).join(' ') }), nodeId: node.id },
+        );
+      }
     }
   }
 }
@@ -468,7 +480,7 @@ function checkBindings(schemaVersion: unknown, nodes: FlowNode[], parameters: Fl
       if (!known.has(value.$param)) add('engine.bindUnknown', { setting, key: value.$param });
     };
     for (const [setting, value] of Object.entries(node.settings)) {
-      if (BINDABLE_CONTAINERS.includes(setting) && node.type === 'output' && isRecord(value)) {
+      if (BINDABLE_CONTAINERS.includes(setting) && node.type === 'output' && (isRecord(value) || Array.isArray(value))) {
         // The fields of the print layout take a parameter one by one: each `$param` object is checked at its own path.
         for (const b of bindingObjectsIn(value, setting)) check(b.path, b.value);
       } else if (isRecord(value) && '$param' in value) check(setting, value);

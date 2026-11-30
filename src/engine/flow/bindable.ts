@@ -104,8 +104,22 @@ export function printBindable(path: string): BindableSetting | undefined {
   return undefined;
 }
 
+/**
+ * The fields of a sheet of an Output step that take a parameter (SPEC 17.2 item 7): the name, and the text boxes of its print layout
+ * (`sheets.N.print.dateLine`, `sheets.N.print.header.M.text`, ...). The source of a sheet, its sort and its columns do not.
+ */
+export function sheetBindable(path: string): BindableSetting | undefined {
+  const parts = path.split('.');
+  if (parts[0] !== 'sheets' || parts.length < 3 || !/^\d+$/.test(parts[1]!)) return undefined;
+  if (parts.length === 3 && parts[2] === 'name') return text(path, false, 'Sheet1');
+  if (parts[2] !== 'print') return undefined;
+  const field = printBindable(parts.slice(2).join('.'));
+  return field ? { ...field, name: path } : undefined;
+}
+
 export function bindableSetting(type: NodeType, name: string): BindableSetting | undefined {
   if (type === 'output' && name.startsWith('print.')) return printBindable(name);
+  if (type === 'output' && name.startsWith('sheets.')) return sheetBindable(name);
   return BINDABLE_SETTINGS[type].find((s) => s.name === name);
 }
 

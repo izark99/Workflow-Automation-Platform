@@ -141,9 +141,14 @@ export function parseOutputSettings(raw: Record<string, unknown>, nodeId: string
 
 /** Checks all Output steps of a flow together: unique sheet names per workbook, one format per file, one csv step per file. */
 export function checkOutputNodes(flow: Pick<FlowDefinition, 'nodes'>): void {
+  interface Written {
+    step: string;
+    /** How a message names the sheet: `the sheet "Rows"` for the old shape, `Sheet 2 ("Rows")` for a card. */
+    label: string;
+  }
   interface FileEntry {
     format: string;
-    sheets: Map<string, { step: string; name: string }>;
+    sheets: Map<string, Written>;
     steps: string[];
   }
   const files = new Map<string, FileEntry>();
@@ -160,14 +165,17 @@ export function checkOutputNodes(flow: Pick<FlowDefinition, 'nodes'>): void {
     if (s.format === 'csv' && entry.steps.length > 0) {
       fail(`a csv file holds one table, but "${s.file}" has two Output steps ("${entry.steps[0]}" and "${node.id}"). Use xlsx for several sheets, or another file name.`);
     }
-    if (s.sheet !== undefined) {
-      const key = s.sheet.toLowerCase();
+    s.sheets.forEach((sheet, i) => {
+      if (sheet.name === undefined) return;
+      const label = s.shape === 'sheets' ? `Sheet ${i + 1} ("${sheet.name}")` : `the sheet "${sheet.name}"`;
+      const key = sheet.name.toLowerCase();
       const other = entry.sheets.get(key);
       if (other !== undefined) {
-        fail(`the sheet "${s.sheet}" has the same name as the sheet "${other.name}" that step "${other.step}" writes in the file "${s.file}" (sheet names ignore case). Choose another sheet name.`);
+        const where = other.step === node.id ? 'in the same step' : `that step "${other.step}" writes`;
+        fail(`${label} has the same name as ${other.label} ${where} in the file "${s.file}" (sheet names ignore case). Choose another sheet name.`);
       }
-      entry.sheets.set(key, { step: node.id, name: s.sheet });
-    }
+      entry.sheets.set(key, { step: node.id, label });
+    });
     entry.steps.push(node.id);
   }
 }
