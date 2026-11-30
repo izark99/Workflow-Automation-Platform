@@ -239,7 +239,7 @@ export interface ConnectionLike {
 export type ConnectResult = { ok: true; definition: FlowDefinition } | { ok: false; reason: string };
 
 /** True when `from` reaches `to` along the edges. */
-function reaches(def: FlowDefinition, from: string, to: string): boolean {
+export function reaches(def: FlowDefinition, from: string, to: string): boolean {
   const edges = resolvedEdges(def);
   const seen = new Set<string>();
   const stack = [from];
