@@ -130,6 +130,7 @@ export function InputFileForm(props: FormProps) {
           </Button>
         </div>
       </div>
+      <Field label={t('builder.form.input.dropLastRows')} hint={t('builder.form.input.dropLastRowsHint')} inputMode="numeric" value={values.dropLastRows} disabled={readOnly} error={errors.dropLastRows} onChange={(e) => change({ dropLastRows: e.target.value })} />
       <LoadColumnsBar source={own} label={t('builder.form.input.loadOwn')} />
       <ColumnList label={t('builder.form.input.expect')} values={values.expect} columns={own.columns ? own.columns.map((c) => c.name) : null} disabled={readOnly} onChange={(expect) => change({ expect })} />
       <Field label={t('builder.form.input.fillDown')} hint={t('builder.form.input.fillDownHint')} value={values.fillDown} disabled={readOnly} onChange={(e) => change({ fillDown: e.target.value })} />

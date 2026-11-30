@@ -49,10 +49,10 @@ describe('the lines and the signers', () => {
 
 describe('the layout as the group shows it', () => {
   it('shows a bound field as the placeholder of the field, and reads the rest as it is', () => {
-    const p = displayPrint({ ...defaults(), enabled: { $param: 'on' }, paper: { $param: 'p' }, orientation: 'landscape', header: [{ text: { $param: 't' }, align: 'right', bold: { $param: 'b' }, size: 'large' }], signers: [{ title: { $param: 'w' }, line: '(Ký)', name: '' }] })!;
-    expect(p).toMatchObject({ enabled: true, paper: 'A4', orientation: 'landscape' });
-    expect(p.header[0]).toEqual({ text: '', align: 'right', bold: false, size: 'large' });
-    expect(p.signers[0]).toMatchObject({ title: '', line: '(Ký)' });
+    const p = displayPrint({ ...defaults(), orientation: 'landscape', dateLine: { $param: 'd' }, header: [{ text: { $param: 't' }, align: 'right', bold: true, size: 'large' }], signers: [{ title: { $param: 'w' }, line: { $param: 'l' }, name: '' }] })!;
+    expect(p).toMatchObject({ enabled: true, paper: 'A4', orientation: 'landscape', dateLine: '' });
+    expect(p.header[0]).toEqual({ text: '', align: 'right', bold: true, size: 'large' });
+    expect(p.signers[0]).toMatchObject({ title: '', line: '(Ký, ghi rõ họ tên)' });
   });
   it('is null for no layout, and reads a stored layout leniently, with the default for a value that does not read', () => {
     expect(displayPrint(null)).toBeNull();
@@ -99,9 +99,9 @@ describe('the settings of the Output step', () => {
     expect(outputToSettings({ ...back, print: null }, stored).settings!.print).toBeUndefined();
   });
   it('keeps the bindings of the layout when the form stores it', () => {
-    const raw = { ...defaults(), paper: { $param: 'p' } };
+    const raw = { ...defaults(), dateLine: { $param: 'p' } };
     const v = outputFromSettings({ file: 'R', format: 'xlsx', sheet: 'S', print: raw });
-    expect((outputToSettings(v, {}).settings!.print as RawPrint).paper).toEqual({ $param: 'p' });
+    expect((outputToSettings(v, {}).settings!.print as RawPrint).dateLine).toEqual({ $param: 'p' });
   });
   it('reads a stored layout as an object, also one that does not read (the engine names the fault on a run)', () => {
     expect(printFromSettings({ paper: 'B5' })).toEqual({ paper: 'B5' });

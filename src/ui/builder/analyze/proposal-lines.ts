@@ -5,7 +5,7 @@ import { translate } from '../../i18n';
 import type { MessageKey } from '../../i18n';
 import type { FileAnalysis } from './analyze-file';
 
-export type ProposalLineId = 'sheet' | 'headerRow' | 'firstColumn' | 'lastColumn' | 'stopAt' | 'expect' | 'fillDown' | 'ignoreRows';
+export type ProposalLineId = 'sheet' | 'headerRow' | 'firstColumn' | 'lastColumn' | 'stopAt' | 'expect' | 'fillDown' | 'ignoreRows' | 'dropLastRows';
 
 /** One line of the result of the analysis: a setting, its proposed value, how sure the analysis is, and why. */
 export interface ProposalLine {
@@ -27,6 +27,7 @@ const LABELS: Record<ProposalLineId, MessageKey> = {
   expect: 'builder.form.input.expect',
   fillDown: 'builder.form.input.fillDown',
   ignoreRows: 'builder.form.input.ignoreRows',
+  dropLastRows: 'builder.form.input.dropLastRows',
 };
 
 const reasonText = (r: Reason): string => translate(r.id as MessageKey, r.params);
@@ -77,5 +78,6 @@ export function proposalLines(result: FileAnalysis): ProposalLine[] {
   // Nothing found to fill down is an answer, not a doubt.
   lines.push(a.fillDown ? line('fillDown', a.fillDown, (v) => v.join(', ')) : { id: 'fillDown', label: translate(LABELS.fillDown), value: none });
   if (a.ignoreRows) lines.push(line('ignoreRows', a.ignoreRows, (v) => v.map((r) => `${r.column}: ${r.text}`).join('; ')));
+  if (a.dropLastRows) lines.push(line('dropLastRows', a.dropLastRows, (v) => String(v)));
   return lines;
 }

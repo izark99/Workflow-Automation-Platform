@@ -6,7 +6,6 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import * as XLSX from 'xlsx';
 import { seedSnapshot } from '../src/store/seed';
-import { readEntryText, readZipDirectory } from '../src/engine/xlsx-stream/zip';
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-11-17T09:00:00+07:00'));
@@ -60,33 +59,33 @@ const reopen = async (page: Page) => {
 };
 
 test.describe('Print layout with parameters', () => {
-  test('every new field of the group has the link to a parameter: the switch, the page, the date line, each line and each signer', async ({ page }) => {
+  test('only the text boxes of the group have the link to a parameter: the date line, each header line, each signer title, line and name', async ({ page }) => {
     await openOutput(page);
-    for (const field of ['Print layout', 'Paper', 'Orientation', 'Margins', 'Fit all columns on one page wide', 'Repeat the header row', 'Page numbers', 'Header line 1', 'Alignment of line 1', 'Bold line 1', 'Size of line 1', 'Date line', 'Signer title 1', 'Line under the title 1', 'Signer name (optional) 1']) {
-      await expect(linkButton(page, field), field).toBeVisible();
+    for (const field of ['Header line 1', 'Date line', 'Signer title 1', 'Line under the title 1', 'Signer name (optional) 1']) await expect(linkButton(page, field), field).toBeVisible();
+    // The switches, the choices and the buttons are set in the form: no link beside them.
+    for (const field of ['Print layout', 'Paper', 'Orientation', 'Margins', 'Fit all columns on one page wide', 'Repeat the header row', 'Page numbers', 'Alignment of line 1', 'Bold line 1', 'Size of line 1']) {
+      await expect(linkButton(page, field), field).toHaveCount(0);
     }
+    await expect(group(page).getByRole('button', { name: /^Use a parameter for/ })).toHaveCount(5);
   });
 
-  test('a field is bound to a parameter that fits its type, is kept when the step is opened again, and gives back its fixed value', async ({ page }) => {
+  test('a text box is bound to a parameter that fits it, is kept when the step is opened again, and gives back its fixed value', async ({ page }) => {
     await openOutput(page);
-    // A choice takes a text or a list parameter, a switch takes a yes/no parameter, a text takes a text parameter.
-    await linkButton(page, 'Orientation').click();
+    // A text box takes a text or a list parameter, not a yes/no one.
+    await linkButton(page, 'Header line 1').click();
     await expect(page.getByRole('option')).toHaveCount(3);
     await expect(page.getByRole('option', { name: /^Bold title/ })).toHaveCount(0);
     await page.keyboard.press('Escape');
-    await bind(page, 'Orientation', 'Page orientation');
-    await expect(group(page).getByRole('button', { name: /^Orientation/ })).toHaveCount(0);
-    await expect(group(page)).toContainText('Page orientation');
     await bind(page, 'Header line 1', 'Report title');
-    await bind(page, 'Bold line 1', 'Bold title');
-    await bind(page, 'Signer title 1', 'Signer');
     await expect(group(page).getByRole('textbox', { name: 'Header line 1' })).toHaveCount(0);
-    await expect(group(page).getByRole('switch', { name: 'Bold line 1' })).toHaveCount(0);
-    await reopen(page);
-    for (const parameter of ['Page orientation', 'Report title', 'Bold title', 'Signer']) await expect(group(page)).toContainText(parameter);
     // Back to a fixed value: the value it had.
-    await group(page).getByText('Orientation', { exact: true }).locator('xpath=ancestor::div[contains(@class,"wrap")][1]').getByRole('button', { name: 'Use a fixed value' }).click();
-    await expect(group(page).getByRole('button', { name: /^Orientation/ })).toContainText('Portrait');
+    await group(page).getByText('Header line 1', { exact: true }).locator('xpath=ancestor::div[contains(@class,"wrap")][1]').getByRole('button', { name: 'Use a fixed value' }).click();
+    await expect(group(page).getByRole('textbox', { name: 'Header line 1' })).toHaveValue('Fixed title');
+    // Bound again, and kept when the step is opened again.
+    await bind(page, 'Header line 1', 'Report title');
+    await bind(page, 'Signer title 1', 'Signer');
+    await reopen(page);
+    for (const parameter of ['Report title', 'Signer']) await expect(group(page)).toContainText(parameter);
   });
 
   test('a binding stays with its line when another line is removed', async ({ page }) => {
@@ -102,31 +101,25 @@ test.describe('Print layout with parameters', () => {
 
   test('the Test tab lists the bound fields with what a run uses, and the print preview draws the test values', async ({ page }) => {
     await openOutput(page);
-    await bind(page, 'Orientation', 'Page orientation');
     await bind(page, 'Header line 1', 'Report title');
     await panel(page).getByRole('tab', { name: 'Test' }).click();
     const bound = panel(page).getByRole('group', { name: 'Settings that use a parameter' });
-    await expect(bound).toContainText('Orientation');
     await expect(bound).toContainText('Header line 1');
     await panel(page).locator('input[type=file]').first().setInputFiles(csv(5));
     await panel(page).getByRole('button', { name: 'Preview first rows' }).click();
     const box = panel(page).getByRole('region', { name: 'Print preview' }).getByRole('img').first();
     await expect(box).toBeVisible({ timeout: 60_000 });
-    // The default of the parameter is portrait and the title is "BÁO CÁO".
-    const portrait = await box.boundingBox();
-    expect(portrait!.width / portrait!.height).toBeLessThan(1);
+    // The default of the parameter is "BÁO CÁO".
     expect(((await box.textContent()) ?? '').replace(/\s+/g, '')).toContain('BÁOCÁO');
-    // Landscape as a test value: the page is drawn wider than tall.
-    await panel(page).getByRole('button', { name: /^Page orientation/ }).click();
-    await page.getByRole('option', { name: 'landscape', exact: true }).click();
+    // Another test value: the page is drawn with it.
+    await panel(page).getByRole('textbox', { name: 'Report title' }).fill('XYZ');
     await panel(page).getByRole('button', { name: 'Preview first rows' }).click();
     await expect(async () => {
-      const landscape = await panel(page).getByRole('region', { name: 'Print preview' }).getByRole('img').first().boundingBox();
-      expect(landscape!.width / landscape!.height).toBeGreaterThan(1);
+      expect(((await panel(page).getByRole('region', { name: 'Print preview' }).getByRole('img').first().textContent()) ?? '').replace(/\s+/g, '')).toContain('XYZ');
     }).toPass({ timeout: 60_000 });
   });
 
-  test('a run uses the values of the parameters: the orientation and the title of the downloaded file are the ones that were entered', async ({ page }) => {
+  test('a run uses the values of the parameters: the header line and the signer of the downloaded file are the ones that were entered', async ({ page }) => {
     test.setTimeout(120_000);
     await seed(page, 'published');
     await page.goto('/flows/flow-pp/versions/1');
@@ -135,27 +128,24 @@ test.describe('Print layout with parameters', () => {
     await page.getByRole('dialog').getByRole('button', { name: 'Create version' }).click();
     await page.locator('.react-flow__node').filter({ hasText: 'Out' }).click();
     await panel(page).getByRole('tab', { name: 'Configure' }).click();
-    await bind(page, 'Orientation', 'Page orientation');
     await bind(page, 'Header line 1', 'Report title');
+    await bind(page, 'Signer title 1', 'Signer');
     await page.getByRole('banner').getByRole('button', { name: 'Publish' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Publish' }).click();
     await expect(page.getByRole('status').filter({ hasText: 'published.' })).toBeVisible();
     await page.getByRole('banner').getByRole('link', { name: 'Run' }).click();
     await page.locator('input[type=file]').first().setInputFiles(csv(5));
-    await page.getByRole('button', { name: /^Page orientation/ }).click();
-    await page.getByRole('option', { name: 'landscape', exact: true }).click();
     await page.getByRole('textbox', { name: 'Report title' }).fill('TIÊU ĐỀ TỪ THAM SỐ');
+    await page.getByRole('textbox', { name: 'Signer' }).fill('NGƯỜI KÝ TỪ THAM SỐ');
     await page.getByRole('button', { name: 'Run flow', exact: true }).click();
     await expect(page.getByRole('heading', { name: /run finished/ })).toBeVisible({ timeout: 90_000 });
     await expect(page.getByRole('button', { name: /^Download .*\.xlsx$/ }).locator('xpath=..')).toContainText('Print layout');
     const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /^Download .*\.xlsx$/ }).click()]);
     const file = path.join(mkdtempSync(path.join(tmpdir(), 'dfw-')), download.suggestedFilename());
     await download.saveAs(file);
-    const bytes = new Uint8Array(readFileSync(file));
-    const wb = XLSX.read(bytes, { type: 'array' });
+    const wb = XLSX.read(new Uint8Array(readFileSync(file)), { type: 'array' });
+    const values = Object.values(wb.Sheets.People!).map((c) => (c as { v?: unknown }).v);
     expect(wb.Sheets.People!.A1!.v).toBe('TIÊU ĐỀ TỪ THAM SỐ');
-    const blob = new Blob([bytes as BlobPart]);
-    const sheet = await readEntryText(blob, (await readZipDirectory(blob)).get('xl/worksheets/sheet1.xml')!);
-    expect(sheet).toContain('orientation="landscape"');
+    expect(values).toContain('NGƯỜI KÝ TỪ THAM SỐ');
   });
 });

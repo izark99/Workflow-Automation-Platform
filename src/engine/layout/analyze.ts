@@ -46,6 +46,8 @@ export interface LayoutAnalysis {
   fillDown?: Proposed<string[]>;
   /** Rows inside the table that look like totals. */
   ignoreRows?: Proposed<{ column: string; text: string }[]>;
+  /** The last rows of the table that are sums of the rows above (1 or 2): proposed to be left out. Rows with a total word are in `ignoreRows`. */
+  dropLastRows?: Proposed<number>;
   /** The first table: where it is, in 1-based rows and columns. */
   region?: TableRegion;
   /** The column names that the table has, empty names as `Column N`. */
@@ -126,6 +128,67 @@ const startsWithWord = (text: string, words: readonly string[]): string | undefi
   return words.find((w) => t.startsWith(w.trim().toLowerCase()) && (w.endsWith(' ') || w.endsWith(':') || t.length === w.trim().length || !/\p{L}/u.test(t[w.trim().length] ?? ' ')));
 };
 
+const MAX_TRAILING_TOTALS = 2;
+const asNumber = (v: RawCell | undefined): number | undefined => {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : undefined;
+  if (typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v.trim())) return Number(v);
+  return undefined;
+};
+const sameSum = (a: number, b: number): boolean => Math.abs(a - b) <= 0.005 + 1e-9 * Math.abs(b);
+
+/**
+ * One or two rows at the end of the table that are the sums of the numbers above them. A row counts when a column has the
+ * sum of its numbers (at least two numbers, a sum that is not 0) in that row, and either two columns do, or the row has an
+ * empty cell or a text. Rows that the "rows to ignore" already take out do not count. Never looks at what the values are.
+ */
+function trailingTotals(rows: RawCell[][], b: Block, ignore: { column: string; text: string }[], names: string[]): Proposed<number> | undefined {
+  const isIgnored = (row: RawCell[]): boolean => ignore.some((i) => row.some((v, c) => typeof v === 'string' && startsWithWord(v, [i.text]) !== undefined && names[c - b.first] === i.column));
+  const body: { at: number; row: RawCell[] }[] = [];
+  for (let r = b.header + 1; r <= b.last; r++) {
+    const row = rows[r]!;
+    if (row.slice(b.first, b.end + 1).some(filled) && !isIgnored(row)) body.push({ at: r, row });
+  }
+  const columns = Array.from({ length: b.end - b.first + 1 }, (_, i) => b.first + i);
+  /** Is the row at `index` of the body the sum of the body rows from 0 up to `until` (exclusive)? */
+  const isSum = (index: number, until: number): { ok: boolean; matches: number } => {
+    let matches = 0;
+    for (const c of columns) {
+      const total = asNumber(body[index]!.row[c]);
+      if (total === undefined) continue;
+      const above = body.slice(0, until).map((x) => asNumber(x.row[c])).filter((n): n is number => n !== undefined);
+      if (above.length < 2) continue;
+      const sum = above.reduce((t, n) => t + n, 0);
+      if (sum !== 0 && sameSum(sum, total)) matches++;
+    }
+    const row = body[index]!.row;
+    const cells = columns.map((c) => row[c]);
+    const partial = cells.some((v) => !filled(v)) || cells.some((v) => filled(v) && asNumber(v) === undefined);
+    return { ok: matches >= 2 || (matches === 1 && partial), matches };
+  };
+  const last = body.length - 1;
+  if (body.length < 4) return undefined;
+  let count = 0;
+  if (isSum(last, last).ok) count = 1;
+  // A second total row: the one before the last is the sum of the data above it, and the last repeats it or adds to it.
+  if (last - 1 >= 3 && isSum(last - 1, last - 1).ok && (isSum(last, last - 1).ok || isSum(last, last).ok)) count = MAX_TRAILING_TOTALS;
+  if (count === 0) return undefined;
+  const first = body[last - count + 1]!;
+  const strong = isSum(last - count + 1, last - count + 1).matches >= 2;
+  return { value: count, confidence: strong ? 'high' : 'medium', reason: { id: 'engine.layoutDropTotals', params: { n: count, row: first.at + 1 } } };
+}
+
+/** A total row has often one cell only (the sum), which is too sparse for the table: the rows right under it that are sums join it. */
+function extendForTotals(rows: RawCell[][], b: Block): Block {
+  for (const k of [2, 1]) {
+    const next = { ...b, last: b.last + k };
+    const added = rows.slice(b.last + 1, next.last + 1);
+    if (added.length < k || added.some((row) => !row.slice(b.first, b.end + 1).some(filled))) continue;
+    const found = trailingTotals(rows, next, [], []);
+    if (found && found.value >= k) return next;
+  }
+  return b;
+}
+
 /**
  * Looks for the table in the cells of one sheet and proposes the region settings of an Input step. Rows and columns are
  * 1-based in the result, as in the file.
@@ -140,7 +203,7 @@ export function analyzeLayout(grid: Grid, options: AnalyzeOptions = {}): LayoutA
   const blocks = findBlocks(rows);
   if (blocks.length === 0) return { ...base, found: false, noTable: { id: 'engine.layoutNoTable', params: {} } };
 
-  const b = blocks[0]!;
+  const b = extendForTotals(rows, blocks[0]!);
   const many = blocks.length > 1;
   const headerRow = b.header + 1;
   const dataRows = b.last - b.header;
@@ -224,6 +287,9 @@ export function analyzeLayout(grid: Grid, options: AnalyzeOptions = {}): LayoutA
     }
   });
 
+  // Total rows under the data that carry no total word: a row whose number is the sum of the numbers above it.
+  const drop = trailingTotals(rows, b, ignore, names);
+
   // What is left out.
   const leftOut: LayoutAnalysis['leftOut'] = {};
   const firstText = rows.findIndex((r) => r.some(filled));
@@ -243,6 +309,7 @@ export function analyzeLayout(grid: Grid, options: AnalyzeOptions = {}): LayoutA
     region: { headerRow, firstColumn: b.first + 1, lastColumn: b.end + 1, lastRow: b.last + 1 },
     expect: { value: names.filter((_, i) => filled(headerCells[i])), confidence: headerConfidence, reason: { id: 'engine.layoutExpectNames', params: {} } },
     ...(fill.length > 0 ? { fillDown: { value: fill, confidence: 'medium' as const, reason: fillReason! } } : {}),
+    ...(drop ? { dropLastRows: drop } : {}),
     ...(ignore.length > 0 ? { ignoreRows: { value: ignore, confidence: 'medium' as const, reason: ignoreReason! } } : {}),
     columns: names,
     leftOut,
@@ -263,6 +330,7 @@ export function proposalToSettings(a: LayoutAnalysis): Record<string, unknown> {
   if (a.expect && a.expect.value.length > 0) s.expect = a.expect.value;
   if (a.fillDown) s.fillDown = a.fillDown.value;
   if (a.ignoreRows) s.ignoreRows = a.ignoreRows.value;
+  if (a.dropLastRows) s.dropLastRows = a.dropLastRows.value;
   return s;
 }
 

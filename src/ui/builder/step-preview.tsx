@@ -85,7 +85,7 @@ export function StepPreview({ flowName, definition, step, files, onFile, refTabl
   const bound = stepBindingResults(step, parametersOf(definition), values);
   const key = previewKey(target.definition, target.nodeId, target.handle, date) + JSON.stringify(values);
   // The layout with the test values put in the fields that hold a parameter (SPEC 13.3): the preview draws what a run with these values writes.
-  const print = printOf(step, parametersOf(definition), values);
+  const print = printOf(step, used, values);
 
   const run = async (part: PreviewPart = 'first', limit?: number): Promise<void> => {
     abort.current?.abort();

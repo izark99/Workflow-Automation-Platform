@@ -23,16 +23,12 @@ export interface PrintGroupProps {
 const ALIGN_ICONS: Record<Align, IconName> = { left: 'align-left', center: 'align-center-h', right: 'align-right' };
 
 /** One labelled dropdown of a fixed list. */
-function Choice<T extends string>({ label, prefix, list, value, onChange, disabled, min, bind }: { label: string; prefix: string; list: readonly T[]; value: T; onChange: (v: T) => void; disabled: boolean; min?: number; /** The path of the field, for the parameter control. */ bind: string }) {
+function Choice<T extends string>({ label, prefix, list, value, onChange, disabled, min }: { label: string; prefix: string; list: readonly T[]; value: T; onChange: (v: T) => void; disabled: boolean; min?: number}) {
   const t = useT();
   return (
     <div className={styles.cell} style={min ? { minWidth: min, flex: `1 1 ${min}px` } : undefined}>
-      <Bind name={bind} label={label}>
-        <div>
-          <span className={styles.label}>{label}</span>
-          <Dropdown label={label} options={list.map((x) => ({ value: x, label: t(`${prefix}.${x}` as MessageKey) }))} value={value} disabled={disabled} width="100%" onChange={(v) => onChange(v as T)} />
-        </div>
-      </Bind>
+      <span className={styles.label}>{label}</span>
+      <Dropdown label={label} options={list.map((x) => ({ value: x, label: t(`${prefix}.${x}` as MessageKey) }))} value={value} disabled={disabled} width="100%" onChange={(v) => onChange(v as T)} />
     </div>
   );
 }
@@ -54,11 +50,9 @@ export function PrintGroup({ value, parameterKeys, readOnly, onChange }: PrintGr
   return (
     <div role="group" aria-label={t('builder.print.title')} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <span className={styles.labelRow} style={{ marginBottom: 0 }}>
-        <Bind name="print.enabled" label={t('builder.print.title')}>
-          <Switch checked={shown?.enabled === true} disabled={readOnly} onChange={(next) => onChange(switchPrint(value, next))}>
-            {t('builder.print.title')}
-          </Switch>
-        </Bind>
+        <Switch checked={shown?.enabled === true} disabled={readOnly} onChange={(next) => onChange(switchPrint(value, next))}>
+          {t('builder.print.title')}
+        </Switch>
         <InfoTip label={t('builder.print.title')}>{t('builder.print.hint')}</InfoTip>
       </span>
       {p && errors ? (
@@ -66,19 +60,13 @@ export function PrintGroup({ value, parameterKeys, readOnly, onChange }: PrintGr
           <section aria-label={t('builder.print.page')} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <SectionLabel label={t('builder.print.page')} flush />
             <div className={styles.line}>
-              <Choice bind="print.paper" label={t('builder.print.paper')} prefix="builder.print.papers" list={PAPERS} value={p.paper} disabled={readOnly} onChange={(paper) => change(setField(raw, 'paper', paper))} />
-              <Choice bind="print.orientation" label={t('builder.print.orientation')} prefix="builder.print.orientations" list={ORIENTATIONS} value={p.orientation} disabled={readOnly} onChange={(orientation) => change(setField(raw, 'orientation', orientation))} />
+              <Choice label={t('builder.print.paper')} prefix="builder.print.papers" list={PAPERS} value={p.paper} disabled={readOnly} onChange={(paper) => change(setField(raw, 'paper', paper))} />
+              <Choice label={t('builder.print.orientation')} prefix="builder.print.orientations" list={ORIENTATIONS} value={p.orientation} disabled={readOnly} onChange={(orientation) => change(setField(raw, 'orientation', orientation))} />
             </div>
-            <Choice bind="print.margins" label={t('builder.print.margins')} prefix="builder.print.marginsList" list={MARGINS} value={p.margins} disabled={readOnly} onChange={(margins) => change(setField(raw, 'margins', margins))} />
-            <Bind name="print.fitWidth" label={t('builder.print.fitWidth')}>
-              <Switch checked={p.fitWidth} disabled={readOnly} onChange={(fitWidth) => change(setField(raw, 'fitWidth', fitWidth))}>{t('builder.print.fitWidth')}</Switch>
-            </Bind>
-            <Bind name="print.repeatHeader" label={t('builder.print.repeatHeader')}>
-              <Switch checked={p.repeatHeader} disabled={readOnly} onChange={(repeatHeader) => change(setField(raw, 'repeatHeader', repeatHeader))}>{t('builder.print.repeatHeader')}</Switch>
-            </Bind>
-            <Bind name="print.pageNumbers" label={t('builder.print.pageNumbers')}>
-              <Switch checked={p.pageNumbers} disabled={readOnly} onChange={(pageNumbers) => change(setField(raw, 'pageNumbers', pageNumbers))}>{t('builder.print.pageNumbers')}</Switch>
-            </Bind>
+            <Choice label={t('builder.print.margins')} prefix="builder.print.marginsList" list={MARGINS} value={p.margins} disabled={readOnly} onChange={(margins) => change(setField(raw, 'margins', margins))} />
+            <Switch checked={p.fitWidth} disabled={readOnly} onChange={(fitWidth) => change(setField(raw, 'fitWidth', fitWidth))}>{t('builder.print.fitWidth')}</Switch>
+            <Switch checked={p.repeatHeader} disabled={readOnly} onChange={(repeatHeader) => change(setField(raw, 'repeatHeader', repeatHeader))}>{t('builder.print.repeatHeader')}</Switch>
+            <Switch checked={p.pageNumbers} disabled={readOnly} onChange={(pageNumbers) => change(setField(raw, 'pageNumbers', pageNumbers))}>{t('builder.print.pageNumbers')}</Switch>
           </section>
 
           <section aria-label={t('builder.print.headerLines')} style={{ display: 'flex', flexDirection: 'column' }}>
@@ -96,19 +84,15 @@ export function PrintGroup({ value, parameterKeys, readOnly, onChange }: PrintGr
                   </Button>
                 </div>
                 <div className={styles.line} style={{ flexWrap: 'wrap', alignItems: 'center' }}>
-                  <Bind name={`print.header.${i}.align`} label={numbered(t('builder.print.align'), i + 1)}>
-                    <div role="group" aria-label={numbered(t('builder.print.align'), i + 1)} className={own.aligns}>
-                      {ALIGNS.map((a) => (
-                        <Button key={a} icon size="sm" aria-pressed={line.align === a} disabled={readOnly} aria-label={t(`builder.print.aligns.${a}` as MessageKey, { n: i + 1 })} onClick={() => change(patchLine(raw, i, { align: a }))}>
-                          <Icon name={ALIGN_ICONS[a]} />
-                        </Button>
-                      ))}
-                    </div>
-                  </Bind>
-                  <Bind name={`print.header.${i}.bold`} label={numbered(t('builder.print.bold'), i + 1)}>
-                    <Switch checked={line.bold} disabled={readOnly} onChange={(bold) => change(patchLine(raw, i, { bold }))}>{numbered(t('builder.print.bold'), i + 1)}</Switch>
-                  </Bind>
-                  <Choice bind={`print.header.${i}.size`} label={numbered(t('builder.print.size'), i + 1)} prefix="builder.print.sizes" list={SIZES} value={line.size} disabled={readOnly} min={120} onChange={(size) => change(patchLine(raw, i, { size }))} />
+                  <div role="group" aria-label={numbered(t('builder.print.align'), i + 1)} className={own.aligns}>
+                    {ALIGNS.map((a) => (
+                      <Button key={a} icon size="sm" aria-pressed={line.align === a} disabled={readOnly} aria-label={t(`builder.print.aligns.${a}` as MessageKey, { n: i + 1 })} onClick={() => change(patchLine(raw, i, { align: a }))}>
+                        <Icon name={ALIGN_ICONS[a]} />
+                      </Button>
+                    ))}
+                  </div>
+                  <Switch checked={line.bold} disabled={readOnly} onChange={(bold) => change(patchLine(raw, i, { bold }))}>{numbered(t('builder.print.bold'), i + 1)}</Switch>
+                  <Choice label={numbered(t('builder.print.size'), i + 1)} prefix="builder.print.sizes" list={SIZES} value={line.size} disabled={readOnly} min={120} onChange={(size) => change(patchLine(raw, i, { size }))} />
                 </div>
               </div>
             ))}

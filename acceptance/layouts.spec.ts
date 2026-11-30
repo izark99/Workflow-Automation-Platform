@@ -30,6 +30,7 @@ async function run(page: Page, layout: Layout, overrides: Record<string, unknown
           stopAt: t.stop,
           ignoreRows: t.ignoreRows,
           fillDown: t.fillDown,
+          ...(t.dropLastRows ? { dropLastRows: t.dropLastRows } : {}),
           // A column with no name in the file has no name to require.
           expect: t.columns.filter((c) => !/^Column \d+$/.test(c)),
           ...overrides,

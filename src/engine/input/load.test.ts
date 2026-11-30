@@ -52,6 +52,7 @@ describe('parseInputSettings', () => {
       stopAt: { kind: 'end' },
       ignoreRows: [],
       expect: [],
+      dropLastRows: 0,
     });
   });
   it('rejects bad settings with a message that names the setting', () => {
@@ -302,5 +303,33 @@ describe('runFlow with files', () => {
       files: { Main: csvFile('A\n1\n') },
     }).catch((e: unknown) => e);
     expect((err as EngineError).code).toBe('invalid_settings');
+  });
+});
+
+describe('dropLastRows: the total rows under the table', () => {
+  const parse = (extra: Record<string, unknown>) => parseInputSettings({ key: 'k', ...extra }, 'n');
+  const aoa = [['Code', 'Amount'], ['A', 10], ['B', 20], ['C', 30], ['Total', 60]];
+  const csv = 'Code,Amount\nA,10\nB,20\nC,30\nTotal,60\n';
+  it('is a whole number from 0 to 10, 0 when absent', () => {
+    expect(parse({}).dropLastRows).toBe(0);
+    expect(parse({ dropLastRows: 2 }).dropLastRows).toBe(2);
+    for (const bad of [-1, 11, 1.5, '1', null]) expect(() => parse({ dropLastRows: bad }), String(bad)).toThrow(/dropLastRows/);
+  });
+  it('leaves out the last rows of an xlsx table, and the type of a column ignores them', async () => {
+    expect((await load(xlsxFile(aoa), { dropLastRows: 1 })).rows).toEqual([['A', 10], ['B', 20], ['C', 30]]);
+    const two = await load(xlsxFile([...aoa, ['Σ', 'see above']]), { dropLastRows: 2 });
+    expect(two.rows).toHaveLength(3);
+    expect(two.columns[1]?.type).toBe('number');
+    expect((await load(xlsxFile(aoa))).rows).toHaveLength(4);
+  });
+  it('leaves out the last rows of a csv table, the same as xlsx', async () => {
+    expect((await load(csvFile(csv), { dropLastRows: 1 })).rows).toEqual([['A', 10], ['B', 20], ['C', 30]]);
+    expect((await load(csvFile(csv + 'Grand,60\n'), { dropLastRows: 2 })).rows).toHaveLength(3);
+  });
+  it('counts after the rows to ignore and the empty rows, and a count beyond the table gives no rows', async () => {
+    const withBlank = [['Code', 'Amount'], ['A', 10], ['B', 20], ['Sub', 30], [], ['Total', 60], []];
+    expect((await load(xlsxFile(withBlank), { dropLastRows: 1, ignoreRows: [{ column: 'Code', text: 'Sub' }] })).rows).toEqual([['A', 10], ['B', 20]]);
+    expect((await load(xlsxFile(aoa), { dropLastRows: 10 })).rows).toEqual([]);
+    expect((await load(csvFile(csv), { dropLastRows: 10 })).rows).toEqual([]);
   });
 });
