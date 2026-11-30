@@ -1,0 +1,25 @@
+{
+  "v": 3,
+  "assetGroups": {},
+  "blobs": {},
+  "createdOnFiles": {
+    "at": "2026-11-27T10:00:00Z",
+    "v": 1
+  },
+  "docs": {
+    "readme": "project/README.md",
+    "sections": []
+  },
+  "groups": [],
+  "lastChange": {
+    "at": "2026-11-27T14:30:00Z",
+    "by": "Harold",
+    "note": "Added the rest of the Lucian library (480 elements in total, grouped by Lucian category plus Core) and switched the accent from violet to cyan.",
+    "via": "Claude"
+  },
+  "layout": "files",
+  "libraries": [],
+  "namespace": "HaroldLucian",
+  "sections": {},
+  "title": "Harold Lucian"
+}

@@ -1,0 +1,22 @@
+<!-- @dsCard group="Core · Data" height=340 subtitle="Lucian #095" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>BarChart</title>
+<style>html,body{margin:0;background:var(--ux-page)} body{display:grid;place-items:center;min-height:340px}</style>
+</head>
+<body>
+<div class="ux u095">
+  <div class="u095-h">
+    <div><div class="u095-top"><small class="u095-lab">This week</small><span class="u095-dl"></span></div><div class="u095-v"><b>₫0K</b></div></div>
+    <div class="u095-seg" role="group" aria-label="Period"><button type="button" aria-pressed="true">W</button><button type="button" aria-pressed="false">M</button><button type="button" aria-pressed="false">Y</button></div>
+  </div>
+  <div class="u095-ch">
+    <div class="u095-grid" aria-hidden="true"></div>
+    <div class="u095-bars" role="group" aria-label="Sales bars"></div>
+    <div class="u095-avg" aria-hidden="true"><span></span></div>
+    <div class="u095-tip" aria-hidden="true"><span></span><small></small></div>
+  </div>
+</div>
+<script>HaroldLucian.init(document.querySelector('.u095'));</script>
+</body>
+</html>

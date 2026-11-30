@@ -1,0 +1,30 @@
+<!-- @dsCard group="Core · Selection" height=340 subtitle="Lucian #031" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Select</title>
+<style>html,body{margin:0;background:var(--ux-page)} body{display:grid;place-items:center;min-height:340px}</style>
+</head>
+<body>
+<div class="ux u031">
+  <p class="u031-h">Region & language</p>
+  <div class="u031-f">
+    <span class="u031-lab">Display language</span>
+    <button class="u031-btn" type="button" aria-haspopup="listbox" aria-expanded="false">
+      <span class="u031-flag" style="--c:linear-gradient(140deg,#3D6BFF,#FF6B6B)" aria-hidden="true">EN</span>
+      <span class="u031-v"><b>English</b><small>United States</small></span>
+      <svg class="u031-car" viewBox="0 0 18 18" aria-hidden="true"><path d="M4.5 7l4.5 4.5L13.5 7"/></svg>
+    </button>
+    <ul class="u031-list" role="listbox" tabindex="-1" aria-label="Display language"><li class="u031-hl" role="presentation" aria-hidden="true"></li></ul>
+  </div>
+  <div class="u031-f">
+    <span class="u031-lab">Time zone</span>
+    <button class="u031-btn" type="button" tabindex="-1" aria-disabled="true">
+      <span class="u031-flag" style="--c:linear-gradient(140deg,#22C3A6,#0EA5E9)" aria-hidden="true">+9</span>
+      <span class="u031-v"><b>Seoul</b><small>GMT+9 · Set automatically</small></span>
+    </button>
+  </div>
+  <button class="u031-save" type="button">Save</button>
+</div>
+<script>HaroldLucian.init(document.querySelector('.u031'));</script>
+</body>
+</html>

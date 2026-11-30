@@ -1,0 +1,21 @@
+<!-- @dsCard group="Toggles & Pickers" height=340 subtitle="Lucian #013" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>StretchySwitch</title>
+<style>html,body{margin:0;background:var(--ux-page)} body{display:grid;place-items:center;min-height:340px}</style>
+</head>
+<body>
+<div class="ux u013">
+  <button class="u013-sw" type="button" role="switch" aria-checked="false">
+    <span class="u013-knob" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path class="u013-x" d="M7.5 7.5l9 9M16.5 7.5l-9 9"/><path class="u013-v" d="M5.5 12.5l4.5 4.5 8.5-9"/></svg>
+    </span>
+  </button>
+  <div class="u013-txt">
+    <b class="u013-lab">Do Not Disturb</b>
+    <span class="u013-sub" aria-live="polite"><span>Notifications ring as usual</span><span>Silenced until 8 AM tomorrow</span></span>
+  </div>
+</div>
+<script>HaroldLucian.init(document.querySelector('.u013'));</script>
+</body>
+</html>

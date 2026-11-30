@@ -40,6 +40,8 @@ If this file and `testcase/TEST_RULES.md` disagree, `TEST_RULES.md` wins.
 - Phase 6: smooth dragging of steps on the canvas, input files with a table inside a larger sheet (a region, a stop rule, analysis of a sample file in the browser), every input box of a step that can take a parameter, and a Reference table step that puts a shared table on the canvas (section 13)
 - Phase 8: faster building of a flow (auto arrange, align and distribute, adding a step after the selected one and connecting it, duplicating and copying steps), the preview in a large popup, and seven new steps: Sort, Remove duplicates, Top N, Split column, Clean text, Check and Compare (section 15)
 - Phase 9: a print layout for the Output step (a header block, a table that repeats its header row, a signature block, page numbers, an xlsx that prints as it is), and reference tables that take their values from a column of another table, with a notice to the admin when new values appear (section 16)
+- Phase 10: zoom in the print preview, and an Output step that writes several sheets, each taken from a step of the flow (section 17)
+- Phase 11: the UI restyled to the design system Harold Lucian of 27 Nov 2026 (solid cards, one cyan accent, capsule buttons, spring motion), with the Lucian elements for the main controls (section 18)
 
 **Out of scope for the MVP**
 
@@ -238,6 +240,8 @@ fixed values in the flow.
 | 7. Harold design system | Section 14 | The same gates pass in one clean run, with no change to `src/engine/`, `src/store/`, `supabase/` and the flow file |
 | 8. Faster building and more steps | Section 15 | The same gates pass in one clean run; the acceptance flow and `testcase/` are unchanged; no migration |
 | 9. Print layout and linked reference tables | Section 16 | The same gates pass in one clean run, with migration 21 applied from zero; the acceptance flow and `testcase/` are unchanged |
+| 10. Print preview zoom and Output with several sheets | Section 17 | The same gates pass in one clean run; no migration; the acceptance flow and `testcase/` are unchanged |
+| 11. Harold Lucian design system | Section 18 | The same gates pass in one clean run, with no change to `src/engine/`, `src/store/`, `supabase/` and the flow file |
 
 ## 11. Phase 4 additions
 
@@ -539,7 +543,7 @@ section 13.1 (dragging steps) still hold. Requirement 1 is below; more requireme
 
 The visual authority is the design system "Harold" (Spatial), kept in this repository as a snapshot in `design/harold/`
 (`design/harold/SOURCE.md` says where it came from). Where it disagrees with `design/screens/` (the teal look of Phases 2
-to 6), Harold wins. `docs/DESIGN.md` ("Harold design system (Phase 7)") records the exact values and what replaces each old rule.
+to 6), Harold wins. From Phase 11 the authority is Harold Lucian (section 18); the Spatial look of this section is replaced. `docs/DESIGN.md` ("Harold design system (Phase 7)") records the exact values and what replaces each old rule.
 
 ### 14.1 The look
 
@@ -861,3 +865,186 @@ When new values appear in A, B gets them without anyone typing, and the admin is
 - G5 covers migration 21 from zero (the link columns, the events table and its rules, the publish function with the cascade, atomic
   with the publish, the cycle and the column checks, the delete refusal, the grants) with the shared cases.
 - The Pages build stays under its size limit with ExcelJS as a separate file, and `npm run test:acceptance:pages` passes.
+
+## 17. Phase 10 additions
+
+Phase 10 adds two features and no migration: zoom in the print preview of Phase 9 (17.1), and an Output step that writes several sheets, each
+taken from a step of the flow (17.2). Everything in sections 1 to 16 still holds. `flows/monthly-timesheet.flow.json` and `testcase/` are not
+edited, and a flow made before Phase 10 loads, runs and writes the same file as before.
+
+### 17.1 Zoom in the print preview
+
+The print preview (16.1 item 8) draws the pages of the plan that the file is written from. Harold asked to be able to zoom it, to read a page
+at the size of the paper and to check a line of the table.
+
+1. **Where.** The large dialog of the print preview ("Open large") has a zoom bar. The two page boxes in the panel stay small; a click on a page
+   box (and "Open large") opens the dialog on that page.
+2. **Levels.** The bar has "Zoom out" and "Zoom in" buttons, the level as a button that opens a list ("Fit width", "Fit page", 50 %, 75 %, 100 %,
+   125 %, 150 %, 200 %, 300 %, 400 %) and a "Fit" shortcut. The range is 25 % to 400 % of the true size of the paper (100 % is the paper at 96 dpi:
+   A4 is 794 x 1123 px). The dialog opens on "Fit width", as the preview did before.
+3. **Keys and gestures.** `+` and `-` step through the levels, `0` is "Fit width", Ctrl and the mouse wheel (and a pinch on a trackpad, which the browser
+   sends as Ctrl and wheel) zoom around the pointer, the wheel and the arrow keys scroll, and a drag with the mouse pans a page that is larger than the
+   dialog. The scrolling area is one focusable region with a name. At the limits the button of that direction is disabled.
+4. **Pages.** The dialog shows one page at a time with "First", "Previous", "Page n of N", "Next" and "Last" (and PageUp, PageDown, Home and End when the
+   region has focus). The level stays when the page changes. The last page and the first page of the panel are reachable at any level.
+5. **The drawing.** The page is the same drawing as before, scaled; text and lines stay sharp at 400 %. A change of level of a page of up to 60 rows
+   takes 100 ms or less to draw in the build's measure (`docs/PRINT_PERF.md` records it). The signature block, the footer and the header row
+   that repeats are drawn at every level as in the file.
+6. **Reading aids.** A change of level is announced in a polite live region ("Zoom 150 %"). Reduced motion: the level changes at once. The level is not
+   saved; each time the dialog opens it is "Fit width".
+
+### 17.2 An Output step that writes several sheets
+
+Today one Output step writes one sheet, and several Output steps with the same file name write the sheets of one workbook (section 5). From
+Phase 10 one Output step can write several sheets, and for each sheet the user chooses which step it comes from.
+
+1. **Connections.** The Output step takes 1 to 20 connections (it takes one today), like Append. Each connection is one sheet of the workbook:
+   the table that the connected step gives. A Filter step has two outputs, so its two tables can be two sheets of one Output step.
+2. **Sheets on the Configure tab.** With the format xlsx the group "Sheets" lists one card for each sheet, in the order of the sheets in the file:
+   the source (a dropdown of the steps and outputs that can be connected, showing "step number, step name, output"), the sheet name, the sort, the
+   columns, and the print layout of 16.1, each as the Output form has them today. The buttons are "Add sheet" (it asks for the source, then
+   makes the connection on the canvas), "Remove sheet" (it removes the connection too), and "Move up" and "Move down". The number of sheets is the
+   number of cards. A connection made or removed on the canvas adds or removes its card, and changing a source on a card moves the connection.
+3. **Names.** The default name of a sheet is the name of its source step, cut to 31 characters, without the characters that Excel refuses, and
+   made unique by a number in brackets. A sheet name must be unique in the workbook (across all Output steps that write the same file), 1 to 31 characters,
+   and follow the rules of today. A message names the sheet that clashes.
+4. **Old definitions.** An Output step with the settings `sheet`, `sort`, `columns` and `print` at the top (all that exist today) is read as one sheet
+   and stays as it is until the user presses "Add sheet": the first press moves those settings into the first card. A definition that has `sheets` has no
+   `sheet`, `sort`, `columns` or `print` at the top, and has `schemaVersion` 6; a definition with none has the version that it had.
+5. **csv.** A csv file has one table: with the format csv the group "Sheets" is not shown, a second connection is refused with a message, and the
+   setting `file` and the format are as today.
+6. **Checks before a run.** A message that says what failed and what to do: a connection with no card or a card with no connection, a source that does not
+   exist or that makes a loop, a duplicate sheet name, more than 20 sheets, a second connection with the format csv, a print layout over the row limit of
+   16.1 on a sheet, a column that the source does not have. The checks run on the canvas (the step shows the error) and before a run.
+7. **Parameters.** The sheet name and the text boxes of the print layout of each sheet take a parameter as in section 13 and 16.1; the paths are
+   `sheets.N.name` and `sheets.N.print...`. The source of a sheet does not take one.
+8. **Test tab.** The preview of an Output step with several sheets has the list of the sheets above the preview (tabs with the sheet names); the table,
+   the rows and the print preview shown are those of the selected sheet.
+9. **Run screen.** The file is listed once, with the number of sheets ("3 sheets"), one download as today; the "Print layout" badge appears when a
+   sheet has a layout. The progress and the errors name the sheet.
+10. **The file.** The workbook has the sheets in the order of the cards. A sheet with a print layout is written as in 16.1; a sheet without one is written as in
+    D137. The result of an Output step with three sheets equals, cell by cell, the workbook that three Output steps with the same file name write now.
+11. **Canvas.** The Output card shows the number of sheets under its name when it has more than one, and its input handle accepts several connections.
+
+### 17.3 What does not change
+
+- A flow with the old Output settings runs as before and writes the same bytes (the acceptance flow compares them); both datasets pass.
+- The print layout, the linked tables, the drag budgets of 13.1 and the privacy rule (no request carries file content) are untouched.
+- No migration, no new dependency, and `src/store/` and `supabase/` have no change (the definition is stored as a JSON document).
+
+### 17.4 Gates for Phase 10
+
+- G1 adds a generated flow with one Output step and three sheets (two of them from the two outputs of one Filter, one with a print layout): the file is read
+  back and every sheet equals the same sheet from three Output steps with one file name, cell by cell; the order and the names of the sheets, the page
+  setup of the sheet with the layout, and the refusals of 17.2 item 6 are checked. The old Output settings still give the same bytes; both acceptance
+  datasets and the layout files pass.
+- G2 has unit tests for the settings (old and new shape, the `schemaVersion`), the sync between the connections and the cards, the names, the validation
+  messages, the zoom levels, the fit values and the zoom around a point.
+- G3 has the journeys: a flow is built with one Output step and three sheets, previewed per sheet, run and downloaded; the connection of a sheet is removed
+  on the canvas and its card goes; the print preview is opened large, zoomed with the buttons, the keys and Ctrl and the wheel, panned, and the pages are stepped.
+- G4 checks the new routes and states in both themes (the group Sheets in each state, the sheet tabs of the Test tab, the zoom bar in each state, the large
+  dialog at 400 %), with the pseudo-locale check.
+- G5 and G6 are unchanged and pass. The Pages build stays under its size limit, and `npm run test:acceptance:pages` passes.
+
+## 18. Phase 11 additions
+
+Phase 11 changes how the whole app looks, and nothing else, as Phase 7 did. It adds no feature, no setting, no table and no migration, and it does not
+change the engine, the flow definition, the data stores, the wording of any text or any behaviour. Everything in sections 1 to 17 still holds, the
+acceptance flow is not edited, and the budgets of section 13.1 (dragging steps) still hold.
+
+The visual authority is the design system "Harold Lucian" (version of 27 Nov 2026), kept in this repository as a snapshot in `design/harold-lucian/`
+(`SOURCE.md` says where it came from and what it holds). It replaces Harold (Spatial, `design/harold/`) as the authority; `design/harold/` stays as a
+reference of the look of Phases 7 to 10. Where Harold Lucian and the Spatial look disagree, Harold Lucian wins. `docs/DESIGN.md` ("Harold Lucian design
+system (Phase 11)") records the exact values, the mapping from the old token names and what replaces each Phase 7 rule.
+
+### 18.1 The look
+
+1. **Solid cards on a warm page.** The page is `ux-page` (a warm off-white in the light theme, near-black in the dark theme); cards, panels, dialogs and menus
+   are solid `ux-surface` with the card shadow (`shadow-sm`: a hairline, a contact shadow and a long soft one; `shadow-lg` for layers that float).
+   There is no scene, no glass, no blur and no gradient anywhere in the app's own UI. The drawn page of the print preview stays white with black
+   text in both themes (D144).
+2. **One cyan.** `ux-accent` (deep cyan in the light theme, bright cyan in the dark theme) is the action colour: the primary button, a selected state, the
+   focus ring and the first series of a chart. `ux-accent-2` (indigo) only partners it. Status colours are `ux-mint` (success), `ux-warn` and
+   `ux-danger`, always with a word or an icon. The orange Ember accent of Harold Spatial is gone; the Draft state uses `ux-accent-2`.
+3. **Capsule buttons and 22 px cards.** Buttons, chips, switches and avatars are capsules (`radius-full`); inputs and menu items use `radius-md`; cards,
+   panels and dialogs use `radius-lg` (22 px); sheets use `radius-xl`.
+4. **Motion that explains.** The Lucian elements move to show what changed (a pill slides to the new tab, a switch thumb stretches, a toast springs up and
+   stacks, a button turns into a check). The house easing and the spring are `--ux-ease` and `--ux-spring`. Motion animates opacity and transform only. With
+   reduced motion every transition and animation becomes an instant change that ends in its final state. Nothing moves while a step is dragged on the canvas.
+5. **Language.** Sentence case, buttons are verbs, no emoji, no exclamation marks; the wording of the app is not changed by this phase.
+
+### 18.2 Tokens, themes and type
+
+1. **Tokens.** `src/ui/tokens.css` holds every token of `design/harold-lucian/tokens.json` with the same name and value, for both themes (colour, spacing,
+   radius, shadow, size) and the type styles as variables. The names of Harold Spatial that the code uses (`surface-100`, `border-strong`, `primary` and the
+   others) stay as aliases of the new tokens until the clean-up task, as in Phase 7; `docs/DESIGN.md` has the mapping.
+2. **Themes.** Light, Dark and System as before. **The default changes**: System with no browser preference is light (Harold Spatial's was dark). Light is also the
+   theme of printed reports and of the print preview frame.
+3. **Contrast.** The contrast of every text and ground pair of both themes is tested (4.5:1 for text, 3:1 for the boundary of a control, the focus ring and a
+   meaningful icon). A pair that fails its target (the resting outline `ux-line-2` of a field does) is written to Blockers and to "Needs Harold" with the
+   numbers, the token value is not changed, and the build draws the boundary of a field, a checkbox and a switch with `ux-ink-3` until Harold decides.
+4. **Type.** Be Vietnam Pro for the text and JetBrains Mono for formulas and ids, from `@fontsource` (as in Phase 7). The styles are those of the system:
+   `h1` 28/38, `h2` 20/30, `h3` 16/24, `body` 15/23, `label` 14/20 (600), `small` 13/19, `caption` 12/16, `mono` 13/20. `display-xl`, `display` and `kpi`
+   are for slides and reports and are not used. Nothing the user must read is below 12 px. Numbers in tables use tabular figures. Line heights keep the
+   stacked marks of Vietnamese text unclipped.
+5. **Spacing and size.** The scale is 4, 8, 12, 16, 22, 32, 48 and 72 px (`space-1` to `space-8`). Controls: 40 px (`control-md`) by default, 32 px in dense
+   toolbars and table rows, 24 px for the info button, and 48 px (`control-lg`) only for the buttons of the sign-in and change-password screens (the app
+   is for laptops; 48 px is the mobile size of the system).
+
+### 18.3 The Lucian elements
+
+The system holds the 480 elements of Lucian UX/UI Prompt (MIT). The app takes the look and the motion of the elements that match its main controls, and keeps
+its own component APIs, semantics, keyboard handling and tests. The elements are DOM demos with fixed stages, not generic components, so each is rebuilt in
+React with CSS modules from its markup, CSS and script in `design/harold-lucian/components/`.
+
+| App component | Lucian element | Notes |
+| --- | --- | --- |
+| Button, icon button | Button #438 (the look) | The capsule, the spring press, the loading ring and the check of #438 are used for the long actions (Run, Publish, Download, Save draft); the other buttons have the same capsule and press without the morph |
+| Checkbox, radio, switch | SelectionControls #433 | The checkbox bounces as its check draws; the switch thumb stretches while pressed |
+| Tabs (Setup, Configure, Test; page tabs) | Tabs #416 | The thumb stretches and catches up; panels glide in |
+| Segmented switch, filter chips | SlidingPillTabs #039 | |
+| Dropdown | Select #031 | The list opens below the field with the current value checked, a highlight that glides, typeahead |
+| Date picker | DatePicker #431 | The format stays `30 Sep 2026`, the week starts on Monday, it opens upward when there is no room |
+| Text field, text area | TextField #434 | The focus glow, the error that slides in (and the shake once), a check when a field was corrected |
+| Search and find fields | SearchField #429 | The field and the highlight only; the suggestion list is not used |
+| Toast | Toast #435 | Stack of up to 3, fan out on hover, swipe to dismiss; "Undo" of Auto arrange stays |
+| Dialogs | ConfirmDialog #436 | The dialog look for every dialog; the trash animation only on a delete confirmation |
+| Tooltip | Tooltip #437 | Glides between neighbours without a second wait |
+| Skeleton | Skeleton #439 | In the shape of the final layout |
+| Empty state | EmptyState #440 | The folder illustration only on the empty Flows list and the empty Reference tables list; the others keep an icon |
+| Sidebar | Sidebar #417 | 240 px, collapses to the 64 px rail with the spring; the order and the items stay |
+| Pager, breadcrumbs, account menu | Pagination #449, Breadcrumb #415, AccountMenu #408 | |
+| Tables | LiveTable #227 | The look of the header, the rows and the hover; the table keeps its behaviour |
+| File drop zones | DragAndDropUpload #032 | Run screen and the test file zones; privacy rule unchanged |
+| Download button | ProgressDownloadButton #004 | Shows the real progress of writing the files |
+| Copy buttons | CopyButtonThatTurnsIntoACheck #008 | |
+
+Not used: the charts, BottomTabBar, Stats and LiveMetric (the app has none of those), and the 451 elements that are not in the snapshot.
+
+Rules for the port: the CSS of an element keeps its sizes, radii, durations and easing curves exactly and reads every colour from the tokens (no raw colour,
+and the colour rule of the UI tests still applies); the script is rebuilt with React state, refs and effects, and every listener, timer and observer is removed on unmount;
+the `aria-*` roles, labels and keyboard handling of the element are kept where they do not lower what the app has today; the sample text and numbers of an element are
+never shipped. The file that holds the work of an element starts with its license line
+`Lucian UX/UI Prompt #ID · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#ID`, and a test fails if one is missing or its id is not in the snapshot.
+A file with that line is exempt from the tests of raw sizes, radii and shadows (the element's own values are kept), not from the colour test.
+
+### 18.4 What does not change
+
+- Every flow, run, version, permission, reference table, text and file behaves as before; the catalog keys and both languages stay, and no new text is added.
+- Dates stay `30 Sep 2026` and numbers keep their format. The parts of Harold Lucian made for phones, slides and reports are not used.
+- The Phase 7 to 10 structure of every screen stays (the sidebar order, the page headers, the builder panels, the print group, the preview, the notices).
+- `src/engine/`, `src/store/`, `supabase/` and the flow file have no change at all.
+
+### 18.5 Gates for Phase 11
+
+- G1, G5 and G6 are unchanged and must still pass. A search of the diff against `main` finds no change in `src/engine/`, `src/store/`, `supabase/` or `flows/`.
+- G2 has the token parity test (against `design/harold-lucian/tokens.json`), the contrast test, a test that no old token name, raw colour, gradient or
+  `backdrop-filter` is left, the font test, the license-line test of 18.3, and unit tests of each ported element's behaviour (keyboard, ARIA, the cleanup on unmount).
+- G3 passes unchanged: every journey of Phases 2 to 10, the drag budgets included. A selector may change only when the markup changed on purpose, and the log
+  says which. New: the three theme choices show the key screen of every journey readable (the default with no preference is light), a run with reduced motion shows
+  each ported element in its final state at once, and a run sends no request to a font or script host.
+- G4 holds the rules on every route in light at 1280 and 1440 px and in dark at 1440 px, with the pseudo-locale check: button heights 24, 32 and 40 px (48 px on the
+  sign-in screens), one primary button per screen, the rows of a table, the sidebar at 240 or 64 px, no gradient, no stripe on one side of a card, the font sizes of 18.2,
+  the spacing scale of 18.2, the focus ring (2 px `ux-accent` with a 3 px offset), and axe.
+- The Pages build stays under its size limit with the new CSS and script; the size of the app's CSS and JS before and after is written in `docs/DECISIONS.md`.
+  `npm run test:acceptance:pages` passes.

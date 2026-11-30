@@ -1,0 +1,20 @@
+<!-- @dsCard group="Inputs & Search" height=560 subtitle="Lucian #032" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>DragAndDropUpload</title>
+<style>html,body{margin:0;background:var(--ux-page)} body{display:grid;place-items:center;min-height:560px}</style>
+</head>
+<body>
+<div class="ux u032">
+  <button class="u032-zone" type="button">
+    <svg class="u032-dash" aria-hidden="true"><rect width="100%" height="100%" rx="25"/></svg>
+    <span class="u032-orb" aria-hidden="true"><svg viewBox="0 0 28 28"><path d="M8.5 20.5H7a5 5 0 0 1-.6-10 7 7 0 0 1 13.4-1.6A5.5 5.5 0 0 1 21 20.5h-1.5M14 13v10M10.5 16.5L14 13l3.5 3.5"/></svg></span>
+    <b>Drag files here or <em>browse</em></b>
+    <small>PNG, JPG, PDF, FIG · up to 50 MB each</small>
+  </button>
+  <input class="u032-file" type="file" multiple tabindex="-1" aria-hidden="true">
+  <ul class="u032-list" aria-live="polite"></ul>
+</div>
+<script>HaroldLucian.init(document.querySelector('.u032'));</script>
+</body>
+</html>
