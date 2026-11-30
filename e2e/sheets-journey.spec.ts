@@ -28,8 +28,10 @@ function oneStepThreeSheets(definition: Record<string, unknown>): Record<string,
   const d = definition as unknown as Def;
   const old = (id: string) => d.nodes.find((n) => n.id === id)!.settings;
   const sheet = (id: string, source: string, extra: Settings = {}): Settings => {
-    const { file: _file, format: _format, sheet: name, ...rest } = old(id);
-    return { source, name, ...rest, ...extra };
+    const settings = { ...old(id) };
+    const name = settings.sheet;
+    for (const key of ['file', 'format', 'sheet']) delete settings[key];
+    return { source, name, ...settings, ...extra };
   };
   const print = {
     enabled: true, orientation: 'landscape',
