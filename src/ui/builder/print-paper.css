@@ -1,0 +1,11 @@
+/*
+ * The colours of a printed page. A sheet of paper is white and its text is black in the light and in the dark theme: the preview shows
+ * the page as it comes out of the printer, so these do not follow the theme (D144). The lines and the fill are those of the file that
+ * the writer makes (`BORDER_COLOR` and `HEADER_FILL` in `src/engine/output/print/writer.ts`). Only the drawing of a page reads them.
+ */
+:root {
+  --paper: #ffffff;
+  --paper-ink: #000000;
+  --paper-line: #8a94a6;
+  --paper-fill: #e8eef7;
+}

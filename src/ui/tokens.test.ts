@@ -292,7 +292,7 @@ describe('inventory of the old token names that the code still reads', () => {
 
 function appFiles(extensions: RegExp): string[] {
   const here = fileURLToPath(new URL('.', import.meta.url));
-  return sourceFiles(join(here, '..')).filter((f) => extensions.test(f) && !f.endsWith(join('ui', 'tokens.css')) && !/\.test\.tsx?$/.test(f) && !f.includes(join('i18n', 'messages')));
+  return sourceFiles(join(here, '..')).filter((f) => extensions.test(f) && !f.endsWith(join('ui', 'tokens.css')) && !f.endsWith(join('builder', 'print-paper.css')) && !/\.test\.tsx?$/.test(f) && !f.includes(join('i18n', 'messages')));
 }
 
 describe('colours, radii, shadows and spacing come from the tokens', () => {
