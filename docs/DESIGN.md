@@ -424,7 +424,8 @@ These are the places where the build differs from the text above; each is record
 - A sheet whose source is removed on the canvas goes at once; a connection made on the canvas adds a card at the end with the default name. The group shows a polite message of what happened ("Sheet 2 removed: its connection was removed").
 - The Test tab shows the sheets of an Output step as tabs with the sheet names above the preview; the print preview follows the selected tab.
 - The Output card on the canvas shows "3 sheets" under the name when it has more than one. Its input handle is one handle with several edges, as Append's.
-- States: no source ("Choose the step that this sheet comes from."), a duplicate name, more than 20 sheets ("Add sheet" is disabled with the reason in its tooltip), csv ("A csv file has one table. Use the format xlsx for several sheets." and the group is replaced by that sentence).
+- States: no source (the card says "Choose the step that this sheet comes from." in the problems of the step), a duplicate name, a connection with no sheet, a sheet with no connection, a source that is not its connection, more than 20 sheets ("Add sheet" is disabled), csv (the group is replaced by the sentence "A csv file has one table. Use the format xlsx for several sheets.", a note and not an alert). The problems are alerts at the foot of the group and on the Test tab, where they turn the preview buttons off.
+- The tabs of the Test tab are named "Sheets of the file" and their labels are the user's texts. The Run screen lists the file once with a badge "3 sheets" beside "Print layout".
 
 ## Harold Lucian design system (Phase 11)
 

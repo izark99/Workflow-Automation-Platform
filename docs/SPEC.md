@@ -878,9 +878,9 @@ The print preview (16.1 item 8) draws the pages of the plan that the file is wri
 at the size of the paper and to check a line of the table.
 
 1. **Where.** The large dialog of the print preview ("Open large") has a zoom bar. The two page boxes in the panel stay small; a click on a page
-   box (and "Open large") opens the dialog on that page.
+   box opens the dialog on that page, and "Open large" opens it on the first page (the keyboard way).
 2. **Levels.** The bar has "Zoom out" and "Zoom in" buttons, the level as a button that opens a list ("Fit width", "Fit page", 50 %, 75 %, 100 %,
-   125 %, 150 %, 200 %, 300 %, 400 %) and a "Fit" shortcut. The range is 25 % to 400 % of the true size of the paper (100 % is the paper at 96 dpi:
+   125 %, 150 %, 200 %, 300 %, 400 %) and a "Fit" shortcut (Fit page). The buttons and the keys also step to 25 % (D147). The range is 25 % to 400 % of the true size of the paper (100 % is the paper at 96 dpi:
    A4 is 794 x 1123 px). The dialog opens on "Fit width", as the preview did before.
 3. **Keys and gestures.** `+` and `-` step through the levels, `0` is "Fit width", Ctrl and the mouse wheel (and a pinch on a trackpad, which the browser
    sends as Ctrl and wheel) zoom around the pointer, the wheel and the arrow keys scroll, and a drag with the mouse pans a page that is larger than the
@@ -901,10 +901,9 @@ Phase 10 one Output step can write several sheets, and for each sheet the user c
 1. **Connections.** The Output step takes 1 to 20 connections (it takes one today), like Append. Each connection is one sheet of the workbook:
    the table that the connected step gives. A Filter step has two outputs, so its two tables can be two sheets of one Output step.
 2. **Sheets on the Configure tab.** With the format xlsx the group "Sheets" lists one card for each sheet, in the order of the sheets in the file:
-   the source (a dropdown of the steps and outputs that can be connected, showing "step number, step name, output"), the sheet name, the sort, the
-   columns, and the print layout of 16.1, each as the Output form has them today. The buttons are "Add sheet" (it asks for the source, then
-   makes the connection on the canvas), "Remove sheet" (it removes the connection too), and "Move up" and "Move down". The number of sheets is the
-   number of cards. A connection made or removed on the canvas adds or removes its card, and changing a source on a card moves the connection.
+   the source (a dropdown of the steps and outputs that can be connected, showing "step number, step name, output"; the card stores it as `stepId:handle`, and the connection `in1`, `in2`, ... of its place is written from it), the sheet name, the sort, the
+   columns, and the print layout of 16.1, each as the Output form has them today. The buttons are "Add sheet" (a menu whose list is the source: choosing one adds the sheet and makes the connection on the canvas), "Remove sheet" (it removes the connection too), and "Move up" and "Move down". The number of sheets is the
+   number of cards. A connection made or removed on the canvas adds or removes its card (a step removed on the canvas takes its connections with it), a connection replaced on the same input keeps its card, and changing a source on a card moves the connection. A step keeps at least one sheet. While a step has the old settings, its one sheet is the form as it was and the group "Sheets" holds only "Add sheet" (D148).
 3. **Names.** The default name of a sheet is the name of its source step, cut to 31 characters, without the characters that Excel refuses, and
    made unique by a number in brackets. A sheet name must be unique in the workbook (across all Output steps that write the same file), 1 to 31 characters,
    and follow the rules of today. A message names the sheet that clashes.
@@ -915,12 +914,12 @@ Phase 10 one Output step can write several sheets, and for each sheet the user c
    setting `file` and the format are as today.
 6. **Checks before a run.** A message that says what failed and what to do: a connection with no card or a card with no connection, a source that does not
    exist or that makes a loop, a duplicate sheet name, more than 20 sheets, a second connection with the format csv, a print layout over the row limit of
-   16.1 on a sheet, a column that the source does not have. The checks run on the canvas (the step shows the error) and before a run.
+   16.1 on a sheet, a column that the source does not have. The checks that read the definition run on the canvas (the Configure and Test tabs of the step show them) and before a run; a column that the source lacks and the row limit of a layout need the table and stop the run with a message that names the sheet.
 7. **Parameters.** The sheet name and the text boxes of the print layout of each sheet take a parameter as in section 13 and 16.1; the paths are
    `sheets.N.name` and `sheets.N.print...`. The source of a sheet does not take one.
 8. **Test tab.** The preview of an Output step with several sheets has the list of the sheets above the preview (tabs with the sheet names); the table,
-   the rows and the print preview shown are those of the selected sheet.
-9. **Run screen.** The file is listed once, with the number of sheets ("3 sheets"), one download as today; the "Print layout" badge appears when a
+   the rows and the print preview shown are those of the selected sheet; a change of tab after a preview reads the other sheet at once.
+9. **Run screen.** The file is listed once, with the number of sheets ("3 sheets") whenever the file has several (also when several Output steps write one file name), one download as today; the "Print layout" badge appears when a
    sheet has a layout. The progress and the errors name the sheet.
 10. **The file.** The workbook has the sheets in the order of the cards. A sheet with a print layout is written as in 16.1; a sheet without one is written as in
     D137. The result of an Output step with three sheets equals, cell by cell, the workbook that three Output steps with the same file name write now.

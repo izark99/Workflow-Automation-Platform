@@ -408,7 +408,7 @@ Output with several sheets (SPEC 17.2)
 - [x] T10.12 The journeys: a flow is built with one Output step and three sheets, each previewed on the Test tab, run on the September files, downloaded and read back (the order and the names of the sheets, the tables, the layout of the sheet that has one); a connection is removed on the canvas and its card goes; an old flow with the old Output settings is opened, run and gives the same bytes; no request carries file content. e2e.
 
 Quality pass
-- [ ] T10.13 The Vietnamese texts of every key of the phase and the catalog test; `docs/SPEC.md` and `docs/DESIGN.md` updated where the build chose something else, with the reason in `docs/DECISIONS.md`.
+- [x] T10.13 The Vietnamese texts of every key of the phase and the catalog test; `docs/SPEC.md` and `docs/DESIGN.md` updated where the build chose something else, with the reason in `docs/DECISIONS.md`.
 - [ ] T10.14 `docs/DEPLOY.md`: "Upgrade to Phase 10" (no migration, no function; deploy the app; a check list: a preview zoomed in the dialog; a workbook of one Output step with three sheets opened in Excel; an old flow run again). `scripts/deploy-doc.test.ts` updated.
 - [ ] T10.15 UI review of the new and changed screens in both themes (the group Sheets in each state, the sheet tabs, the zoom bar, the large dialog at 400 %, the Output card with several sheets); findings in `docs/UI_AUDIT_P10.md` become tasks T10.15a, T10.15b... fixed before the final run; `npm run test:ui-rules` in full.
 - [ ] T10.16 Final run: `npm ci`, then `npm run gates` (seven gates) and `npm run test:acceptance:pages`; check `git status --porcelain testcase` and `git diff main -- flows/monthly-timesheet.flow.json src/store supabase` are empty; set `STATUS: COMPLETE` only if both pass. Consult the advisor before the last tick if one is enabled; if none is, say so in the log.
@@ -573,6 +573,11 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 - [x] T9.23 `dropLastRows` for the Input step (SPEC 13.2, D143): engine setting (xlsx and csv), analysis proposal (the last 1 or 2 rows are sums), line in the analysis panel, field in the form, messages en and vi, layout fixtures `trailing-total` and `trailing-totals`. Then the full gates again.
 
 ## Log
+
+### 2026-11-30 T10.13 The Vietnamese texts and the documents
+Changed: src/ui/i18n/phase10-texts.test.ts (40 tests: every key of the phase has a Vietnamese text that is not a copy of the English, the same placeholders, and a place in the code that reads it), four keys that nothing read were removed from en and vi, docs/SPEC.md (17.1 and 17.2 follow the build: the 25 % level, Fit is Fit page, the card stores its source, Add sheet is a menu, a step removed on the canvas takes its sheet, the checks that need the table run with the step, the tabs read the other sheet at once, the "N sheets" badge), docs/DESIGN.md (the states of the group, the tabs, the badge), docs/DECISIONS.md (D149).
+Gates run: check PASS (148 files, 2993 tests).
+Next: T10.14.
 
 ### 2026-11-30 T10.12 The journeys
 Changed: e2e/sheets-journey.spec.ts (3 journeys), e2e/journey-data.ts (`seedTimesheet` takes a `transform` of the definition read from flows/; the file is not edited).
