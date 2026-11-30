@@ -411,6 +411,8 @@ Quality pass
 - [x] T10.13 The Vietnamese texts of every key of the phase and the catalog test; `docs/SPEC.md` and `docs/DESIGN.md` updated where the build chose something else, with the reason in `docs/DECISIONS.md`.
 - [x] T10.14 `docs/DEPLOY.md`: "Upgrade to Phase 10" (no migration, no function; deploy the app; a check list: a preview zoomed in the dialog; a workbook of one Output step with three sheets opened in Excel; an old flow run again). `scripts/deploy-doc.test.ts` updated.
 - [ ] T10.15 UI review of the new and changed screens in both themes (the group Sheets in each state, the sheet tabs, the zoom bar, the large dialog at 400 %, the Output card with several sheets); findings in `docs/UI_AUDIT_P10.md` become tasks T10.15a, T10.15b... fixed before the final run; `npm run test:ui-rules` in full.
+- [x] T10.15a The counts under the canvas and in the Flows list count the sheets of every Output step (UI audit P10, finding 1). Tests first: `outputSheetCount`, `countSteps`; the e2e of the canvas card checks "3 steps, 2 output sheets".
+- [x] T10.15b The space around the page of the zoom view is 24 px, on the spacing scale (finding 2).
 - [ ] T10.16 Final run: `npm ci`, then `npm run gates` (seven gates) and `npm run test:acceptance:pages`; check `git status --porcelain testcase` and `git diff main -- flows/monthly-timesheet.flow.json src/store supabase` are empty; set `STATUS: COMPLETE` only if both pass. Consult the advisor before the last tick if one is enabled; if none is, say so in the log.
 
 ## Phase 11: Harold Lucian design system (gates G1 to G6)

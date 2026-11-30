@@ -373,3 +373,8 @@ export function upstreamOf(def: FlowDefinition, ids: string[]): FlowDefinition {
 export function updateSettings(def: FlowDefinition, id: string, settings: Record<string, unknown>): FlowDefinition {
   return { ...def, nodes: def.nodes.map((n) => (n.id === id ? { ...n, settings } : n)) };
 }
+
+/** How many sheets the Output steps of a flow write: one for each Output step with the old settings, and one for each card of a step that has `sheets` (SPEC 17.2). */
+export function outputSheetCount(def: FlowDefinition): number {
+  return def.nodes.filter((n) => n.type === 'output').reduce((total, n) => total + (Array.isArray(n.settings.sheets) ? n.settings.sheets.length : 1), 0);
+}

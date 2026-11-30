@@ -32,6 +32,8 @@ test.describe('Sheets on the canvas and on the Test tab', () => {
     await setup(page);
     const card = page.locator('.react-flow__node').last();
     await expect(card).toContainText('2 sheets');
+    // The line under the canvas counts the sheets of the step, not only the Output steps (UI audit P10, finding 1).
+    await expect(page.getByText('3 steps, 2 output sheets')).toBeVisible();
     await card.click();
     await panel(page).getByRole('tab', { name: 'Configure' }).click();
     await panel(page).getByRole('group', { name: 'Sheet 2', exact: true }).getByRole('button', { name: 'Remove sheet' }).click();

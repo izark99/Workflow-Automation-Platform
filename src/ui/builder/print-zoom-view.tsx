@@ -7,7 +7,7 @@ import type { Size, ZoomMode } from './print-zoom';
 import styles from './print-zoom-view.module.css';
 
 /** The space around the page inside the scrolling region, in pixels. */
-export const ZOOM_PADDING = 20;
+export const ZOOM_PADDING = 24;
 
 export interface PrintZoomViewProps {
   /** The paper in pixels at 96 dpi. */
