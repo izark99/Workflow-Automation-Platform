@@ -197,7 +197,7 @@ export function SheetsGroup(form: FormProps) {
     if (text.includes(`"${step.id}"`)) problems.push(text);
   }
   const checked = validateFlow(definition);
-  if (!checked.ok) for (const e of checked.errors) if (e.nodeId === step.id && (e.code === 'invalid_sheets' || e.messageId?.startsWith('engine.sheet'))) problems.push(e.message);
+  if (!checked.ok) for (const e of checked.errors) if (e.nodeId === step.id && (e.code === 'invalid_sheets' || e.messageId?.startsWith('engine.sheet'))) problems.push(errorText(e));
 
   const addOptions = sourceOptions(definition, step.id).filter((o) => o.value !== '');
   return (

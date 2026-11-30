@@ -880,7 +880,8 @@ export const ROUTES: RuleRoute[] = [
     { source: 'a:out', name: 'All' },
   ]),
   sheetsRoute('Sheets: a sheet with no source', [{ source: 'f:match', name: 'Over 8' }, { source: '', name: 'Rest' }], { edges: [{ source: 'f', sourceHandle: 'match' }] }),
-  sheetsRoute('Sheets: two sheets with one name', [{ source: 'f:match', name: 'Same' }, { source: 'f:nomatch', name: 'same' }]),
+  // The sentence about two sheets with one name comes from the engine and is English only, as the sentences about a layout edited by hand.
+  sheetsRoute('Sheets: two sheets with one name', [{ source: 'f:match', name: 'Same' }, { source: 'f:nomatch', name: 'same' }], { pseudo: false }),
   sheetsRoute('Sheets: a connection with no sheet', [{ source: 'f:match', name: 'Over 8' }], { edges: [{ source: 'f', sourceHandle: 'match' }, { source: 'f', sourceHandle: 'nomatch' }] }),
   sheetsRoute('Sheets: a sheet whose source is not its connection', [{ source: 'f:nomatch', name: 'Over 8' }, { source: 'f:match', name: 'Rest' }], { edges: [{ source: 'f', sourceHandle: 'match' }, { source: 'f', sourceHandle: 'nomatch' }] }),
   sheetsRoute('Sheets: twenty sheets, Add sheet is off', Array.from({ length: 20 }, (_, i) => ({ source: 'a:out', name: `Sheet ${i + 1}` }))),

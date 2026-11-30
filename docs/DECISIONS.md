@@ -1347,3 +1347,9 @@ SPEC 17.1 item 2 lists the levels of the dropdown from 50 % to 400 % and says th
 The "Fit" button of the zoom bar (SPEC 17.1 item 2) is Fit page; Fit width has its own entry in the level list and the key `0`. The large dialog shows one page at a time, so the e2e test of D-print-preview that expected two page boxes in the dialog now expects one.
 
 The time of a change of level (SPEC 17.1 item 5, "the build's measure") is the time from the click on "Zoom in" or "Zoom out" to the end of the first frame after it (the next animation frame, then a task), as `npm run perf:print` and `e2e/print-zoom.spec.ts` measure it. The first measure counted two frames, which is 33 ms of the headless browser's own frame time and not the drawing. A click on a page box of the panel opens the dialog on that page; the keyboard way is the "Open the print preview large" button, which opens on the first page.
+
+## D148 The one sheet of an old Output step is not wrapped in a card
+
+DESIGN said that an Output step with the old settings shows one card without the move buttons. The build keeps the form of the old step exactly as it was (the same fields, labels and behaviour, so that no flow and no test of Phases 1 to 9 changes) and adds the group "Sheets" with the one button "Add sheet" under it. The first press moves the settings into the first card and shows the cards. A step with `sheets` shows one card for each sheet, with the move and remove buttons when there is more than one.
+
+Every change of the definition (the canvas, the Setup tab, a delete) goes through `syncOutputSheets`, which removes the card of a connection that is gone and adds a card for a connection that is new. Opening a version does not run it, so opening never rewrites a flow. A connection replaced on the same input (the Setup tab does that) keeps its card and its settings.
