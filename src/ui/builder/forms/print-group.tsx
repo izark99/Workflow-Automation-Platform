@@ -18,6 +18,8 @@ export interface PrintGroupProps {
   parameterKeys: readonly string[];
   readOnly: boolean;
   onChange: (next: PrintValue) => void;
+  /** The path of the layout in the settings of the step, for the parameter control of its fields: `print`, or `sheets.0.print` for a sheet. */
+  path?: string;
 }
 
 const ALIGN_ICONS: Record<Align, IconName> = { left: 'align-left', center: 'align-center-h', right: 'align-right' };
@@ -37,7 +39,7 @@ function Choice<T extends string>({ label, prefix, list, value, onChange, disabl
  * The group "Print layout" of an Output step (xlsx): the switch, and when it is on the page, the header lines and the signatures
  * (DESIGN "Print layout"). Every change gives the whole layout back; the form decides whether it is valid enough to be saved.
  */
-export function PrintGroup({ value, parameterKeys, readOnly, onChange }: PrintGroupProps) {
+export function PrintGroup({ value, parameterKeys, readOnly, onChange, path = 'print' }: PrintGroupProps) {
   const t = useT();
   // The layout as the group shows it (a bound field as the placeholder of its field), and the stored layout that the edits are made on.
   const shown = displayPrint(value);
@@ -75,7 +77,7 @@ export function PrintGroup({ value, parameterKeys, readOnly, onChange }: PrintGr
               <div key={i} className={styles.rowCard}>
                 <div className={styles.line}>
                   <div className={styles.grow}>
-                    <Bind name={`print.header.${i}.text`} label={numbered(t('builder.print.lineText'), i + 1)}>
+                    <Bind name={`${path}.header.${i}.text`} label={numbered(t('builder.print.lineText'), i + 1)}>
                       <Field label={numbered(t('builder.print.lineText'), i + 1)} value={line.text} disabled={readOnly} error={errors.header[i]} onChange={(e) => change(patchLine(raw, i, { text: e.target.value }))} />
                     </Bind>
                   </div>
@@ -104,7 +106,7 @@ export function PrintGroup({ value, parameterKeys, readOnly, onChange }: PrintGr
 
           <section aria-label={t('builder.print.signatures')} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <SectionLabel label={t('builder.print.signatures')} flush />
-            <Bind name="print.dateLine" label={t('builder.print.dateLine')}>
+            <Bind name={`${path}.dateLine`} label={t('builder.print.dateLine')}>
               <Field label={t('builder.print.dateLine')} hint={t('builder.print.dateLineHint', { example: 'Hà Nội, ngày {day} tháng {month} năm {year}' })} value={p.dateLine} disabled={readOnly} error={errors.dateLine} onChange={(e) => change(setField(raw, 'dateLine', e.target.value))} />
             </Bind>
             <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -112,7 +114,7 @@ export function PrintGroup({ value, parameterKeys, readOnly, onChange }: PrintGr
                 <div key={i} className={styles.rowCard}>
                   <div className={styles.line}>
                     <div className={styles.grow}>
-                      <Bind name={`print.signers.${i}.title`} label={numbered(t('builder.print.signerTitle'), i + 1)}>
+                      <Bind name={`${path}.signers.${i}.title`} label={numbered(t('builder.print.signerTitle'), i + 1)}>
                         <Field label={numbered(t('builder.print.signerTitle'), i + 1)} value={s.title} disabled={readOnly} error={errors.signers[i]?.title} onChange={(e) => change(patchSigner(raw, i, { title: e.target.value }))} />
                       </Bind>
                     </div>
@@ -120,10 +122,10 @@ export function PrintGroup({ value, parameterKeys, readOnly, onChange }: PrintGr
                       <Icon name="x" />
                     </Button>
                   </div>
-                  <Bind name={`print.signers.${i}.line`} label={numbered(t('builder.print.signerLine'), i + 1)}>
+                  <Bind name={`${path}.signers.${i}.line`} label={numbered(t('builder.print.signerLine'), i + 1)}>
                     <Field label={numbered(t('builder.print.signerLine'), i + 1)} value={s.line} disabled={readOnly} error={errors.signers[i]?.line} onChange={(e) => change(patchSigner(raw, i, { line: e.target.value }))} />
                   </Bind>
-                  <Bind name={`print.signers.${i}.name`} label={numbered(t('builder.print.signerName'), i + 1)}>
+                  <Bind name={`${path}.signers.${i}.name`} label={numbered(t('builder.print.signerName'), i + 1)}>
                     <Field label={numbered(t('builder.print.signerName'), i + 1)} value={s.name} disabled={readOnly} error={errors.signers[i]?.name} onChange={(e) => change(patchSigner(raw, i, { name: e.target.value }))} />
                   </Bind>
                 </div>

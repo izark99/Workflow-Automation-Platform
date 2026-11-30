@@ -7,6 +7,7 @@ import { MAX_SHEETS } from '../../../engine/nodes/output';
 import { defaultSheetName } from '../../../engine/output/sheet-names';
 import { withSheetsVersion } from '../../../engine/flow/steps-version';
 import type { FlowDefinition, FlowEdge } from '../../../engine/flow/types';
+import { isParamBinding } from '../../../engine/flow/bindings';
 import { translate } from '../../i18n';
 import { edgeId, outputHandlesOf, reaches, resolvedEdges, updateSettings } from '../graph';
 
@@ -15,7 +16,10 @@ export interface SheetCard {
   index: number;
   /** `stepId:handle`, or an empty text when the card has no source. */
   source: string;
+  /** The name as the form shows it: a name that holds a parameter is the placeholder of the field. */
   name: string;
+  /** The `$param` object when the name takes a parameter. */
+  nameBinding?: unknown;
   sort: unknown[];
   /** Undefined: all the columns. */
   columns: string[] | undefined;
@@ -63,12 +67,12 @@ export function sheetCards(def: FlowDefinition, id: string): SheetCard[] {
   const s = node.settings;
   if (hasOldShape(s)) {
     const source = into.get(1) ?? '';
-    return [{ index: 0, source, name: typeof s.sheet === 'string' ? s.sheet : '', sort: list(s.sort), columns: Array.isArray(s.columns) ? names(s.columns) : undefined, numberLikeText: names(s.numberLikeText), print: s.print, connected: source !== '' }];
+    return [{ index: 0, source, name: typeof s.sheet === 'string' ? s.sheet : isParamBinding(s.sheet) ? 'Sheet1' : '', sort: list(s.sort), columns: Array.isArray(s.columns) ? names(s.columns) : undefined, numberLikeText: names(s.numberLikeText), print: s.print, connected: source !== '' }];
   }
   return list(s.sheets).map((raw, i) => {
     const c = isRecord(raw) ? raw : {};
     const source = typeof c.source === 'string' ? c.source : '';
-    return { index: i, source, name: typeof c.name === 'string' ? c.name : '', sort: list(c.sort), columns: Array.isArray(c.columns) ? names(c.columns) : undefined, numberLikeText: names(c.numberLikeText), print: c.print, connected: source !== '' && into.get(i + 1) === source };
+    return { index: i, source, name: typeof c.name === 'string' ? c.name : isParamBinding(c.name) ? 'Sheet1' : '', ...(isParamBinding(c.name) ? { nameBinding: c.name } : {}), sort: list(c.sort), columns: Array.isArray(c.columns) ? names(c.columns) : undefined, numberLikeText: names(c.numberLikeText), print: c.print, connected: source !== '' && into.get(i + 1) === source };
   });
 }
 
@@ -76,7 +80,7 @@ export function sheetCards(def: FlowDefinition, id: string): SheetCard[] {
 function cardSettings(c: SheetCard): Record<string, unknown> {
   return {
     source: c.source,
-    name: c.name,
+    name: c.nameBinding ?? c.name,
     ...(c.sort.length > 0 ? { sort: c.sort } : {}),
     ...(c.columns ? { columns: c.columns } : {}),
     ...(c.numberLikeText.length > 0 ? { numberLikeText: c.numberLikeText } : {}),
@@ -186,31 +190,38 @@ export function syncSheets(def: FlowDefinition, id: string): { definition: FlowD
   const old = hasOldShape(node.settings);
   if (old && into.length <= 1) return { definition: def, notes: [] };
   if (!old && cards.length === into.length && cards.every((c, i) => c.source === into[i]!.source) && into.every((c, i) => c.handle === i + 1)) return { definition: def, notes: [] };
-  // Match the cards with the connections by source, one for one, in order.
-  const free = into.map((c) => c.source);
+  // Match the cards with the connections by source, one for one, in order. A card whose connection was replaced on the same input (the Setup
+  // tab does that) takes the new source and keeps its settings.
+  const free = [...into];
   const kept: SheetCard[] = [];
   const notes: SheetNote[] = [];
+  const unmatched: SheetCard[] = [];
   for (const c of old ? [] : cards) {
-    const at = free.indexOf(c.source);
-    if (c.source !== '' && at >= 0) {
+    const at = c.source === '' ? -1 : free.findIndex((f) => f.source === c.source);
+    if (at >= 0) {
       free.splice(at, 1);
       kept.push(c);
-    } else {
-      notes.push({ kind: 'removed', n: c.index + 1, name: c.name });
-    }
+    } else unmatched.push(c);
+  }
+  for (const c of unmatched) {
+    const at = free.findIndex((f) => f.handle === c.index + 1);
+    if (at >= 0) {
+      kept.splice(kept.findIndex((k) => k.index > c.index) < 0 ? kept.length : kept.findIndex((k) => k.index > c.index), 0, { ...c, source: free[at]!.source });
+      free.splice(at, 1);
+    } else notes.push({ kind: 'removed', n: c.index + 1, name: c.name });
   }
   // The old shape is the first card when its connection is still there.
   let base = kept;
   if (old) {
     const first = cards[0]!;
-    const at = first.source === '' ? -1 : free.indexOf(first.source);
+    const at = first.source === '' ? -1 : free.findIndex((f) => f.source === first.source);
     if (at >= 0) {
       free.splice(at, 1);
       base = [first];
     }
   }
   const result = [...base];
-  for (const source of free) {
+  for (const { source } of free) {
     const name = newSheetName(updateSettings(def, id, { ...node.settings, sheets: result.map(cardSettings) }), id, source);
     result.push({ index: result.length, source, name, sort: [], columns: undefined, numberLikeText: [], print: undefined, connected: true });
     notes.push({ kind: 'added', n: result.length, name });
@@ -226,4 +237,38 @@ export function syncSheets(def: FlowDefinition, id: string): { definition: FlowD
     edges.push({ ...edge, id: edgeId(edge) });
   });
   return { definition: withSheetsVersion(updateSettings({ ...def, edges }, id, settings)), notes };
+}
+
+/**
+ * Brings the sheet cards of every Output step in step with its connections, after any change of the definition (the canvas, the Setup tab, a delete).
+ * A step whose settings are the old shape with one connection or none is left alone. The same object comes back when nothing changes.
+ */
+export function syncOutputSheets(def: FlowDefinition): { definition: FlowDefinition; notes: { stepId: string; notes: SheetNote[] }[] } {
+  let current = def;
+  const all: { stepId: string; notes: SheetNote[] }[] = [];
+  for (const node of def.nodes) {
+    if (node.type !== 'output') continue;
+    const r = syncSheets(current, node.id);
+    if (r.definition !== current) {
+      current = r.definition;
+      if (r.notes.length > 0) all.push({ stepId: node.id, notes: r.notes });
+    }
+  }
+  return { definition: current, notes: all };
+}
+
+/** The settings of a step with one sheet as the old shape (the first card moved to the top), for the format csv. Undefined when the step has more than one sheet. */
+export function oldShapeSettings(def: FlowDefinition, id: string): Record<string, unknown> | undefined {
+  const node = find(def, id);
+  if (!node) return undefined;
+  if (hasOldShape(node.settings)) return node.settings;
+  const cards = sheetCards(def, id);
+  if (cards.length !== 1) return undefined;
+  const c = cards[0]!;
+  const s: Record<string, unknown> = { ...node.settings };
+  delete s.sheets;
+  if (c.sort.length > 0) s.sort = c.sort;
+  if (c.columns) s.columns = c.columns;
+  if (c.numberLikeText.length > 0) s.numberLikeText = c.numberLikeText;
+  return s;
 }

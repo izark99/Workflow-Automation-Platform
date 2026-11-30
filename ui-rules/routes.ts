@@ -46,6 +46,48 @@ function stepRoute(name: string, type: string, settings: Record<string, unknown>
   };
 }
 
+/**
+ * The Configure tab of an Output step with sheets (SPEC 17.2): an Input file step, a Filter step, and the Output step with the given cards. The
+ * connections follow the cards (`in1`, `in2`, ...) from the source of each card unless `edges` says otherwise.
+ */
+function sheetsRoute(name: string, sheets: Record<string, unknown>[], opts: { format?: string; parameters?: unknown[]; edges?: { source: string; sourceHandle?: string }[]; tab?: 'configure' | 'test'; pseudo?: boolean } = {}): RuleRoute {
+  const id = 'flow-step-output';
+  const edgesFor = opts.edges ?? sheets.map((c) => {
+    const source = String(c.source ?? '');
+    const cut = source.lastIndexOf(':');
+    return { source: source.slice(0, cut), sourceHandle: source.slice(cut + 1) };
+  }).filter((e) => e.source !== '');
+  return {
+    path: `/flows/${id}/versions/1`,
+    name: `/flows/${id}/versions/1 (${name})`,
+    sidebar: false,
+    ...(opts.pseudo === false ? { pseudo: false } : {}),
+    before: async (page) => {
+      const s = seedSnapshot();
+      s.flows.push({
+        id, name: 'Step output', ownerId: 'user-harold', scope: 'personal', deletedAt: null, groupIds: [],
+        versions: [{ versionNo: 1, validFrom: '2026-01-01', validTo: null, status: 'draft', changeNote: '', definition: {
+          schemaVersion: 6,
+          ...(opts.parameters ? { parameters: opts.parameters } : {}),
+          nodes: [
+            { id: 'a', type: 'input_file', label: 'Alpha', position: { x: 0, y: 100 }, settings: { key: 'a', headerRow: 1 } },
+            { id: 'f', type: 'filter', label: 'Over 8', position: { x: 300, y: 100 }, settings: { condition: '[hours] > 8' } },
+            { id: 'o', type: 'output', label: 'Beta', position: { x: 600, y: 100 }, settings: { file: 'Result', format: opts.format ?? 'xlsx', sheets: JSON.parse(JSON.stringify(sheets)) } },
+          ],
+          edges: [{ source: 'a', target: 'f' }, ...edgesFor.map((e, i) => ({ ...e, target: 'o', targetHandle: `in${i + 1}` }))],
+        } }],
+      });
+      await page.addInitScript((json) => localStorage.setItem('dfw.seed', json), JSON.stringify(s));
+    },
+    prepare: async (page) => {
+      await page.locator('.react-flow__node').last().click();
+      const panel = page.getByRole('complementary', { name: 'Step settings' });
+      await panel.getByRole('tab').nth((opts.tab ?? 'configure') === 'configure' ? 1 : 2).click();
+      await panel.getByRole('tabpanel').waitFor();
+    },
+  };
+}
+
 /** A csv of n rows for the preview popup routes. */
 function bigCsv(n: number): string {
   return `k,v\n${Array.from({ length: n }, (_, i) => `row${i + 1},${i + 1}`).join('\n')}\n`;
@@ -830,6 +872,23 @@ export const ROUTES: RuleRoute[] = [
       signers: Array.from({ length: 5 }, (_, i) => ({ title: `Signer ${i + 1}`, line: '(Ký, ghi rõ họ tên)', name: '' })),
     },
   }, 'configure'),
+  // The group "Sheets" of an Output step (SPEC 17.2) in each state: one sheet added, three sheets, no source, a clash of names, the limit, a name from a parameter, csv.
+  sheetsRoute('Sheets: two sheets', [{ source: 'f:match', name: 'Over 8' }, { source: 'f:nomatch', name: 'Rest' }]),
+  sheetsRoute('Sheets: three sheets, one with a layout and a sort, one with columns', [
+    { source: 'f:match', name: 'Over 8', sort: [{ column: 'hours', direction: 'desc' }], print: PREVIEW_PRINT },
+    { source: 'f:nomatch', name: 'Rest', columns: ['name', 'hours'], numberLikeText: ['code'] },
+    { source: 'a:out', name: 'All' },
+  ]),
+  sheetsRoute('Sheets: a sheet with no source', [{ source: 'f:match', name: 'Over 8' }, { source: '', name: 'Rest' }], { edges: [{ source: 'f', sourceHandle: 'match' }] }),
+  sheetsRoute('Sheets: two sheets with one name', [{ source: 'f:match', name: 'Same' }, { source: 'f:nomatch', name: 'same' }]),
+  sheetsRoute('Sheets: a connection with no sheet', [{ source: 'f:match', name: 'Over 8' }], { edges: [{ source: 'f', sourceHandle: 'match' }, { source: 'f', sourceHandle: 'nomatch' }] }),
+  sheetsRoute('Sheets: a sheet whose source is not its connection', [{ source: 'f:nomatch', name: 'Over 8' }, { source: 'f:match', name: 'Rest' }], { edges: [{ source: 'f', sourceHandle: 'match' }, { source: 'f', sourceHandle: 'nomatch' }] }),
+  sheetsRoute('Sheets: twenty sheets, Add sheet is off', Array.from({ length: 20 }, (_, i) => ({ source: 'a:out', name: `Sheet ${i + 1}` }))),
+  sheetsRoute('Sheets: the name and the layout of a sheet take parameters', [
+    { source: 'f:match', name: { $param: 'title' }, print: { enabled: true, header: [{ text: { $param: 'title' }, align: 'center', bold: true, size: 'large' }], signers: [] } },
+    { source: 'f:nomatch', name: 'Rest' },
+  ], { parameters: [{ key: 'title', label: 'Title', type: 'text', required: false, help: 'A title.' }] }),
+  sheetsRoute('Sheets: the format csv with two sheets', [{ source: 'f:match', name: 'Over 8' }, { source: 'f:nomatch', name: 'Rest' }], { format: 'csv' }),
   // The print preview of the Test tab (SPEC 16.1 item 8): no rows yet, one page, first and last page, the large dialog, a table with no rows.
   { ...stepRoute('Output: print preview, no rows yet', 'output', { file: 'Result', format: 'xlsx', sheet: 'Rows', print: PREVIEW_PRINT }, 'test') },
   printPreviewRoute('Output: print preview, one page', 20, false),

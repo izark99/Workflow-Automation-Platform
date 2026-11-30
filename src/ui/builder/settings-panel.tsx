@@ -201,7 +201,7 @@ function ConfigureTab({ step, definition, onChange, readOnly, context }: { step:
   const bound = boundNames(step.settings).join(',');
   return (
     <BindingScopeProvider value={{ step, parameters: parametersOf(definition), readOnly, apply, remember: (memory, value) => { lastFixed.current[memory] = value; }, recall: (memory) => lastFixed.current[memory] }}>
-      <Form key={`${step.id}|${bound}`} step={shown} definition={definition} readOnly={readOnly} context={context} onSettings={(settings) => apply(putBindingsBack(settings, step.settings))} />
+      <Form key={`${step.id}|${bound}`} step={shown} definition={definition} readOnly={readOnly} context={context} onSettings={(settings) => apply(putBindingsBack(settings, step.settings))} onDefinition={(d) => onChange(withSheetsVersion(d))} />
     </BindingScopeProvider>
   );
 }

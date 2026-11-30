@@ -172,3 +172,30 @@ describe('a change on the canvas', () => {
     expect(r.notes).toEqual([{ kind: 'removed', n: 2, name: 'Over 8' }]);
   });
 });
+
+describe('a connection replaced on the same input', () => {
+  it('keeps the card and its settings and takes the new source', () => {
+    let d = ok(addSheet(oldDef(), 'o', 'f:nomatch'));
+    d = setSheet(d, 'o', 1, { name: 'Rest', columns: ['a'] });
+    // The Setup tab replaces the edge on in2 by another source.
+    const replaced: FlowDefinition = { ...d, edges: [...d.edges.filter((e) => !(e.target === 'o' && e.targetHandle === 'in2')), { source: 'in', sourceHandle: 'out', target: 'o', targetHandle: 'in2' }] };
+    const r = syncSheets(replaced, 'o');
+    expect(cardsOf(r.definition)).toEqual(['Rows|f:match', 'Rest|in:out']);
+    expect(sheetCards(r.definition, 'o')[1]).toMatchObject({ columns: ['a'] });
+    expect(r.notes).toEqual([]);
+  });
+});
+
+describe('a name that takes a parameter', () => {
+  it('stays a binding through add, move and remove', () => {
+    let d = ok(addSheet(oldDef(), 'o', 'f:nomatch'));
+    const node = d.nodes.find((n) => n.id === 'o')!;
+    const sheets = node.settings.sheets as Record<string, unknown>[];
+    d = { ...d, nodes: d.nodes.map((n) => (n.id === 'o' ? { ...n, settings: { ...n.settings, sheets: [{ ...sheets[0], name: { $param: 'title' } }, sheets[1]] } } : n)) };
+    expect(sheetCards(d, 'o')[0]).toMatchObject({ name: 'Sheet1', nameBinding: { $param: 'title' } });
+    const moved = ok(moveSheet(d, 'o', 0, 'down'));
+    expect((settingsOf(moved).sheets as Record<string, unknown>[])[1]!.name).toEqual({ $param: 'title' });
+    const added = ok(addSheet(d, 'o', 'in:out'));
+    expect((settingsOf(added).sheets as Record<string, unknown>[])[0]!.name).toEqual({ $param: 'title' });
+  });
+});
