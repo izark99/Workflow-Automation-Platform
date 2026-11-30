@@ -33,7 +33,7 @@ export interface PrintPreviewProps {
   large: boolean;
   /** The page (0 based) that the large dialog opens on. */
   largePage?: number;
-  onOpenLarge: () => void;
+  onOpenLarge: (page: number) => void;
   onCloseLarge: () => void;
 }
 
@@ -79,13 +79,15 @@ interface SheetProps {
   label: string;
   /** A fixed scale (1 is the paper at 96 dpi), for the large dialog; without it the page fits the width of its box. */
   scale?: number;
+  /** A click on the page opens the large dialog on it (the keyboard way is the "Open large" button). */
+  onOpen?: () => void;
 }
 
 /**
  * One page of the report drawn from the plan at its true size (a point is a CSS pixel), then fitted to its box. The scale, the margins, the
  * widths of the columns, the height of every row and the lines of every cell are the ones that the file states, so the drawing is the page.
  */
-function Sheet({ plan, page, columns, rows, numberLikeText, print, language, label, scale }: SheetProps) {
+function Sheet({ plan, page, columns, rows, numberLikeText, print, language, label, scale, onOpen }: SheetProps) {
   const paper = plan.page;
   const [ref, fitted] = useFit(paper.width);
   const k = scale ?? fitted;
@@ -139,7 +141,7 @@ function Sheet({ plan, page, columns, rows, numberLikeText, print, language, lab
   }
 
   return (
-    <div ref={ref} className={styles.box} role="img" aria-label={label} data-drawing="print-page" data-scale={k} style={boxSize}>
+    <div ref={ref} className={styles.box} role="img" aria-label={label} data-drawing="print-page" data-scale={k} data-openable={onOpen ? 'true' : undefined} style={boxSize} onClick={onOpen}>
       <div className={styles.paper} aria-hidden="true" style={{ width: pt(paper.width), height: pt(paper.height), transform: `scale(${k})` }}>
         <div className={styles.area} style={{ left: pt(m.side), top: pt(m.topBottom), width: pt(plan.printable.width), height: pt(plan.printable.height) }}>
           <div className={styles.sheet} style={{ width: pt(allWidth), marginLeft: pt(-x0), transform: `scale(${plan.scale / 100})` }}>
@@ -188,19 +190,19 @@ export function PrintPreview({ stepName, sheetName, print, numberLikeText, token
     return { first: pages[0]!, last: pages.length > 1 ? pages.at(-1)! : null };
   };
   const pages = pagesOf();
-  const sheet = (page: PlannedPage): ReactNode =>
+  const sheet = (page: PlannedPage, index: number): ReactNode =>
     planned && report.status === 'ready' ? (
-      <Sheet plan={planned.plan} page={page} columns={report.data.columns} rows={report.data.rows} numberLikeText={planned.numberLike} print={planned.resolved} language={language} label={t('builder.printPreview.pageLabel', { n: page.number, total: planned.plan.pages.length })} />
+      <Sheet plan={planned.plan} page={page} columns={report.data.columns} rows={report.data.rows} numberLikeText={planned.numberLike} print={planned.resolved} language={language} label={t('builder.printPreview.pageLabel', { n: page.number, total: planned.plan.pages.length })} onOpen={() => onOpenLarge(index)} />
     ) : null;
   const body = pages ? (
     <div className={styles.pages}>
       <figure className={styles.figure}>
-        {sheet(pages.first)}
+        {sheet(pages.first, 0)}
         <figcaption>{t('builder.printPreview.first')}</figcaption>
       </figure>
       {pages.last ? (
         <figure className={styles.figure}>
-          {sheet(pages.last)}
+          {sheet(pages.last, planned ? planned.plan.pages.length - 1 : 0)}
           <figcaption>{t('builder.printPreview.last')}</figcaption>
         </figure>
       ) : null}
@@ -227,7 +229,7 @@ export function PrintPreview({ stepName, sheetName, print, numberLikeText, token
       <div className={styles.titleRow}>
         <strong>{t('builder.printPreview.title')}</strong>
         {pages ? (
-          <Button size="sm" icon data-open-large aria-label={t('builder.printPreview.openLarge')} onClick={onOpenLarge}>
+          <Button size="sm" icon data-open-large aria-label={t('builder.printPreview.openLarge')} onClick={() => onOpenLarge(0)}>
             <Icon name="maximize" />
           </Button>
         ) : null}

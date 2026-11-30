@@ -67,6 +67,7 @@ export function StepPreview({ flowName, definition, step, files, onFile, refTabl
   // The print preview (SPEC 16.1 item 8) draws the pages of the report, so it reads every row (up to the limit of a print layout) after the preview.
   const [report, setReport] = useState<ReportState>({ status: 'idle' });
   const [printLarge, setPrintLarge] = useState(false);
+  const [printPage, setPrintPage] = useState(0);
   const target = previewTarget(definition, step, handle);
 
   // Leaving the step or the tab cancels a running preview and forgets its rows.
@@ -209,7 +210,11 @@ export function StepPreview({ flowName, definition, step, files, onFile, refTabl
           report={report}
           stale={state.status === 'ready' && state.key !== key}
           large={printLarge}
-          onOpenLarge={() => setPrintLarge(true)}
+          largePage={printPage}
+          onOpenLarge={(n) => {
+            setPrintPage(n);
+            setPrintLarge(true);
+          }}
           onCloseLarge={() => setPrintLarge(false)}
         />
       ) : null}

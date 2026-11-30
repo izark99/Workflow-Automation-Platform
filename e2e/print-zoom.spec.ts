@@ -157,4 +157,66 @@ test.describe('Print preview zoom', () => {
     await panel(page).getByRole('button', { name: 'Open the print preview large' }).click();
     expect(await levelOf(page.getByRole('dialog', { name: /Print preview of/ }))).toBe(fit);
   });
+
+  test('a click on a page box of the panel opens the dialog on that page', async ({ page }) => {
+    await openLarge(page);
+    await page.keyboard.press('Escape');
+    const boxes = panel(page).getByRole('region', { name: 'Print preview' }).locator('[data-drawing="print-page"]');
+    await expect(boxes).toHaveCount(2);
+    await boxes.nth(1).click();
+    const dialog = page.getByRole('dialog', { name: /Print preview of/ });
+    const text = dialog.locator('[data-page-text]');
+    const total = Number(((await text.textContent()) ?? '').split(' of ')[1]);
+    await expect(text).toHaveText(`Page ${total} of ${total}`);
+    await page.keyboard.press('Escape');
+    await boxes.nth(0).click();
+    await expect(dialog.locator('[data-page-text]')).toHaveText(`Page 1 of ${total}`);
+  });
+
+  test('the drawing is sharp at 400 %: the text grows with the level and nothing is a raster', async ({ page }) => {
+    const dialog = await openLarge(page);
+    const region = dialog.getByRole('region', { name: 'Print preview' });
+    await region.focus();
+    const measure = () => pageBox(dialog).evaluate((box) => {
+      const text = box.querySelector('[data-user-content]') as HTMLElement;
+      return { height: text.getBoundingClientRect().height, rasters: box.querySelectorAll('canvas, img, video, picture, svg image').length, scale: Number(box.getAttribute('data-scale')) };
+    });
+    await page.keyboard.press('0');
+    for (let i = 0; i < 9; i++) await page.keyboard.press('+');
+    expect(await levelOf(dialog)).toBe(400);
+    const big = await measure();
+    for (let i = 0; i < 5; i++) await page.keyboard.press('-');
+    const level = await levelOf(dialog);
+    expect(level).toBe(100);
+    const base = await measure();
+    expect(big.scale).toBe(4);
+    expect(big.height / base.height).toBeCloseTo(4, 0);
+    expect(big.rasters).toBe(0);
+    expect(base.rasters).toBe(0);
+  });
+
+  test('a change of level of a page of 60 rows is drawn in 100 ms or less', async ({ page }) => {
+    const dialog = await openLarge(page, 60);
+    const zin = dialog.getByRole('button', { name: 'Zoom in' });
+    const zout = dialog.getByRole('button', { name: 'Zoom out' });
+    const times = await page.evaluate(async () => {
+      const find = (label: string) => document.querySelector(`[role=dialog] button[aria-label="${label}"]`) as HTMLButtonElement;
+      const frames = () => new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+      const out: number[] = [];
+      for (let i = 0; i < 6; i++) {
+        for (const label of ['Zoom in', 'Zoom out']) {
+          const t0 = performance.now();
+          find(label).click();
+          await frames();
+          out.push(performance.now() - t0);
+        }
+      }
+      return out;
+    });
+    await expect(zin).toBeVisible();
+    await expect(zout).toBeVisible();
+    const sorted = [...times].sort((a, b) => a - b);
+    expect(sorted[Math.floor(sorted.length / 2)]!).toBeLessThanOrEqual(100);
+    expect(Math.max(...times)).toBeLessThanOrEqual(250);
+  });
 });
