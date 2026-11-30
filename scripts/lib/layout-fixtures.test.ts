@@ -81,7 +81,7 @@ describe('every clear layout holds what its truth says', () => {
         }
       }
       // The stop rule: a marker row exists right after the last row of the table (or after the blank row), and text is above and under.
-      assertStop(grid, t.stop, t.fileRows[t.fileRows.length - 1]!, t.firstColumn, t.lastColumn);
+      assertStop(grid, t.stop, t.fileRows[t.fileRows.length - 1]! + (t.dropLastRows ?? 0), t.firstColumn, t.lastColumn);
       if (t.leftOut.title) {
         const [from, to] = t.leftOut.title;
         expect(from).toBe(1);

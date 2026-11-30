@@ -45,6 +45,9 @@ describe('every clear layout is analysed as its truth says', () => {
       // The columns that look like merged cells, and the total rows.
       expect(a.fillDown?.value ?? []).toEqual(t.fillDown);
       expect((a.ignoreRows?.value ?? []).map((i) => i.column)).toEqual(t.ignoreRows.map((i) => i.column));
+      // The total rows under the data that carry no total word: how many to drop (none when the layout has none).
+      expect(a.dropLastRows?.value ?? 0).toBe(t.dropLastRows ?? 0);
+      if (t.dropLastRows) expect(a.dropLastRows!.reason.id).toBe('engine.layoutDropTotals');
     });
   }
 
@@ -161,5 +164,30 @@ describe('the generator knows nothing that the app knows', () => {
     walk('src');
     const hits = files.flatMap((f) => generated.filter((g) => readFileSync(f, 'utf8').includes(g)).map((g) => `${f}: ${g}`));
     expect(hits).toEqual([]);
+  });
+});
+
+describe('total rows under the data (dropLastRows)', () => {
+  const grid = (rows: RawCell[][]): Grid => ({ rows, truncated: false } as Grid);
+  const head = ['Name', 'Qty', 'Price'];
+  it('proposes 1 for a last row that sums two numeric columns, with high confidence', () => {
+    const a = analyzeLayout(grid([head, ['a', 1, 10], ['b', 2, 20], ['c', 3, 30], [null, 6, 60]]));
+    expect(a.dropLastRows).toMatchObject({ value: 1, confidence: 'high', reason: { id: 'engine.layoutDropTotals', params: { n: 1, row: 5 } } });
+    expect(proposalToSettings(a).dropLastRows).toBe(1);
+  });
+  it('proposes 2 for two total rows, and 1 with medium confidence when one column matches', () => {
+    expect(analyzeLayout(grid([head, ['a', 1, 10], ['b', 2, 20], ['c', 3, 30], [null, 6, 60], [null, 6, 60]])).dropLastRows?.value).toBe(2);
+    expect(analyzeLayout(grid([head, ['a', 1, 10], ['b', 2, 20], ['c', 3, 30], [null, null, 60]])).dropLastRows).toMatchObject({ value: 1, confidence: 'medium' });
+  });
+  it('proposes nothing for ordinary data, for a last row that is not a sum, and for a total that the word rule already ignores', () => {
+    expect(analyzeLayout(grid([head, ['a', 1, 10], ['b', 2, 20], ['c', 3, 30], ['d', 4, 40]])).dropLastRows).toBeUndefined();
+    expect(analyzeLayout(grid([head, ['a', 1, 10], ['b', 2, 20], ['c', 3, 30], [null, 7, 61]])).dropLastRows).toBeUndefined();
+    const withWord = analyzeLayout(grid([head, ['a', 1, 10], ['b', 2, 20], ['c', 3, 30], ['Total', 6, 60]]));
+    expect(withWord.dropLastRows).toBeUndefined();
+    expect(withWord.ignoreRows?.value).toEqual([{ column: 'Name', text: 'Total' }]);
+  });
+  it('does not mistake a small table or a zero sum for totals', () => {
+    expect(analyzeLayout(grid([head, ['a', 1, 10], [null, 1, 10]])).dropLastRows).toBeUndefined();
+    expect(analyzeLayout(grid([head, ['a', 0, 1], ['b', 0, 2], ['c', 0, 3], [null, 0, 6]])).dropLastRows).toMatchObject({ value: 1 });
   });
 });

@@ -56,6 +56,7 @@ export const ENGINE_MESSAGES = {
   'engine.layoutExpectNames': 'The header row names these columns.',
   'engine.layoutFillMerged': '{blank} of {rows} rows have no value in "{column}" while the other columns have one: merged cells are saved this way.',
   'engine.layoutIgnoreTotal': 'Row {row} has "{text}" in "{column}": a total row.',
+  'engine.layoutDropTotals': 'The last {n} rows of the table, from row {row}, are the sums of the rows above them: total rows.',
   'engine.layoutNoTable': 'No table was found: no row of 2 or more filled cells has a row of data under it. Set the header row by hand.',
   'engine.layoutSheetFirst': 'The first sheet holds a table.',
   'engine.layoutSheetLargest': 'The first sheet holds no table; sheet "{sheet}" holds the largest one ({rows} rows, {columns} columns).',

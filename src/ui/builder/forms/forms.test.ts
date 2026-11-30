@@ -93,3 +93,23 @@ describe('Input file form: the region (T6.15b)', () => {
     expect(r.settings).toMatchObject({ other: 1, firstColumn: 'B', stopAt: { kind: 'blank_rows', count: 1 }, expect: ['x'] });
   });
 });
+
+describe('Input file form: total rows at the bottom (dropLastRows)', () => {
+  const ok = toFormValues({ key: 'k' });
+  const settingsOf = (patch: Partial<typeof ok>, previous: Record<string, unknown> = {}) => validateInputForm({ ...ok, ...patch }, [], previous);
+  it('starts at 0, reads the saved count back, and writes nothing for 0', () => {
+    expect(ok.dropLastRows).toBe('0');
+    expect(toFormValues({ key: 'k', dropLastRows: 2 }).dropLastRows).toBe('2');
+    expect('dropLastRows' in settingsOf({}, { key: 'k', dropLastRows: 2 }).settings!).toBe(false);
+  });
+  it('writes the count as a number', () => {
+    expect(settingsOf({ dropLastRows: ' 2 ' }).settings?.dropLastRows).toBe(2);
+  });
+  it('refuses what is not a whole number from 0 to 10, with what to do', () => {
+    for (const bad of ['-1', 'two', '1.5', '11']) {
+      const r = settingsOf({ dropLastRows: bad });
+      expect(r.errors.dropLastRows, bad).toMatch(/not a number of rows.*0 to 10/);
+      expect(r.settings).toBeUndefined();
+    }
+  });
+});

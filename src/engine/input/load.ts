@@ -28,7 +28,12 @@ export interface InputFileSettings {
   ignoreRows: { column: string; text: string }[];
   /** The columns that the file must have (case and order do not matter). Nothing is required when empty. */
   expect: string[];
+  /** The last rows of the table to leave out (total rows under the data), counted after the stop rule, the rows to ignore and the empty rows. */
+  dropLastRows: number;
 }
+
+/** The most rows that `dropLastRows` can remove: a total block of one or two rows, with room for a few more. */
+export const MAX_DROP_LAST_ROWS = 10;
 
 export interface FileSource {
   name: string;
@@ -100,6 +105,13 @@ export function parseInputSettings(raw: Record<string, unknown>, nodeId: string)
   if (!Array.isArray(expectRaw)) bad('expect', 'must be a list of column names');
   const expectNames = (expectRaw as unknown[]).map((c, i) => nonEmpty(c, `expect ${i + 1}`));
 
+  let dropLast = 0;
+  if (raw.dropLastRows !== undefined) {
+    const v = raw.dropLastRows;
+    if (typeof v !== 'number' || !Number.isInteger(v) || v < 0 || v > MAX_DROP_LAST_ROWS) bad('dropLastRows', `must be a whole number from 0 to ${MAX_DROP_LAST_ROWS}`);
+    dropLast = v as number;
+  }
+
   return {
     key: raw.key as string,
     sheet: text('sheet'),
@@ -112,6 +124,7 @@ export function parseInputSettings(raw: Record<string, unknown>, nodeId: string)
     stopAt,
     ignoreRows,
     expect: expectNames,
+    dropLastRows: dropLast,
   };
 }
 
@@ -217,9 +230,29 @@ async function loadXlsx(runner: SqlRunner, file: FileSource, s: InputFileSetting
   let fillIndexes: number[] = [];
   let last: (string | null)[] = [];
   let batch: Cell[][] = [];
+  // The last rows of the table wait here, so that the rows to drop are never written (nor counted for the type of a column).
+  const pending: { out: Cell[]; region: (CellValue | undefined)[]; values: (string | null)[] }[] = [];
   const flush = async () => {
     for (const sql of insertRowsStatements(stage, stageColumns, batch)) await runner.exec(sql);
     batch = [];
+  };
+  const countKinds = (region: (CellValue | undefined)[], values: (string | null)[]): void => {
+    names!.forEach((_, i) => {
+      const raw = region[i];
+      const k = kinds[i]!;
+      // A filled-down value keeps the kind of the cell it came from, which is already counted.
+      if (raw === undefined || raw === '') {
+        if (values[i] !== null) k.any = true;
+        return;
+      }
+      k.any = true;
+      if (typeof raw === 'number') k.number = true;
+      else if (raw instanceof Date) {
+        if (MIDNIGHT.test(raw.toISOString())) k.date = true;
+        else k.text = true;
+      } else if (typeof raw === 'boolean') k.boolean = true;
+      else k.text = true;
+    });
   };
   // The region: the columns from the first to the last, as 0-based positions in the cells of a row.
   const from = s.firstColumn - 1;
@@ -289,27 +322,16 @@ async function loadXlsx(runner: SqlRunner, file: FileSource, s: InputFileSetting
         if (values[i] === null && fillIndexes.includes(i)) values[i] = last[i] ?? null;
       });
       names.forEach((_, i) => {
-        const raw = region[i];
-        const k = kinds[i]!;
-        // A filled-down value keeps the kind of the cell it came from, which is already counted.
-        if (raw === undefined || raw === '') {
-          if (values[i] !== null) k.any = true;
-          return;
-        }
-        k.any = true;
-        if (typeof raw === 'number') k.number = true;
-        else if (raw instanceof Date) {
-          if (MIDNIGHT.test(raw.toISOString())) k.date = true;
-          else k.text = true;
-        } else if (typeof raw === 'boolean') k.boolean = true;
-        else k.text = true;
-      });
-      names.forEach((_, i) => {
         if (values[i] !== null) last[i] = values[i]!;
       });
       const out: Cell[] = [...values];
       if (s.rowNumberColumn !== undefined) out.push(String(row));
-      batch.push(out);
+      pending.push({ out, region, values });
+      if (pending.length > s.dropLastRows) {
+        const first = pending.shift()!;
+        countKinds(first.region, first.values);
+        batch.push(first.out);
+      }
       if (batch.length >= 2000) await flush();
     }
     if (!names) {
@@ -426,12 +448,14 @@ async function loadCsv(runner: SqlRunner, file: FileSource, s: InputFileSettings
       s.fillDown.includes(names[i]!)
         ? `last_value(${quoteIdent(`c${i}`)} IGNORE NULLS) OVER (ORDER BY "__rn" ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)`
         : quoteIdent(`c${i}`);
+    // The last rows of the table are dropped after the empty rows are gone: the n-th row from the end is not read for n up to the setting.
+    const dropLast = s.dropLastRows > 0 ? ` QUALIFY row_number() OVER (ORDER BY "__rn_internal" DESC) > ${s.dropLastRows}` : '';
     const select = names.map((n, i) => `${filled(i)} AS ${quoteIdent(n)}`).join(', ');
     const rowNo = s.rowNumberColumn === undefined ? '' : `, "__rn" AS ${quoteIdent(s.rowNumberColumn)}`;
     await runner.exec(
       `CREATE OR REPLACE TABLE ${quoteIdent(stage)} AS SELECT * FROM (` +
         `SELECT "__rn" AS "__rn_internal", ${select}${rowNo}, "__blank" FROM ${quoteIdent(rows)} WHERE NOT "__ignored"${limit}` +
-        `) WHERE NOT "__blank" ORDER BY "__rn_internal"`,
+        `) WHERE NOT "__blank"${dropLast} ORDER BY "__rn_internal"`,
     );
     const typeStats = await runner.query(
       `SELECT ${names

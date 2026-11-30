@@ -53,7 +53,7 @@ export async function analyzeFile(file: NamedBlob, options: { signal?: AbortSign
 }
 
 /** The settings that a proposal sets (the others of the step are not touched). */
-const REGION_KEYS = ['sheet', 'headerRow', 'firstColumn', 'lastColumn', 'stopAt', 'expect', 'fillDown', 'ignoreRows'] as const;
+const REGION_KEYS = ['sheet', 'headerRow', 'firstColumn', 'lastColumn', 'stopAt', 'expect', 'fillDown', 'ignoreRows', 'dropLastRows'] as const;
 
 /**
  * The settings of a step with the proposal written over its region settings. What the proposal leaves out is a default, so it

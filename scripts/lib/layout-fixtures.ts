@@ -32,6 +32,8 @@ export interface LayoutTruth {
   fillDown: string[];
   /** Rows to ignore inside the table: those that have the text in the column. */
   ignoreRows: { column: string; text: string }[];
+  /** The last rows of the table that are left out: the total rows under the data (0 when absent). */
+  dropLastRows?: number;
   /** The rows above and under the table that are left out, as 1-based ranges of the file. */
   leftOut: { title?: [number, number]; footer?: [number, number] };
 }
@@ -195,6 +197,31 @@ function totalsRow(): Build {
   };
 }
 
+/** One or two total rows under the data that carry no total word: the sums of the Amount column, with the other cells empty. */
+function trailingTotals(count: 1 | 2): Build {
+  const rows = body(6);
+  const sum = rows.reduce((t, r) => t + (r.cells[3] as number), 0);
+  const totals: FixtureCell[][] = Array.from({ length: count }, () => [null, null, null, sum, null, null]);
+  return {
+    name: count === 1 ? 'trailing-total' : 'trailing-totals',
+    sheetRows: [[TITLE[0]!], [], COLUMNS, ...rows.map((r) => r.cells), ...totals, [], ['Approved by']],
+    truth: {
+      headerRow: 3,
+      firstColumn: 1,
+      lastColumn: 6,
+      stop: { kind: 'blank_rows', count: 1 },
+      columns: COLUMNS,
+      rows: rows.map((r) => r.truth),
+      fileRows: rows.map((_, i) => 4 + i),
+      dateColumns: ['Day'],
+      fillDown: [],
+      ignoreRows: [],
+      dropLastRows: count,
+      leftOut: { title: [1, 1], footer: [10 + count, 11 + count] },
+    },
+  };
+}
+
 /** Footer words in Vietnamese (the first column of the footer row holds the text), with the date and place before them. */
 function vietnameseFooter(): Build {
   const rows = body(4);
@@ -343,7 +370,7 @@ function textOnly(format: 'xlsx' | 'csv'): Layout {
 
 // ---- The sets ----------------------------------------------------------------------------------------------------------
 
-const CLEAR: (() => Build)[] = [titleAndFooter, laterRowAndColumn, totalsRow, vietnameseFooter, mergedCells, emptyColumn];
+const CLEAR: (() => Build)[] = [titleAndFooter, laterRowAndColumn, totalsRow, vietnameseFooter, mergedCells, emptyColumn, () => trailingTotals(1), () => trailingTotals(2)];
 
 /** The clear layouts as xlsx, and as csv where the layout has a csv form (every one: a csv has the same cells). */
 export function clearLayouts(): Layout[] {

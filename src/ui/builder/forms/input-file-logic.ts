@@ -1,3 +1,4 @@
+import { MAX_DROP_LAST_ROWS } from '../../../engine/input/load';
 import { columnNumber, columnLetters, MAX_BLANK_ROWS } from '../../../engine/input/region';
 import { translate } from '../../i18n';
 // Pure part of the Input file form: text in, settings out, with messages that say what to do.
@@ -19,6 +20,8 @@ export interface InputFormValues {
   markerColumn: string;
   stopRow: string;
   ignoreRows: { column: string; text: string }[];
+  /** How many of the last rows of the table to leave out (total rows). */
+  dropLastRows: string;
   expect: string[];
 }
 
@@ -47,6 +50,7 @@ export function toFormValues(settings: Record<string, unknown>): InputFormValues
     markerColumn: text(stop.column),
     stopRow: typeof stop.row === 'number' ? String(stop.row) : '',
     ignoreRows: Array.isArray(settings.ignoreRows) ? settings.ignoreRows.map((r) => ({ column: text((r as Record<string, unknown>)?.column), text: text((r as Record<string, unknown>)?.text) })) : [],
+    dropLastRows: num(settings.dropLastRows, 0),
     expect: Array.isArray(settings.expect) ? settings.expect.filter((c): c is string => typeof c === 'string') : [],
     key: typeof settings.key === 'string' ? settings.key : '',
     sheet: typeof settings.sheet === 'string' ? settings.sheet : '',
@@ -112,8 +116,12 @@ export function validateInputForm(v: InputFormValues, otherKeys: string[], previ
   }
   const badRow = v.ignoreRows.findIndex((r) => r.column.trim() === '' || r.text.trim() === '');
   if (badRow >= 0) errors.ignoreRows = translate('builder.form.input.error.ignoreRow', { n: badRow + 1 });
+  const dropLastRows = wholeNumber(v.dropLastRows, 0);
+  if (dropLastRows === null || dropLastRows > MAX_DROP_LAST_ROWS) errors.dropLastRows = translate('builder.form.input.error.dropLastRows', { value: v.dropLastRows, max: MAX_DROP_LAST_ROWS });
   if (Object.keys(errors).length > 0) return { errors };
   const settings: Record<string, unknown> = { ...previous, key, headerRow, skipRows };
+  if (dropLastRows) settings.dropLastRows = dropLastRows;
+  else delete settings.dropLastRows;
   const sheet = v.sheet.trim();
   if (sheet) settings.sheet = sheet;
   else delete settings.sheet;

@@ -32,6 +32,7 @@ const settingsOf = (l: Layout): Record<string, unknown> => {
     stopAt: t.stop,
     ignoreRows: t.ignoreRows,
     fillDown: t.fillDown,
+    ...(t.dropLastRows ? { dropLastRows: t.dropLastRows } : {}),
   };
 };
 /** A cell as the truth writes it: a date (a Date, or the milliseconds that the Node runner gives) as `2026-09-30`. */

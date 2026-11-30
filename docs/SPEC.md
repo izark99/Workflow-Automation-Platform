@@ -426,6 +426,11 @@ fill down. From Phase 6:
    in the whole region (or the first N empty rows in a row, N from 1 to 10); the first row where a chosen column (or any
    column) contains, starts with or equals a text, such as "Prepared by" or "Signature" (not case sensitive, and the row
    itself is not read); a fixed last row. A list of rows to ignore can name a column and a text, for example subtotal rows.
+   A count of **total rows at the bottom to remove** (0 to 10, 0 by default; 1 or 2 in practice) leaves out the last rows of the
+   table, counted after the stop rule, the rows to ignore and the empty rows. The analysis of a sample file proposes the count
+   when the last 1 or 2 rows of the table are sums of the numbers above them (a column whose number is the sum of at least two
+   numbers above, with another column that is empty or text, or two such columns). A total row that has a total word is taken
+   by the rows to ignore instead, never counted twice. The setting does not take a parameter.
    Rows above the header row and below the stop rule are never loaded, so a text in the footer cannot break a column type.
 2. **The columns the file must have.** The step can list the column names that the file must contain (case does not
    matter, order does not matter, other columns are allowed). When the file lacks one, the run stops before any step runs and

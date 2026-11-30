@@ -91,6 +91,32 @@ test('Apply to the step fills the Configure tab, and the table is then read: ana
   await expect(table.locator('tbody tr').first()).toContainText('K001');
 });
 
+test('two total rows under the data are proposed to be removed; applied, the preview does not read them', async ({ page }) => {
+  await openTest(page);
+  await choose(page, layout('trailing-totals (xlsx)'));
+  await analyze(page).click();
+  const dropped = line(page, 'Total rows at the bottom to remove');
+  await expect(dropped.locator('span').nth(1)).toHaveText('2');
+  await expect(dropped).toContainText('Medium');
+  await dropped.getByRole('button', { name: 'About Total rows at the bottom to remove' }).click();
+  await expect(page.getByText(/The last 2 rows of the table, from row 10, are the sums of the rows above them/)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await result(page).getByRole('button', { name: 'Apply to the step' }).click();
+  await expect(settings(page).getByRole('textbox', { name: 'Total rows at the bottom to remove', exact: true })).toHaveValue('2');
+  await settings(page).getByRole('tab', { name: 'Test' }).click();
+  await settings(page).getByRole('button', { name: 'Preview first rows' }).click();
+  const table = settings(page).getByRole('table', { name: 'Preview rows' });
+  await expect(table.locator('tbody tr')).toHaveCount(6, { timeout: 30_000 });
+});
+
+test('a file with no total rows proposes no line for them', async ({ page }) => {
+  await openTest(page);
+  await choose(page, layout('title-and-footer (xlsx)'));
+  await analyze(page).click();
+  await expect(result(page)).toBeVisible();
+  await expect(line(page, 'Total rows at the bottom to remove')).toHaveCount(0);
+});
+
 test('a csv file with a title and a footer is analysed too, with no sheet line', async ({ page }) => {
   await openTest(page);
   await choose(page, layout('vietnamese-footer (csv)'));

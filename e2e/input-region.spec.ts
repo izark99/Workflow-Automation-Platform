@@ -107,6 +107,18 @@ test('rows to ignore are added, need both a column and a text, and are removed',
   await expect(settings(page).getByRole('textbox', { name: 'Column 1', exact: true })).toHaveCount(0);
 });
 
+test('the number of total rows to remove is saved, read back, and checked', async ({ page }) => {
+  await open(page);
+  const drop = field(page, 'Total rows at the bottom to remove');
+  await expect(drop).toHaveValue('0');
+  await drop.fill('2');
+  await expect(page.getByText('Unsaved changes')).toBeVisible();
+  await reselect(page);
+  await expect(field(page, 'Total rows at the bottom to remove')).toHaveValue('2');
+  await field(page, 'Total rows at the bottom to remove').fill('11');
+  await expect(settings(page).getByText('"11" is not a number of rows. Type a whole number from 0 to 10.')).toBeVisible();
+});
+
 test('the columns the file must have are typed, or loaded from the test file and picked, and removed', async ({ page }) => {
   await open(page);
   const group = settings(page).getByRole('group', { name: 'Columns the file must have' });
