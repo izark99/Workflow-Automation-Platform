@@ -430,6 +430,35 @@ not: "Apply the migrations" already applies all of them.
    not damaged and opens again after the app is deployed again. Linked tables keep working in the database: a publish of the source
    still gives values to the linked tables, so unlink them first if you do not want that. Do not undo a migration by hand.
 
+## Upgrade to Phase 10
+
+Phase 10 added a zoom to the print preview (the large dialog has a zoom bar, one page at a time, and a page stepper) and an Output step that
+writes several sheets, each taken from a step of the flow. It has no server part. A deployment that is on Phase 9 (migrations 1 to 21)
+needs only the app. A fresh deployment does not need any of this list.
+
+1. **There is no migration.** The database is the same (migrations 1 to 21). Do not run `npx supabase db push` for this upgrade.
+2. **There is no new function.** `admin-users` stays as it is; do not deploy it again.
+3. **A backup is not needed.** Nothing in the database changes. A flow that is saved with an Output step that has sheets is stored as
+   `schemaVersion` 6 inside the flow definition; a flow with the old Output settings is not rewritten when it is opened, and it writes
+   the same file as before.
+4. **Deploy the app.** Pushing to the branch that Cloudflare Pages builds starts the build (`npm run build:pages`). Wait for it to
+   finish. There is no new dependency.
+5. **Check it**, in this order:
+   - A preview zoomed in the dialog: open a flow with a print layout, on the Test tab choose the test files and press "Preview first
+     rows", then "Open the print preview large". The dialog opens on "Fit width". Press "Zoom in" and "Zoom out", press `+`, `-` and `0` in
+     the page area, and hold Ctrl and turn the mouse wheel: the page grows around the pointer and the level is announced. At 400 % drag the
+     page with the mouse. The page stepper goes to the last page and back, and the level stays.
+   - A workbook of one Output step with three sheets, opened in Excel: select an Output step that writes xlsx, press "Add sheet" and choose
+     another step as the source, twice. The step says "3 sheets" on the canvas and has three cards on the Configure tab; the Test tab has a
+     tab for each sheet. Publish and run the flow: the Run screen lists one file with the badge "3 sheets" and one download. In Excel the
+     sheets are in the order of the cards, each with its own columns and sort, and a sheet with a print layout prints as set.
+   - An old flow run again: open a flow that was made before Phase 10 (an Output step with one sheet). It shows "Add sheet" and nothing
+     else is changed, and "Unsaved changes" does not appear. Run it on the files of a past month: the workbook equals the one that the
+     older app wrote.
+6. **If something is wrong,** roll back the app in Cloudflare Pages. A flow that was saved with sheets is `schemaVersion` 6 and does not
+   open in the older app (it says the schema version is not supported); the flow itself is not damaged and opens again after the app is
+   deployed again. Flows without sheets are not affected. Do not undo a migration: there is none.
+
 ## Limits
 
 - There is no sign-up and no email invitation. The admin creates accounts in the app (Admin, Users, Add user) with a

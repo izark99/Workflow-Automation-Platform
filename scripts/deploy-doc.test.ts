@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 // docs/DEPLOY.md is for a human. These tests keep it true: everything it names must exist, and the safety warnings stay.
@@ -111,6 +111,26 @@ describe('docs/DEPLOY.md', () => {
     // The last migration is still 18: this phase adds none.
     expect(existsSync('supabase/migrations/20261118000018_ref_table_names_reference_step.sql')).toBe(true);
     expect(existsSync('supabase/migrations/20261118000019')).toBe(false);
+  });
+
+  it('has a Phase 10 upgrade section: no migration, no function, no new dependency, and a check list of the zoom, three sheets in Excel and an old flow', () => {
+    const section = doc.slice(doc.indexOf('## Upgrade to Phase 10'), doc.indexOf('## Limits'));
+    expect(section.length).toBeGreaterThan(500);
+    expect(section).toMatch(/There is no migration/);
+    expect(section).toMatch(/migrations 1 to 21/);
+    expect(section).toMatch(/There is no new function/);
+    expect(section).not.toContain('functions deploy');
+    expect(section).not.toMatch(/Run `npx supabase db push`/);
+    expect(section).toMatch(/no new dependency/);
+    expect(section).toMatch(/`schemaVersion` 6/);
+    const at = (text: string) => section.indexOf(text);
+    const order = ['There is no migration', 'There is no new function', 'A backup is not needed', 'Deploy the app', 'Check it', 'If something is wrong'];
+    for (const o of order) expect(at(o), o).toBeGreaterThan(-1);
+    expect(order.map(at)).toEqual([...order.map(at)].sort((a, b) => a - b));
+    for (const word of ['A preview zoomed in the dialog', 'A workbook of one Output step with three sheets, opened in Excel', 'An old flow run again']) expect(section).toContain(word);
+    // The last migration is still 21: this phase adds none.
+    expect(existsSync('supabase/migrations/20261118000021_ref_table_links.sql')).toBe(true);
+    expect(readdirSync('supabase/migrations').filter((f) => /^202611180000(2[2-9]|[3-9]\d)/.test(f))).toEqual([]);
   });
 
   it('states the limits of Phase 6: a sample file is never stored, the analysis is a proposal, and csv cells with a line break', () => {
