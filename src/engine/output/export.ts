@@ -1,6 +1,6 @@
 import * as XLSX from 'xlsx';
 import type { FlowDefinition } from '../flow/types';
-import { parseOutputSettings, type OutputSettings } from '../nodes/output';
+import { parseOutputSettings, sheetHandle, sheetSettings, type OutputSettings } from '../nodes/output';
 import type { RunResult } from '../run';
 import { coded, type Cell, type TableData } from '../types';
 import { defaultPrintSettings, MAX_PRINT_ROWS, printIsOn } from './print/settings';
@@ -103,8 +103,11 @@ export async function buildOutputFiles(result: RunResult, flow: Pick<FlowDefinit
   const files = new Map<string, { settings: OutputSettings; table: TableData }[]>();
   for (const node of steps) {
     const settings = parseOutputSettings(node.settings, node.id);
-    const table = await result.rows(node.id, 'result');
-    files.set(settings.file, [...(files.get(settings.file) ?? []), { settings, table }]);
+    // One part for each sheet of the step: the sheets of one workbook are in the order of the steps, and in a step in the order of its cards.
+    for (const [i, sheet] of sheetSettings(settings).entries()) {
+      const table = await result.rows(node.id, sheetHandle(i));
+      files.set(settings.file, [...(files.get(settings.file) ?? []), { settings: sheet, table }]);
+    }
   }
 
   const out: OutputFile[] = [];

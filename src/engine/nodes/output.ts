@@ -3,7 +3,7 @@ import { compileStepFormula } from '../formula/node-formula';
 import { parsePrintSettings, PrintSettingsError } from '../output/print/settings';
 import type { PrintSettings } from '../output/print/settings';
 import { quoteIdent } from '../sql';
-import { EngineError } from '../types';
+import { EngineError, type Column } from '../types';
 import { requireColumn } from './columns';
 import type { NodeModule } from './types';
 
@@ -180,35 +180,66 @@ export function checkOutputNodes(flow: Pick<FlowDefinition, 'nodes'>): void {
   }
 }
 
+/** The output handle that holds the table of sheet `index` (0 based): `result` for the first, `result2`, `result3`, ... for the next ones. */
+export const sheetHandle = (index: number): string => (index === 0 ? 'result' : `result${index + 1}`);
+
+/** One `OutputSettings` for each sheet of the step, with that sheet's name, sort, columns, number-like text and print layout at the top, as the writer reads them. */
+export function sheetSettings(settings: OutputSettings): OutputSettings[] {
+  return settings.sheets.map((sheet) => ({ ...settings, sheets: [sheet], sheet: sheet.name, sort: sheet.sort, columns: sheet.columns, numberLikeText: sheet.numberLikeText, print: sheet.print }));
+}
+
+/** An error of one sheet of a step that has sheets names the sheet; an error of the old shape is as it was. */
+function inSheet<T>(shape: OutputSettings['shape'], n: number, name: string | undefined, fn: () => T): T {
+  if (shape === 'single') return fn();
+  try {
+    return fn();
+  } catch (e) {
+    if (e instanceof EngineError) {
+      throw new EngineError(e.code, `Sheet ${n} ("${name ?? ''}"): ${e.message}`, e.nodeId, e.messageId ? { messageId: e.messageId, params: e.params } : undefined);
+    }
+    throw e;
+  }
+}
+
 /**
- * Prepares the table of an Output step: optional sort (by columns or by a formula, blanks last, ties in input
- * order) and optional list of columns. The file is built from it by `buildOutputFiles`. See D27.
+ * Prepares the table of each sheet of an Output step: optional sort (by columns or by a formula, blanks last, ties in input
+ * order) and optional list of columns. The file is built from them by `buildOutputFiles`. The table of the first sheet is `result`
+ * (the only one for the old settings), and the next sheets are `result2`, `result3`, ... (`sheetHandle`). See D27.
  */
 export const outputNode: NodeModule = {
   type: 'output',
   compile: ({ node, inputs, effectiveDate, parameters }) => {
-    // The old handle `in` is `in1` since Phase 10; the first connection is the table of the first sheet.
-    const input = (inputs.in1 ?? inputs.in)!;
-    const s = parseOutputSettings(node.settings, node.id);
-    const columns = s.columns ? s.columns.map((c) => requireColumn(input.columns, c, node.id)) : input.columns;
-    for (const name of s.numberLikeText) {
-      if (requireColumn(columns, name, node.id).type !== 'text') {
-        throw new EngineError(
-          'invalid_settings',
-          `Output step "${node.id}": "numberLikeText" works on a text column, but "${name}" is not text. Remove it from the list.`,
-          node.id,
-        );
-      }
-    }
-    const order = s.sort.map((k) => {
-      const expr =
-        k.column !== undefined
-          ? quoteIdent(requireColumn(input.columns, k.column, node.id).name)
-          : compileStepFormula(k.expression, { columns: input.columns, effectiveDate, parameters }, { id: node.id, label: 'Output', setting: 'sort' }).sql;
-      return `${expr} ${k.direction.toUpperCase()} NULLS LAST`;
+    const parsed = parseOutputSettings(node.settings, node.id);
+    const out: Record<string, { sql: string; columns: Column[] }> = {};
+    sheetSettings(parsed).forEach((s, i) => {
+      out[sheetHandle(i)] = inSheet(parsed.shape, i + 1, s.sheet, () => {
+        // The old handle `in` is `in1` since Phase 10; connection n is the table of sheet n.
+        const input = inputs[`in${i + 1}`] ?? (i === 0 ? inputs.in : undefined);
+        if (!input) {
+          throw new EngineError('invalid_settings', `Output step "${node.id}": there is no connection for this sheet. Connect the step that it takes its table from, or remove the sheet.`, node.id);
+        }
+        const columns = s.columns ? s.columns.map((c) => requireColumn(input.columns, c, node.id)) : input.columns;
+        for (const name of s.numberLikeText) {
+          if (requireColumn(columns, name, node.id).type !== 'text') {
+            throw new EngineError(
+              'invalid_settings',
+              `Output step "${node.id}": "numberLikeText" works on a text column, but "${name}" is not text. Remove it from the list.`,
+              node.id,
+            );
+          }
+        }
+        const order = s.sort.map((k) => {
+          const expr =
+            k.column !== undefined
+              ? quoteIdent(requireColumn(input.columns, k.column, node.id).name)
+              : compileStepFormula(k.expression, { columns: input.columns, effectiveDate, parameters }, { id: node.id, label: 'Output', setting: 'sort' }).sql;
+          return `${expr} ${k.direction.toUpperCase()} NULLS LAST`;
+        });
+        order.push('rowid');
+        const select = s.columns ? columns.map((c) => quoteIdent(c.name)).join(', ') : '*';
+        return { sql: `SELECT ${select} FROM ${quoteIdent(input.relation)} ORDER BY ${order.join(', ')}`, columns };
+      });
     });
-    order.push('rowid');
-    const select = s.columns ? columns.map((c) => quoteIdent(c.name)).join(', ') : '*';
-    return { result: { sql: `SELECT ${select} FROM ${quoteIdent(input.relation)} ORDER BY ${order.join(', ')}`, columns } };
+    return out;
   },
 };
