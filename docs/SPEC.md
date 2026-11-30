@@ -465,9 +465,9 @@ can be put on the canvas like any other step.
    data, the rows of a list or a grid (Column mapping rows, Group by aggregations, Lookup keys), and formulas and SQL, which read
    parameters with `PARAM("key")` and the table `params` (section 11.5). One registry module lists the settings with their type,
    and a test fails when a setting of a step form is neither in the registry nor in its short list of exclusions, so a new
-   setting cannot be forgotten. From Phase 9 the fields of the print layout of an Output step take a parameter too (section 16.1,
-   D142): the switch, the paper, the orientation, the margins, the three page switches, the date line, and for each header line
-   its text, alignment, bold and size, and for each signer its title, line and name. The binding sits in the field
+   setting cannot be forgotten. From Phase 9 the text boxes of the print layout of an Output step take a parameter too (section 16.1,
+   D142): the date line, the text of each header line, and the title, line and name of each signer. The switches, the
+   choices and the buttons of the group (paper, orientation, margins, alignment, bold, size) do not. The binding sits in the field
    (`{"print": {"paper": {"$param": "paper"}}}`) and is named by its path (`print.paper`, `print.header.0.text`) in the messages.
 3. **Types.** A parameter fits a setting of the same type; a `list` parameter fits a text setting; for a dropdown of fixed
    choices the value must be one of its choices (checked before the run, with the choices named). A parameter that is blank
@@ -779,9 +779,9 @@ file exactly as before.
    is merged across the width of the table. A line can hold these tokens, which are replaced when the file is written:
    `{effective_date}` (the effective date as `30/09/2026`), `{month_year}` (`09/2026`), `{run_date}` (the day of the run,
    `dd/mm/yyyy`), `{flow}` (the name of the flow), `{rows}` (the number of rows of the table), and `{param:key}` (the value of a
-   parameter, as text). An unknown token or a parameter that does not exist is a validation error that names it. A whole field can
-   also take a parameter (section 13.3): the paper, the orientation, a line's text or its bold, a signer's title. The Test tab and the
-   print preview use the test values of the parameters in these fields.
+   parameter, as text). An unknown token or a parameter that does not exist is a validation error that names it. A text box of the
+   layout can also take a parameter (section 13.3): the text of a line, the date line, a signer's title, line or name. The Test tab and
+   the print preview use the test values of the parameters in these fields.
 5. **Signature block.** At the end of the report, directly after the last row on the last page: an optional line on the right
    (for example `Hà Nội, ngày {day} tháng {month} năm {year}` with the tokens `{day}`, `{month}` and `{year}` of the run date),
    then 1 to 5 signers side by side in equal columns: a title in bold ("Người lập biểu"), a line in italics under it ("(Ký,

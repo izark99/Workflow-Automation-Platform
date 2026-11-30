@@ -781,26 +781,16 @@ export const ROUTES: RuleRoute[] = [
   stepRoute('Output: print layout with fields bound to parameters', 'output', {
     file: 'Result', format: 'xlsx', sheet: 'Rows',
     print: {
-      enabled: true, paper: { $param: 'paper' }, orientation: { $param: 'orient' }, margins: 'normal', fitWidth: true, repeatHeader: true, pageNumbers: { $param: 'numbers' },
-      header: [{ text: { $param: 'title' }, align: 'center', bold: { $param: 'bold' }, size: 'large' }, { text: 'A fixed line', align: 'left', bold: false, size: { $param: 'size' } }],
+      enabled: true, paper: 'A3', orientation: 'landscape', margins: 'normal', fitWidth: true, repeatHeader: true, pageNumbers: true,
+      header: [{ text: { $param: 'title' }, align: 'center', bold: true, size: 'large' }, { text: 'A fixed line', align: 'left', bold: false, size: 'normal' }],
       dateLine: { $param: 'title' },
       signers: [{ title: { $param: 'title' }, line: '(Ký, ghi rõ họ tên)', name: { $param: 'title' } }],
     },
-  }, 'configure', [
-    { key: 'paper', label: 'Paper', type: 'list', options: ['A4', 'A3', 'Letter'], required: true, default: 'A4' },
-    { key: 'orient', label: 'Orientation', type: 'list', options: ['portrait', 'landscape'], required: true, default: 'portrait' },
-    { key: 'numbers', label: 'Numbers', type: 'boolean', required: false, default: true },
-    { key: 'title', label: 'Title', type: 'text', required: false, default: 'BÁO CÁO' },
-    { key: 'bold', label: 'Bold', type: 'boolean', required: false, default: true },
-    { key: 'size', label: 'Size', type: 'list', options: ['normal', 'large', 'xlarge'], required: true, default: 'normal' },
-  ]),
+  }, 'configure', [{ key: 'title', label: 'Title', type: 'text', required: false, default: 'BÁO CÁO' }]),
   stepRoute('Output: print layout with fields bound to parameters, Test tab', 'output', {
     file: 'Result', format: 'xlsx', sheet: 'Rows',
-    print: { enabled: true, orientation: { $param: 'orient' }, header: [{ text: { $param: 'title' }, align: 'center', bold: true, size: 'large' }], signers: [] },
-  }, 'test', [
-    { key: 'orient', label: 'Orientation', type: 'list', options: ['portrait', 'landscape'], required: true, default: 'landscape' },
-    { key: 'title', label: 'Title', type: 'text', required: false, default: 'BÁO CÁO' },
-  ]),
+    print: { enabled: true, header: [{ text: { $param: 'title' }, align: 'center', bold: true, size: 'large' }], signers: [] },
+  }, 'test', [{ key: 'title', label: 'Title', type: 'text', required: false, default: 'BÁO CÁO' }]),
   stepRoute('Output: print layout with errors', 'output', {
     file: 'Result', format: 'xlsx', sheet: 'Rows',
     print: { enabled: true, header: [{ text: 'Report {nope}', align: 'center', bold: true, size: 'large' }, { text: '{param:missing}', align: 'left', bold: false, size: 'normal' }, { text: 'x'.repeat(201), align: 'left', bold: false, size: 'normal' }], dateLine: 'Ngày {day}', signers: [] },

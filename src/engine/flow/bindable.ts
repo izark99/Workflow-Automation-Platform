@@ -1,6 +1,6 @@
 import { NO_MATCH } from '../nodes/lookup-join';
 import { FUNCTIONS as PIVOT_FUNCTIONS } from '../nodes/pivot';
-import { PAPERS, ORIENTATIONS, MARGINS, ALIGNS, SIZES, DEFAULT_SIGNER_LINE } from '../output/print/settings';
+import { DEFAULT_SIGNER_LINE } from '../output/print/settings';
 import { bindingPaths, deleteAt, setAt } from './bindings';
 import type { NodeType } from './types';
 
@@ -84,47 +84,21 @@ export const NOT_BINDABLE_SETTINGS: Readonly<Record<NodeType, Readonly<Record<st
   compare: { keys: 'The rows of a list: a key column of each input.', compare: 'A list of columns of the data.' },
 };
 
-const printFlag = (name: string, placeholder: boolean): BindableSetting => ({ name, type: 'boolean', optional: true, placeholder });
-const printChoice = (name: string, choices: readonly string[]): BindableSetting => choice(name, choices, true);
-
 /**
- * The fields of the print layout of an Output step that can take a parameter (SPEC 16.1, 13.3): the switch, the page, the date line, and the
- * text, alignment, bold and size of each header line and the title, line and name of each signer. A blank optional parameter leaves a field unset,
- * which is its default. `print` itself is not a setting that takes a parameter: it is the object that holds these.
+ * The fields of the print layout of an Output step that take a parameter (SPEC 16.1, 13.3): the text boxes only, as in the other forms: the date line,
+ * the text of each header line, and the title, line and name of each signer. A blank optional parameter leaves a field unset, which is its default.
+ * `print` itself is not a setting that takes a parameter: it is the object that holds these. The switches, the choices and the buttons of the
+ * group (paper, orientation, alignment, bold...) are set in the form.
  */
 export function printBindable(path: string): BindableSetting | undefined {
   const parts = path.split('.');
   if (parts[0] !== 'print') return undefined;
-  if (parts.length === 2) {
-    switch (parts[1]) {
-      case 'enabled': return printFlag(path, true);
-      case 'paper': return printChoice(path, PAPERS);
-      case 'orientation': return printChoice(path, ORIENTATIONS);
-      case 'margins': return printChoice(path, MARGINS);
-      case 'fitWidth':
-      case 'repeatHeader':
-      case 'pageNumbers': return printFlag(path, true);
-      case 'dateLine': return text(path, true, '');
-      default: return undefined;
-    }
-  }
+  if (parts.length === 2) return parts[1] === 'dateLine' ? text(path, true, '') : undefined;
   if (parts.length === 4 && /^\d+$/.test(parts[2]!)) {
-    if (parts[1] === 'header') {
-      switch (parts[3]) {
-        case 'text': return text(path, true, '');
-        case 'align': return printChoice(path, ALIGNS);
-        case 'bold': return printFlag(path, false);
-        case 'size': return printChoice(path, SIZES);
-        default: return undefined;
-      }
-    }
+    if (parts[1] === 'header' && parts[3] === 'text') return text(path, true, '');
     if (parts[1] === 'signers') {
-      switch (parts[3]) {
-        case 'title':
-        case 'name': return text(path, true, '');
-        case 'line': return text(path, true, DEFAULT_SIGNER_LINE);
-        default: return undefined;
-      }
+      if (parts[3] === 'title' || parts[3] === 'name') return text(path, true, '');
+      if (parts[3] === 'line') return text(path, true, DEFAULT_SIGNER_LINE);
     }
   }
   return undefined;
