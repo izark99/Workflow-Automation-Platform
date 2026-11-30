@@ -1,0 +1,20 @@
+<!-- @dsCard group="Menus & Tabs" height=340 subtitle="Lucian #039" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>SlidingPillTabs</title>
+<style>html,body{margin:0;background:var(--ux-page)} body{display:grid;place-items:center;min-height:340px}</style>
+</head>
+<body>
+<div class="ux u039">
+  <div class="u039-tabs" role="tablist" aria-label="Library">
+    <span class="u039-pill" aria-hidden="true"></span>
+    <button class="u039-tab" type="button" role="tab" aria-selected="true">All</button>
+    <button class="u039-tab" type="button" role="tab" aria-selected="false">Music</button>
+    <button class="u039-tab" type="button" role="tab" aria-selected="false">Podcasts</button>
+    <button class="u039-tab" type="button" role="tab" aria-selected="false">Audiobooks</button>
+  </div>
+  <div class="u039-panel" role="tabpanel"></div>
+</div>
+<script>HaroldLucian.init(document.querySelector('.u039'));</script>
+</body>
+</html>

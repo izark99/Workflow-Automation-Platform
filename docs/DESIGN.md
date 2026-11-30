@@ -24,6 +24,8 @@ Configure and Test tabs, and one strong action per screen. Do not copy the brand
 
 ## Harold design system
 
+> From Phase 11 this look (Harold Spatial) is replaced by Harold Lucian: see the last section of this file, "Harold Lucian design system (Phase 11)". Until task T11.18 rewrites this section, the old values below describe the app as it is.
+
 The Harold tokens are CSS variables with the token name of `design/harold/tokens.json`: `--ink`, `--primary-text`, `--surface-200`,
 `--space-4`, `--radius-md`, `--shadow-sm`, `--control-md`, `--blur-md`. They are defined once in `src/ui/tokens.css`, for both themes
 under `:root[data-theme]`; the theme-independent ones (type, spacing, radius, size, blur) are in plain `:root`. The Harold font
@@ -408,3 +410,64 @@ These are the places where the build differs from the text above; each is record
 - Item 4 (states): the popup (loading, empty, stale, error), a step that has no input yet, the print group (off, on, errors), the print preview (no rows yet), the link dialog (no column, would make a cycle), the notice (one value, many values).
 - Item 8 (keyboard): every shortcut of "Adding steps faster" has a button, the selection toolbar is a toolbar, the popup traps focus and returns it, the Find field is reachable first in the popup.
 - Item 10 (motion): auto arrange and paste do not animate positions; the popup uses the Dialog motion.
+
+## Print preview zoom (Phase 10)
+
+- The large dialog of the print preview (the wide dialog of Phase 8) has a zoom bar above the page: a "Zoom out" and a "Zoom in" icon button (32 px), the level as a secondary button (32 px) that opens the list "Fit width", "Fit page", 50 %, 75 %, 100 %, 125 %, 150 %, 200 %, 300 %, 400 %, and on the right the page stepper: "First", "Previous", the text "Page n of N", "Next", "Last" (icon buttons with labels and tooltips). The bar is one row at 1280 px; in the narrow case the stepper goes to a second row.
+- The page area is one focusable scroll region named "Print preview pages". The page is centred when it is smaller than the area and scrolls when it is larger; the cursor is a hand while a larger page can be dragged. The page keeps its shadow (`shadow-sm`) and the white paper (D144).
+- Keys on the region: `+`, `-`, `0`, Ctrl and wheel, PageUp, PageDown, Home, End, and the arrows. A polite live region says "Zoom 150 %" and "Page 3 of 12". At 25 % and 400 % the matching button is disabled.
+- The two page boxes of the Test tab are buttons that open the dialog on their page (they keep the label "First page" and "Last page" and add "Open large").
+
+## Sheets of an Output step (Phase 10)
+
+- The group "Sheets" is on the Configure tab of an Output step (format xlsx), above "Print layout" for a single sheet and in place of it: the print layout is inside each sheet card. A sheet is a card (the card of the form, no nesting beyond one level): a header row with the number and the name of the sheet, "Move up", "Move down" and "Remove sheet" (icon buttons, 32 px, labelled); then "Source" (a dropdown that lists "step number. step name, output" and says "no free output" for a step that cannot be connected), "Sheet name" (a field with the parameter control), "Sort", "Columns", and "Print layout" (the switch and its group, as in Phase 9). "Add sheet" is a secondary button under the last card. With one sheet and the old shape of settings, the group shows one card without the move buttons.
+- A sheet whose source is removed on the canvas goes at once; a connection made on the canvas adds a card at the end with the default name. The group shows a polite message of what happened ("Sheet 2 removed: its connection was removed").
+- The Test tab shows the sheets of an Output step as tabs with the sheet names above the preview; the print preview follows the selected tab.
+- The Output card on the canvas shows "3 sheets" under the name when it has more than one. Its input handle is one handle with several edges, as Append's.
+- States: no source ("Choose the step that this sheet comes from."), a duplicate name, more than 20 sheets ("Add sheet" is disabled with the reason in its tooltip), csv ("A csv file has one table. Use the format xlsx for several sheets." and the group is replaced by that sentence).
+
+## Harold Lucian design system (Phase 11)
+
+Authority: `design/harold-lucian/` (README, `tokens.json`, `api/tokens.md`, the cards and the extracted CSS and script of 29 elements). It replaces "Harold design system" above from Phase 11: the sections "Harold design system", "Type", "Glass, and where it is used", "Components", "Icons and wordmark" and "Rules that Harold adds to the UI quality checklist" are rewritten to the values below in task T11.18 and the old text is removed.
+
+**Surfaces and colour.** Page `ux-page`. Cards, panels, dialogs, menus and popovers `ux-surface` with `shadow-sm` (resting) or `shadow-lg` (floating). Insets inside a card (input fills, segmented tracks, table header rows) `ux-surface-2`. Hover and pressed fills, skeleton bones and tracks `ux-surface-3` (no `ux-ink-3` text on it). Text `ux-ink`, `ux-ink-2`, `ux-ink-3`. Hairlines `ux-line`; dividers and resting outlines `ux-line-2` (a field, checkbox or switch boundary uses `ux-ink-3` until Harold decides, SPEC 18.2). Action `ux-accent` with `ux-accent-ink` on it; tints `ux-accent-soft` with `ux-ink` text; `ux-accent-2` for the second highlight and for the Draft state. Status `ux-mint`, `ux-warn`, `ux-danger`. No glass tokens are used by the app's own UI. Chart tokens are not used.
+
+**Mapping of the names of Phase 7 to Harold Lucian** (the old names stay as aliases until T11.17):
+
+| Old token (Harold Spatial) | New token |
+| --- | --- |
+| `scene-100`, `scene-200`, `surface-100` | `ux-page` (no scene, no glows) |
+| `surface-200` (glass card), `surface-overlay` | `ux-surface` |
+| `surface-300` | `ux-surface-2` |
+| `neutral-fill`, `neutral-fill-hover` | `ux-surface-3` and a step darker than `ux-surface-3` through the same token with the element's hover rule |
+| `border` | `ux-line` |
+| `border-strong` | `ux-line-2` (boundaries of controls: `ux-ink-3`) |
+| `ink`, `ink-muted` | `ux-ink`, `ux-ink-2` (captions `ux-ink-3`) |
+| `primary`, `primary-hover` | `ux-accent` (hover is the element's own motion) |
+| `primary-text` | `ux-accent` |
+| `primary-soft` | `ux-accent-soft` |
+| `on-primary`, `on-accent`, `on-danger` | `ux-accent-ink` |
+| `accent` (Ember), `accent-soft` | `ux-accent-2` and a tint of it made from the token with the element's rule |
+| `success`, `warning`, `danger`, `info` | `ux-mint`, `ux-warn`, `ux-danger`, `ux-accent-2` |
+| `scrim` | `ux-shadow-strong` |
+| `blur-sm`, `blur-md`, `blur-lg` | removed |
+| `shadow-md`, `shadow-lg` | `shadow-lg` |
+| `radius-xl` (24 px sheets) | `radius-xl` (28 px) |
+
+Spacing `space-1` to `space-8` is 4, 8, 12, 16, 22, 32, 48, 72 px; radii 8, 12, 22, 28 and 999 px; controls 32, 40 and 48 px (40 on laptop; 48 only on the sign-in screens).
+
+**Type** (Be Vietnam Pro; JetBrains Mono for code): `h1` 28/38 700 (page title), `h2` 20/30 650 (card title), `h3` 16/24 650 (dialog title, sub-section), `body` 15/23 400, `label` 14/20 600 (buttons, tabs, field labels, table headers), `small` 13/19 400 (helper text, dense table cells), `caption` 12/16 500 (minimum), `mono` 13/20. Weight 650 renders as 600 or 700 with the files of `@fontsource`.
+
+**Shape.** Buttons, chips, pills, switches and avatars `radius-full`; inputs and menu items `radius-md`; cards, panels and dialogs `radius-lg`; the step cards of the canvas `radius-md` (they are 240 x 56 px). No card has a coloured stripe on one side; no gradient; no emoji; no glow.
+
+**Focus.** 2 px `ux-accent` ring with a 3 px offset on every interactive element. Disabled: 40 % opacity and `not-allowed`.
+
+**Motion.** `--ux-ease` is `cubic-bezier(.2,.8,.2,1)` and `--ux-spring` is `cubic-bezier(.34,1.45,.64,1)`; the duration and curve of each element are the element's own (about 120 to 500 ms). Animate opacity and transform. Reduced motion: no animation, the final state at once. The canvas does not animate while a step is dragged. The UI rule on transitions allows 500 ms for the ported elements and 260 ms for everything else.
+
+**Components.** The table of SPEC 18.3 says which Lucian element gives the look and the motion of each control. The button: capsule, 40 px (32 px dense), `primary` is a `ux-accent` fill with `ux-accent-ink` text, `secondary` is a `ux-surface-3` fill, `ghost` has no fill, `danger` is a `ux-danger` fill with `ux-accent-ink` text; the press squishes slightly; a long action turns into a ring and then a check (Run, Publish, Download, Save draft), and keeps the width. The card: `ux-surface`, `radius-lg`, `space-5` padding, `shadow-sm`. The table: a header row on `ux-surface-2`, 44 px rows (36 px dense) with a 1 px `ux-line` divider, numbers right-aligned in tabular figures. The sidebar: 240 px on `ux-surface` (the rail is 64 px), the active item on `ux-accent-soft` with the pill that springs to it. The dialog: `ux-surface`, `radius-lg`, `shadow-lg`, a scrim of `ux-shadow-strong`. Print paper keeps its own white (D144).
+
+**Icons.** The Lucide set of Phase 7 stays (the same set as the system's, 1.6 to 2 px strokes in `currentColor`, 16, 20 and 24 px).
+
+**Wordmark.** "Harold" in `sans` 800 beside a cyan disc (`radius-full`), as the system says; no logo mark.
+
+**Checklist changes.** The items about glass, the scene, Ember, blur and the 4 px scale are replaced by: no gradient, no glass, no blur; one cyan accent; a capsule for every button and chip; the spacing scale 4, 8, 12, 16, 22, 32, 48, 72; the focus ring of this section; the contrast table of the system; reduced motion ends every animation in its final state.

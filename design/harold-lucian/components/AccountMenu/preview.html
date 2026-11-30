@@ -1,0 +1,26 @@
+<!-- @dsCard group="Core · Navigation" height=340 subtitle="Lucian #408" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>AccountMenu</title>
+<style>html,body{margin:0;background:var(--ux-page)} body{display:grid;place-items:center;min-height:340px}</style>
+</head>
+<body>
+<div class="ux u408">
+  <div class="u408-w">
+    <button type="button" class="u408-av" aria-label="Open account menu" aria-haspopup="menu" aria-expanded="false">
+      <svg viewBox="0 0 46 46" aria-hidden="true"><path d="M7 46c1.6-8.6 7.6-13 16-13s14.4 4.4 16 13z" fill="#6366F1"/><path d="M19.6 29h6.8v5.4a3.4 3.4 0 0 1-6.8 0z" fill="#E9B08C"/><circle cx="23" cy="21" r="9" fill="#F6C6A4"/><path d="M13.6 21.6c-.8-7 3.6-11.6 9.6-11.6s10.2 4.4 9.4 11c-3-.6-5.8-2.6-7.4-5.2-2.6 3.2-7 5.2-11.6 5.8z" fill="#2B2238"/><circle cx="19.6" cy="22.6" r="1" fill="#2B2238"/><circle cx="26.4" cy="22.6" r="1" fill="#2B2238"/><path d="M20.8 25.8c1.3 1 3.1 1 4.4 0" fill="none" stroke="#2B2238" stroke-width="1.2" stroke-linecap="round"/><circle cx="17.4" cy="25" r="1.4" fill="#F49B8A" opacity=".55"/><circle cx="28.6" cy="25" r="1.4" fill="#F49B8A" opacity=".55"/></svg>
+    </button>
+    <span class="u408-dot" aria-hidden="true"></span>
+    <div class="u408-m" role="menu" aria-label="Account menu">
+      <div class="u408-hd" style="--i:0"><b>Seoyeon Kim</b><span>seoyeon@lucian.kr</span></div>
+      <button type="button" class="u408-it" role="menuitem" tabindex="-1" style="--i:1"><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="6.2" r="3.2"/><path d="M3 16c.6-3.2 3-5 6-5s5.4 1.8 6 5"/></svg><span>Profile</span></button>
+      <button type="button" class="u408-it" role="menuitem" tabindex="-1" style="--i:2"><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="2.4"/><path d="M9 1.8v2M9 14.2v2M1.8 9h2M14.2 9h2M3.9 3.9l1.4 1.4M12.7 12.7l1.4 1.4M3.9 14.1l1.4-1.4M12.7 5.3l1.4-1.4"/></svg><span>Settings</span></button>
+      <button type="button" class="u408-it" role="menuitem" tabindex="-1" style="--i:3"><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7"/><path d="M7 7a2 2 0 1 1 2.8 1.8c-.5.3-.8.7-.8 1.3v.4"/><path d="M9 12.8v.1"/></svg><span>Help</span></button>
+      <div class="u408-hr" role="separator" style="--i:4"></div>
+      <button type="button" class="u408-it is-out" role="menuitem" tabindex="-1" style="--i:5"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M7 3H4.5A1.5 1.5 0 0 0 3 4.5v9A1.5 1.5 0 0 0 4.5 15H7"/><path d="M11.5 12.5 15 9l-3.5-3.5M15 9H7.5"/></svg><span>Log out</span></button>
+    </div>
+  </div>
+</div>
+<script>HaroldLucian.init(document.querySelector('.u408'));</script>
+</body>
+</html>

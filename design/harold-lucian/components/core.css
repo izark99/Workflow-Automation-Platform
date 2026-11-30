@@ -1,0 +1,905 @@
+/* Harold Lucian — component styles. Element CSS below is ported unchanged from Lucian UX/UI Prompt (MIT). */
+:root{--ux-ease:cubic-bezier(.2,.8,.2,1);--ux-spring:cubic-bezier(.34,1.45,.64,1);
+  /* Harold Lucian keeps gradients out of its own UI: --ux-grad resolves to the flat accent, so every element that reads it renders solid. */
+  --ux-grad:linear-gradient(var(--ux-accent),var(--ux-accent))}
+.ux,.ux *,.ux *::before,.ux *::after{box-sizing:border-box}
+.ux{font-family:var(--font-sans,"Be Vietnam Pro",system-ui,sans-serif);color:var(--ux-ink);-webkit-font-smoothing:antialiased;letter-spacing:-.01em;-webkit-tap-highlight-color:transparent;overflow-wrap:break-word}
+:where(.ux) :is(button,input,textarea,select){font:inherit;color:inherit}
+:where(.ux) button{cursor:pointer}
+.ux :focus-visible{outline:2px solid var(--ux-accent);outline-offset:3px}
+.ux [hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){.ux,.ux *,.ux *::before,.ux *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
+/* Layout helpers for Harold Lucian pages */
+.hl-page{background:var(--ux-page);color:var(--ux-ink);font-family:var(--font-sans);min-height:100%}
+.hl-card{background:var(--ux-surface);border-radius:22px;box-shadow:0 0 0 1px var(--ux-line),0 1px 2px var(--ux-shadow),0 20px 40px -26px var(--ux-shadow-strong)}
+.hl-num{font-variant-numeric:tabular-nums}
+
+
+/* Button · Lucian UX/UI Prompt #438 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#438 */
+.u438{position:relative;width:340px;height:300px;display:grid;place-items:center}
+.u438-b{--w:auto;position:relative;width:var(--w);height:48px;padding:0;border:0;border-radius:24px;background:var(--ux-accent);color:var(--ux-accent-ink);font-size:15px;font-weight:650;letter-spacing:-.01em;box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 10px 24px -12px var(--ux-accent),0 2px 4px -2px var(--ux-shadow);cursor:pointer;transform:scale(var(--k,1));transition:width .46s cubic-bezier(.65,0,.35,1),background-color .35s var(--ux-ease),box-shadow .3s var(--ux-ease),transform .5s cubic-bezier(.34,1.7,.5,1)}
+.u438-b:hover{--k:1.02}
+.u438-b.is-down{--k:.93;transition:width .46s cubic-bezier(.65,0,.35,1),background-color .35s var(--ux-ease),box-shadow .3s var(--ux-ease),transform .12s var(--ux-ease)}
+.u438-b.is-grow{transition:width .62s cubic-bezier(.34,1.32,.5,1),background-color .35s var(--ux-ease),box-shadow .3s var(--ux-ease),transform .5s cubic-bezier(.34,1.7,.5,1)}
+.u438 .u438-b:focus-visible{outline:2px solid var(--ux-accent);outline-offset:4px}
+.u438-l{display:block;padding:0 30px;white-space:nowrap;transition:opacity .22s var(--ux-ease),filter .22s var(--ux-ease),transform .3s var(--ux-ease)}
+.u438-b[data-s="busy"] .u438-l,.u438-b[data-s="ok"] .u438-l{opacity:0;filter:blur(4px);transform:scale(.9)}
+.u438-b[data-s="idle"].is-grow .u438-l{transition-delay:.16s}
+.u438-sp,.u438-ck{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;opacity:0;transform:scale(.4);transition:opacity .2s var(--ux-ease),transform .4s cubic-bezier(.34,1.6,.5,1);pointer-events:none}
+.u438-sp{border-radius:50%;border:2.5px solid color-mix(in srgb,currentColor 28%,transparent);border-top-color:currentColor;animation:u438-spin .75s linear infinite}
+@keyframes u438-spin{to{rotate:360deg}}
+.u438-b[data-s="busy"] .u438-sp{opacity:1;transform:none;transition-delay:.22s}
+.u438-ck{fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.u438-ck path{stroke-dasharray:20;stroke-dashoffset:20;transition:stroke-dashoffset .38s var(--ux-ease) .12s}
+.u438-b[data-s="ok"]{background:var(--ux-mint);box-shadow:0 1px 0 rgba(255,255,255,.2) inset,0 10px 24px -12px var(--ux-mint),0 2px 4px -2px var(--ux-shadow);animation:u438-pop .5s cubic-bezier(.34,1.7,.5,1)}
+@keyframes u438-pop{40%{transform:scale(1.12)}}
+.u438-b[data-s="ok"] .u438-ck{opacity:1;transform:none}
+.u438-b[data-s="ok"] .u438-ck path{stroke-dashoffset:0}
+.u438-ring{position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 2px var(--ux-mint);opacity:0;pointer-events:none}
+.u438-b[data-s="ok"] .u438-ring{animation:u438-ring .7s var(--ux-ease) .1s}
+@keyframes u438-ring{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(1.7)}}
+.u438-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* SelectionControls · Lucian UX/UI Prompt #433 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#433 */
+.u433{position:relative;width:340px;height:300px;display:grid;place-items:center}
+.u433-g{display:flex;flex-direction:column;gap:26px;width:230px}
+.u433-row{display:flex;align-items:center;gap:12px;font-size:15px;font-weight:550;letter-spacing:-.01em;cursor:pointer;-webkit-user-select:none;user-select:none}
+.u433-in{position:absolute;width:1px;height:1px;margin:0;opacity:0;pointer-events:none}
+.u433-cb,.u433-rd{position:relative;flex:none;width:26px;height:26px;display:grid;place-items:center;background:var(--ux-surface);background:light-dark(var(--ux-surface),var(--ux-surface-2));box-shadow:inset 0 0 0 1.75px var(--ux-line-2);transition:background-color .2s var(--ux-ease),box-shadow .2s var(--ux-ease)}
+.u433-cb{border-radius:8px;color:var(--ux-accent-ink)}
+.u433-row:hover .u433-cb,.u433-row:hover .u433-rd{box-shadow:inset 0 0 0 1.75px color-mix(in srgb,var(--ux-ink) 40%,transparent)}
+.u433-cb svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.u433-cb path{stroke-dasharray:22;stroke-dashoffset:22;transition:stroke-dashoffset .12s var(--ux-ease)}
+.u433-in:checked+.u433-cb{background:var(--ux-accent);box-shadow:inset 0 0 0 1.75px var(--ux-accent);animation:u433-bounce .5s cubic-bezier(.3,1.6,.5,1)}
+.u433-in:checked+.u433-cb path{stroke-dashoffset:0;transition:stroke-dashoffset .32s var(--ux-ease) .08s}
+@keyframes u433-bounce{0%{transform:scale(.8)}45%{transform:scale(1.14)}100%{transform:none}}
+.u433-rg{display:flex;gap:22px}
+.u433-rd{border-radius:50%}
+.u433-rd::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--ux-accent-ink);transform:scale(0);transition:transform .2s var(--ux-ease)}
+.u433-in:checked+.u433-rd{background:var(--ux-accent);box-shadow:inset 0 0 0 1.75px var(--ux-accent)}
+.u433-in:checked+.u433-rd::after{transform:scale(1);transition:transform .55s cubic-bezier(.3,1.9,.5,1)}
+.u433-row:active .u433-cb,.u433-row:active .u433-rd{transform:scale(.88);transition:transform .1s var(--ux-ease)}
+.u433-sw{position:relative;flex:none;width:54px;height:32px;margin-left:auto;border-radius:999px;background:var(--ux-surface-3);box-shadow:inset 0 0 0 1px var(--ux-line);transition:background-color .3s var(--ux-ease)}
+.u433-sw::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:13px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2),0 3px 8px -2px rgba(0,0,0,.25);transition:transform .55s cubic-bezier(.3,1.5,.5,1),width .3s cubic-bezier(.3,1.5,.5,1)}
+.u433-in:checked+.u433-sw{background:var(--ux-accent)}
+.u433-in:checked+.u433-sw::after{transform:translateX(22px)}
+.u433-row.is-press .u433-sw::after{width:33px}
+.u433-row.is-press .u433-in:checked+.u433-sw::after{transform:translateX(15px)}
+.u433-sw-row{gap:14px}
+.u433-in:focus-visible+span{outline:2px solid var(--ux-accent);outline-offset:3px}
+
+/* Tabs · Lucian UX/UI Prompt #416 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#416 */
+.u416{position:relative;width:340px;height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--ux-ink)}
+
+.u416-tl{position:relative;display:flex;padding:4px;border-radius:14px;background:var(--ux-surface-2);box-shadow:inset 0 0 0 1px var(--ux-line)}
+.u416-th{position:absolute;top:4px;bottom:4px;left:var(--l,4px);right:var(--r,4px);border-radius:10px;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line),0 1px 2px var(--ux-shadow),0 6px 14px -8px var(--ux-shadow-strong);transition:left var(--tl,.5s) cubic-bezier(.3,1.25,.45,1),right var(--tr,.5s) cubic-bezier(.3,1.25,.45,1)}
+.u416-tab{position:relative;z-index:1;width:88px;height:34px;border:0;border-radius:10px;background:none;font-size:13px;font-weight:650;color:var(--ux-ink-3);transition:color .25s}
+.u416-tab:hover{color:var(--ux-ink-2)}
+.u416-tab[aria-selected="true"]{color:var(--ux-ink)}
+.u416-tab:focus-visible{outline:2px solid var(--ux-accent);outline-offset:2px}
+.u416-pv{position:relative;width:280px;height:132px;border-radius:18px;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line),0 1px 2px var(--ux-shadow),0 18px 36px -24px var(--ux-shadow-strong);overflow:hidden}
+.u416-pn{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:16px 18px;opacity:0;visibility:hidden;transform:translateX(calc(var(--d,1) * 22px));filter:blur(3px);transition:opacity .25s,transform .35s var(--ux-ease),filter .25s,visibility 0s .35s}
+.u416-pn.is-on{opacity:1;visibility:visible;transform:none;filter:none;transition:opacity .35s var(--ux-ease) .06s,transform .6s cubic-bezier(.3,1.3,.45,1) .04s,filter .35s .06s,visibility 0s}
+.u416-pn:focus-visible{outline:2px solid var(--ux-accent);outline-offset:-3px;border-radius:18px}
+.u416-big{display:flex;align-items:baseline;gap:8px}
+.u416-big b{font-size:34px;line-height:1;font-weight:850;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.u416-big span{font-size:12px;color:var(--ux-ink-3)}
+.u416-bar{height:6px;margin-top:14px;border-radius:99px;background:var(--ux-surface-3);overflow:hidden}
+.u416-bar i{display:block;height:100%;width:68%;border-radius:inherit;background:linear-gradient(90deg,var(--ux-accent),var(--ux-accent-2));transform-origin:0 50%;transform:scaleX(0);transition:transform .9s cubic-bezier(.3,1.2,.4,1) .15s}
+.u416-pn.is-on .u416-bar i{transform:none}
+.u416-pn small{display:block;margin-top:8px;font-size:11px;color:var(--ux-ink-3)}
+.u416-row{display:flex;align-items:center;gap:10px;padding:7px 0}
+.u416-row+.u416-row{border-top:1px solid var(--ux-line)}
+.u416-av{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:50%;color:#fff;font-size:11px;font-weight:800}
+.u416-row div{flex:1;min-width:0}
+.u416-row b{display:block;font-size:12px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.u416-row small{margin-top:1px}
+.u416-st{display:flex;align-items:center;justify-content:space-between}
+.u416-stk{display:flex}
+.u416-stk i{display:grid;place-items:center;width:34px;height:34px;margin-left:-9px;border-radius:50%;box-shadow:0 0 0 2.5px var(--ux-surface);color:#fff;font-style:normal;font-size:11px;font-weight:800;transform:translateX(-6px);opacity:0;transition:transform .5s cubic-bezier(.3,1.5,.5,1),opacity .3s}
+.u416-stk i:first-child{margin-left:0}
+.u416-pn.is-on .u416-stk i{transform:none;opacity:1;transition-delay:calc(.08s + var(--i) * 50ms)}
+.u416-inv{height:30px;padding:0 13px;border:0;border-radius:9px;background:var(--ux-ink);color:var(--ux-surface);font-size:11.5px;font-weight:700;transition:transform .3s var(--ux-spring)}
+.u416-inv:active{transform:scale(.94)}
+.u416-inv:focus-visible{outline:2px solid var(--ux-accent);outline-offset:2px}
+.u416-pn .u416-mb{margin-top:12px;font-size:12.5px;font-weight:700;color:var(--ux-ink)}
+@media (prefers-reduced-motion:reduce){.u416-th,.u416-pn,.u416-bar i,.u416-stk i{transition:none!important}}
+
+/* Select · Lucian UX/UI Prompt #031 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#031 */
+.u031{position:relative;width:340px;height:436px;padding:22px 20px;border-radius:28px;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line),0 30px 60px -36px var(--ux-shadow-strong)}
+.u031-h{margin:0 2px 18px;font-size:19px;font-weight:760;letter-spacing:-.03em}
+.u031-f{position:relative;margin-bottom:14px}
+.u031-lab{display:block;margin:0 2px 7px;font-size:12.5px;font-weight:700;color:var(--ux-ink-3)}
+.u031-btn{display:flex;align-items:center;gap:12px;width:100%;height:56px;padding:0 14px;border:0;border-radius:16px;background:var(--ux-surface-2);color:var(--ux-ink);text-align:left;
+  box-shadow:inset 0 0 0 1.5px transparent;transition:box-shadow .25s var(--ux-ease),background-color .25s}
+.u031-btn:hover{box-shadow:inset 0 0 0 1.5px var(--ux-line-2)}
+.u031-btn:focus-visible,.u031.is-open .u031-btn[aria-expanded="true"]{outline:0;background:var(--ux-surface);box-shadow:inset 0 0 0 2px var(--ux-accent),0 0 0 5px var(--ux-accent-soft)}
+.u031-flag{width:30px;height:30px;flex:none;border-radius:9px;display:grid;place-items:center;font-size:10.5px;font-weight:800;letter-spacing:.02em;color:#fff;background:var(--c)}
+.u031-v{flex:1;min-width:0}
+.u031-v b{display:block;font-size:15.5px;font-weight:680}
+.u031-v small{display:block;font-size:12px;color:var(--ux-ink-3)}
+.u031-car{width:18px;height:18px;fill:none;stroke:var(--ux-ink-3);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .45s var(--ux-spring)}
+.u031-btn[aria-expanded="true"] .u031-car{transform:rotate(180deg)}
+.u031-list{position:absolute;z-index:5;left:0;right:0;top:calc(100% + 8px);margin:0;padding:6px;list-style:none;border-radius:18px;background:var(--ux-surface);
+  box-shadow:0 0 0 1px var(--ux-line-2),0 28px 56px -24px var(--ux-shadow-strong);transform-origin:50% 0;outline:none;
+  opacity:0;transform:translateY(-6px) scaleY(.92);visibility:hidden;transition:opacity .2s var(--ux-ease),transform .4s var(--ux-spring),visibility 0s .4s}
+.u031-list.is-open{opacity:1;transform:none;visibility:visible;transition:opacity .2s var(--ux-ease),transform .45s var(--ux-spring)}
+.u031-hl{position:absolute;left:6px;right:6px;top:6px;height:46px;border-radius:12px;background:var(--ux-surface-2);transform:translateY(calc(var(--i,0) * 46px));transition:transform .35s var(--ux-spring);pointer-events:none}
+.u031-o{position:relative;display:flex;align-items:center;gap:12px;height:46px;padding:0 10px;border-radius:12px;cursor:pointer;font-size:14.5px;font-weight:620}
+.u031-o .u031-flag{width:26px;height:26px;border-radius:8px;font-size:9.5px}
+.u031-o small{margin-left:4px;font-size:12px;font-weight:500;color:var(--ux-ink-3)}
+.u031-ck{margin-left:auto;width:18px;height:18px;fill:none;stroke:var(--ux-accent);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:0;transform:scale(.4);transition:opacity .2s,transform .4s var(--ux-spring)}
+.u031-o[aria-selected="true"] .u031-ck{opacity:1;transform:none}
+.u031-save{position:absolute;left:20px;right:20px;bottom:20px;height:50px;border:0;border-radius:15px;background:var(--ux-ink);color:var(--ux-page);font-size:15px;font-weight:700;transition:transform .35s var(--ux-spring)}
+.u031-save:active{transform:scale(.97)}
+.u031-save:focus-visible{outline:2px solid var(--ux-accent);outline-offset:2px}
+
+/* DatePicker · Lucian UX/UI Prompt #431 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#431 */
+.u431{position:relative;width:340px;height:300px;display:grid;place-items:center}
+.u431-c{width:292px;padding:12px 12px 10px;border-radius:20px;background:var(--ux-surface);background:light-dark(var(--ux-surface),var(--ux-surface-2));box-shadow:0 0 0 1px var(--ux-line-2),0 20px 44px -22px var(--ux-shadow-strong)}
+.u431-hd{display:flex;align-items:center;height:32px;padding:0 2px 0 8px}
+.u431-hd b{flex:1;font-size:15px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.u431-nav{width:30px;height:30px;padding:0;border:0;border-radius:9px;display:grid;place-items:center;background:none;color:var(--ux-ink-2);transform:scale(var(--k,1));transition:background-color .15s,color .15s,opacity .15s,transform .4s cubic-bezier(.34,1.7,.5,1)}
+.u431-nav:hover:not(:disabled){background:var(--ux-surface-2);background:light-dark(var(--ux-surface-2),var(--ux-surface-3));color:var(--ux-ink)}
+.u431-nav:active:not(:disabled){--k:.86;transition:transform .1s var(--ux-ease)}
+.u431-nav:disabled{opacity:.25;cursor:default}
+.u431-nav svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.u431-wk,.u431-g{display:grid;grid-template-columns:repeat(7,1fr)}
+.u431-wk{margin-top:4px}
+.u431-wk span{height:24px;display:grid;place-items:center;font-size:11px;font-weight:600;color:var(--ux-ink-3)}
+.u431-gw{position:relative;overflow:hidden}
+.u431-g{position:relative;grid-template-rows:repeat(6,32px)}
+.u431-g.is-l{animation:u431-l .42s cubic-bezier(.25,1,.4,1)}
+.u431-g.is-r{animation:u431-r .42s cubic-bezier(.25,1,.4,1)}
+@keyframes u431-l{from{opacity:0;transform:translateX(44px)}}
+@keyframes u431-r{from{opacity:0;transform:translateX(-44px)}}
+.u431-sel{position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;background:var(--ux-accent);box-shadow:0 6px 14px -6px var(--ux-accent);transform:translate(var(--sx,0px),var(--sy,0px)) scale(var(--ss,0));transition:transform .5s cubic-bezier(.3,1.45,.5,1);pointer-events:none}
+.u431-sel.is-jump{transition:none}
+.u431-d{position:relative;z-index:1;justify-self:center;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:none;font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--ux-ink);transition:color .2s var(--ux-ease),background-color .15s}
+.u431-d:hover:not(:disabled):not([aria-selected="true"]){background:color-mix(in srgb,var(--ux-ink) 7%,transparent)}
+.u431-d:disabled{color:var(--ux-ink-3);opacity:.5;cursor:default}
+.u431-d[aria-selected="true"]{color:var(--ux-accent-ink);font-weight:700;transition:color .2s var(--ux-ease) .12s}
+.u431-d[aria-current="date"]{font-weight:700;color:var(--ux-accent)}
+.u431-d[aria-current="date"]::after{content:"";position:absolute;left:50%;bottom:3px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:currentColor}
+.u431-d[aria-current="date"][aria-selected="true"]{color:var(--ux-accent-ink)}
+.u431 .u431-d:focus-visible,.u431 .u431-nav:focus-visible{outline:2px solid var(--ux-accent);outline-offset:1px}
+.u431-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* TextField · Lucian UX/UI Prompt #434 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#434 */
+.u434{position:relative;width:340px;height:300px;display:grid;place-items:center}
+.u434-w{width:284px}
+.u434-w label{display:block;margin:0 0 8px 2px;font-size:13px;font-weight:600;color:var(--ux-ink-2)}
+.u434-f{position:relative;display:flex;align-items:center;height:52px;padding:0 12px 0 16px;border-radius:14px;background:var(--ux-surface);background:light-dark(var(--ux-surface),var(--ux-surface-2));box-shadow:0 0 0 1px var(--ux-line-2),0 8px 20px -14px var(--ux-shadow-strong);transition:box-shadow .3s var(--ux-ease)}
+.u434-f.is-focus{box-shadow:0 0 0 1.5px var(--ux-accent),0 0 0 6px var(--ux-accent-soft),0 8px 20px -14px var(--ux-shadow-strong)}
+.u434-f.is-err{box-shadow:0 0 0 1.5px var(--ux-danger),0 0 0 6px color-mix(in srgb,var(--ux-danger) 14%,transparent);animation:u434-shake .45s cubic-bezier(.36,.07,.19,.97)}
+.u434-f.is-ok{box-shadow:0 0 0 1.5px var(--ux-mint),0 0 0 6px color-mix(in srgb,var(--ux-mint) 14%,transparent)}
+@keyframes u434-shake{15%,85%{transform:translateX(-2px)}30%,70%{transform:translateX(5px)}45%,55%{transform:translateX(-7px)}}
+.u434-in{flex:1;min-width:0;height:100%;padding:0;border:0;background:none;outline:none;font-size:15.5px;font-weight:500;color:var(--ux-ink)}
+.u434 .u434-in:focus-visible{outline:none}
+.u434-ic{position:relative;flex:none;width:26px;height:26px}
+.u434-ic span{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;opacity:0;transform:scale(.2) rotate(-40deg);transition:opacity .15s,transform .25s var(--ux-ease)}
+.u434-ic svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.u434-ic .ok{background:var(--ux-mint);color:var(--ux-surface)}
+.u434-ic .no{background:var(--ux-danger);color:var(--ux-surface)}
+.u434-f.is-ok .u434-ic .ok,.u434-f.is-err .u434-ic .no{opacity:1;transform:none;transition:opacity .15s,transform .6s cubic-bezier(.3,1.9,.5,1)}
+.u434-ok path{stroke-dasharray:20;stroke-dashoffset:20}
+.u434-f.is-ok .u434-ic .ok path{stroke-dashoffset:0;transition:stroke-dashoffset .35s var(--ux-ease) .12s}
+.u434-ok path{transition:none}
+.u434-msg{display:grid;margin:9px 0 0 2px;min-height:20px;font-size:13px;line-height:1.4}
+.u434-msg span{grid-area:1/1;opacity:0;transform:translateY(-6px);transition:opacity .2s var(--ux-ease),transform .45s cubic-bezier(.3,1.5,.5,1)}
+.u434-msg .h{color:var(--ux-ink-3)}
+.u434-msg .e{color:var(--ux-danger)}
+.u434-msg .s{color:var(--ux-mint)}
+.u434-w[data-s="idle"] .u434-msg .h,.u434-w[data-s="err"] .u434-msg .e,.u434-w[data-s="ok"] .u434-msg .s{opacity:1;transform:none}
+
+/* SearchField · Lucian UX/UI Prompt #429 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#429 */
+.u429{position:relative;width:340px;height:300px}
+.u429-w{position:absolute;left:20px;right:20px;top:34px}
+.u429-f{position:relative;z-index:2;display:flex;align-items:center;gap:10px;height:48px;padding:0 9px 0 15px;border-radius:14px;background:var(--ux-surface);background:light-dark(var(--ux-surface),var(--ux-surface-2));box-shadow:0 0 0 1px var(--ux-line-2),0 10px 24px -14px var(--ux-shadow-strong);cursor:text;transition:box-shadow .2s var(--ux-ease)}
+.u429-f:focus-within,.u429.is-open .u429-f{box-shadow:0 0 0 1.5px var(--ux-accent),0 0 0 5px var(--ux-accent-soft),0 10px 24px -14px var(--ux-shadow-strong)}
+.u429-f>svg{flex:none;width:18px;height:18px;fill:none;stroke:var(--ux-ink-3);stroke-width:2;stroke-linecap:round}
+.u429-in{flex:1;min-width:0;height:100%;padding:0;border:0;background:none;outline:none;font-size:15px;font-weight:500;color:var(--ux-ink)}
+.u429-in::placeholder{color:var(--ux-ink-3);opacity:1}
+.u429 .u429-in:focus-visible{outline:none}
+.u429-kb{flex:none;height:24px;padding:0 7px;border-radius:7px;display:grid;place-items:center;background:var(--ux-surface-2);background:light-dark(var(--ux-surface-2),var(--ux-surface-3));box-shadow:inset 0 0 0 1px var(--ux-line);font:inherit;font-size:11.5px;font-weight:600;color:var(--ux-ink-3)}
+.u429-dd{position:relative;margin-top:8px;padding:6px;border-radius:14px;background:var(--ux-surface);background:light-dark(var(--ux-surface),var(--ux-surface-2));box-shadow:0 0 0 1px var(--ux-line-2),0 22px 44px -18px var(--ux-shadow-strong);transform-origin:50% 0;opacity:0;transform:translateY(-8px) scale(.96);visibility:hidden;transition:opacity .16s var(--ux-ease),transform .2s var(--ux-ease),visibility 0s linear .2s}
+.u429.is-open .u429-dd{opacity:1;transform:none;visibility:visible;transition:opacity .18s var(--ux-ease),transform .5s cubic-bezier(.3,1.4,.5,1),visibility 0s}
+.u429-pill{position:absolute;left:6px;right:6px;top:6px;height:40px;border-radius:10px;background:color-mix(in srgb,var(--ux-ink) 7%,transparent);transform:translateY(var(--py,0px));opacity:var(--po,0);transition:transform .45s cubic-bezier(.3,1.5,.5,1),opacity .15s}
+.u429-lb{position:relative}
+.u429-o{position:relative;display:flex;align-items:center;gap:11px;height:40px;padding:0 10px;border-radius:10px;cursor:pointer;color:var(--ux-ink-2)}
+.u429.is-open .u429-o{animation:u429-row .45s cubic-bezier(.3,1.4,.5,1) both;animation-delay:calc(var(--i) * 35ms)}
+@keyframes u429-row{from{opacity:0;transform:translateY(-6px)}}
+.u429-o[aria-selected="true"]{color:var(--ux-ink)}
+.u429-ic{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--ux-surface-2);background:light-dark(var(--ux-surface-2),var(--ux-surface-3));color:var(--ux-ink-2)}
+.u429-ic svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.u429-ic.is-av{border-radius:50%;background:var(--ux-accent-soft);color:var(--ux-accent);font-size:11px;font-weight:700}
+.u429-t{flex:1;min-width:0;font-size:13.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.u429-t mark{background:none;color:var(--ux-ink);font-weight:700}
+.u429-m{flex:none;font-size:11.5px;color:var(--ux-ink-3)}
+.u429-en{flex:none;width:20px;height:20px;border-radius:6px;display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--ux-line-2);font-size:11px;color:var(--ux-ink-3);opacity:0;transform:scale(.6);transition:opacity .15s,transform .35s cubic-bezier(.34,1.7,.5,1)}
+.u429-o[aria-selected="true"] .u429-en{opacity:1;transform:none}
+.u429-no{padding:12px 10px;font-size:13px;color:var(--ux-ink-3)}
+.u429-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Toast · Lucian UX/UI Prompt #435 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#435 */
+.u435{position:relative;width:340px;height:300px}
+.u435-tr{position:absolute;left:50%;top:46px;height:40px;padding:0 22px;border:0;border-radius:999px;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line-2),0 6px 14px -8px var(--ux-shadow-strong);font-size:14px;font-weight:650;color:var(--ux-ink);transform:translateX(-50%) scale(var(--k,1));transition:transform .45s cubic-bezier(.34,1.7,.5,1),box-shadow .2s}
+.u435-tr:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--ux-ink) 28%,transparent),0 8px 18px -8px var(--ux-shadow-strong)}
+.u435-tr:active{--k:.92;transition:transform .1s var(--ux-ease)}
+.u435 .u435-tr:focus-visible{outline:2px solid var(--ux-accent);outline-offset:3px}
+.u435-rg{position:absolute;left:22px;right:22px;bottom:20px;height:76px}
+.u435-t{position:absolute;left:0;right:0;bottom:0;height:56px;display:flex;align-items:center;gap:11px;padding:0 8px 0 14px;border-radius:16px;background:var(--ux-surface);background:light-dark(var(--ux-surface),var(--ux-surface-2));box-shadow:0 0 0 1px var(--ux-line-2),0 14px 30px -14px var(--ux-shadow-strong),0 2px 6px -2px var(--ux-shadow);transform-origin:50% 100%;transform:translate3d(var(--x,0px),var(--y,0px),0) scale(var(--s,1));opacity:var(--o,1);transition:transform .62s cubic-bezier(.3,1.42,.52,1),opacity .3s var(--ux-ease);touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
+.u435-t.is-drag{transition:opacity .3s var(--ux-ease);cursor:grabbing}
+.u435-t>*{transition:opacity .25s var(--ux-ease)}
+.u435-t.is-back>*{opacity:0}
+.u435-ic{position:relative;flex:none;width:22px;height:22px}
+.u435-ic>span{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;transition:opacity .25s var(--ux-ease),transform .45s cubic-bezier(.34,1.6,.5,1)}
+.u435-ic .ok{background:var(--ux-mint);color:var(--ux-surface)}
+.u435-ic .bk{background:var(--ux-surface-3);color:var(--ux-ink-2);opacity:0;transform:scale(.4) rotate(-90deg)}
+.u435-ic svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.u435-ic .ok path{stroke-dasharray:18;stroke-dashoffset:18;animation:u435-draw .4s var(--ux-ease) .22s forwards}
+.u435-t.is-in .u435-ic .ok{animation:u435-pop .5s cubic-bezier(.34,1.7,.5,1) .08s both}
+@keyframes u435-draw{to{stroke-dashoffset:0}}
+@keyframes u435-pop{from{transform:scale(.3)}}
+.u435-t.is-undo .u435-ic .ok{opacity:0;transform:scale(.4) rotate(90deg)}
+.u435-t.is-undo .u435-ic .bk{opacity:1;transform:none}
+.u435-tx{flex:1;min-width:0;display:grid}
+.u435-tx b{grid-area:1/1;font-size:13.5px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .25s var(--ux-ease),transform .35s var(--ux-ease),filter .25s var(--ux-ease)}
+.u435-tx b+b{opacity:0;transform:translateY(7px);filter:blur(3px)}
+.u435-t.is-undo .u435-tx b:first-child{opacity:0;transform:translateY(-7px);filter:blur(3px)}
+.u435-t.is-undo .u435-tx b+b{opacity:1;transform:none;filter:none}
+.u435-un{flex:none;height:28px;padding:0 10px;border:0;border-radius:8px;background:var(--ux-surface-2);background:light-dark(var(--ux-surface-2),var(--ux-surface-3));font-size:12.5px;font-weight:650;color:var(--ux-ink);transition:opacity .2s var(--ux-ease),transform .3s var(--ux-ease),background-color .15s}
+.u435-un:hover{background:var(--ux-surface-3)}
+.u435-t.is-undo .u435-un{opacity:0;transform:scale(.9);pointer-events:none}
+.u435-x{flex:none;width:26px;height:26px;padding:0;border:0;border-radius:8px;display:grid;place-items:center;background:none;color:var(--ux-ink-3);transition:background-color .15s,color .15s}
+.u435-x:hover{background:var(--ux-surface-2);color:var(--ux-ink)}
+.u435-x svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.u435 .u435-un:focus-visible,.u435 .u435-x:focus-visible{outline:2px solid var(--ux-accent);outline-offset:1px}
+.u435-pb{position:absolute;left:16px;right:16px;bottom:0;height:2px;border-radius:2px;overflow:hidden}
+.u435-pb i{display:block;height:100%;border-radius:inherit;background:var(--ux-mint);opacity:.75;transform-origin:0 50%;animation:u435-pb linear forwards}
+.u435-t.is-undo .u435-pb i{background:var(--ux-ink-3)}
+@keyframes u435-pb{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.u435-rg.is-paused .u435-pb i{animation-play-state:paused}
+.u435-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.u435-pb{display:none}}
+
+/* ConfirmDialog · Lucian UX/UI Prompt #436 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#436 */
+.u436{position:relative;width:340px;height:300px;display:grid;place-items:center}
+.u436-d{width:296px;padding:22px 22px 20px;border-radius:20px;background:var(--ux-surface);background:light-dark(var(--ux-surface),var(--ux-surface-2));box-shadow:0 0 0 1px var(--ux-line-2),0 28px 56px -24px var(--ux-shadow-strong),0 4px 12px -4px var(--ux-shadow);outline:none;transition:transform .55s cubic-bezier(.3,1.45,.5,1),opacity .3s var(--ux-ease)}
+.u436.is-gone .u436-d{transform:translateY(10px) scale(.92);opacity:0;transition:transform .32s cubic-bezier(.5,0,.75,0),opacity .26s var(--ux-ease)}
+.u436.is-pre .u436-d{transform:translateY(14px) scale(.9);opacity:0;transition:none}
+.u436-ic{width:60px;height:60px;margin-bottom:16px;border-radius:18px;display:grid;place-items:center;background:color-mix(in srgb,var(--ux-danger) 12%,transparent);color:var(--ux-danger)}
+.u436-ic svg{width:38px;height:38px;overflow:visible;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.u436-ic .lid{transform-box:view-box;transform-origin:6px 9.5px}
+.u436-ic .bd{transform-box:view-box;transform-origin:16px 27px}
+.u436-ic .doc{opacity:0}
+.u436-ic .doc path{fill:var(--ux-surface);stroke:currentColor;stroke-width:1.5}
+.u436.is-del .u436-ic .lid{animation:u436-lid 1.25s cubic-bezier(.3,1.3,.5,1)}
+.u436.is-del .u436-ic .doc{animation:u436-doc 1.25s cubic-bezier(.5,0,.6,1)}
+.u436.is-del .u436-ic .bd{animation:u436-bd 1.25s ease-out}
+.u436.is-del .u436-ic{animation:u436-tile 1.25s ease-out}
+@keyframes u436-lid{0%{transform:none}22%,58%{transform:rotate(-38deg)}74%{transform:rotate(7deg)}86%,100%{transform:none}}
+@keyframes u436-doc{0%,14%{opacity:0;transform:translateY(-14px) rotate(-8deg)}26%{opacity:1;transform:translateY(-12px) rotate(-4deg)}52%{opacity:1;transform:translateY(9px) rotate(0)}60%,100%{opacity:1;transform:translateY(14px)}}
+@keyframes u436-bd{0%,72%{transform:none}80%{transform:scale(1.07,.9)}90%{transform:scale(.97,1.04)}100%{transform:none}}
+@keyframes u436-tile{0%,74%{transform:none}80%{transform:translateY(2px)}90%{transform:translateY(-1px)}100%{transform:none}}
+.u436-d h3{margin:0;font-size:17px;font-weight:700;letter-spacing:-.025em}
+.u436-d p{margin:6px 0 20px;font-size:13px;line-height:1.55;color:var(--ux-ink-2)}
+.u436-bs{display:flex;gap:8px}
+.u436-bs button{flex:1;height:42px;border:0;border-radius:12px;font-size:14px;font-weight:650;transform:scale(var(--k,1));transition:transform .45s cubic-bezier(.34,1.7,.5,1),background-color .15s,opacity .2s}
+.u436-bs button:active:not([aria-disabled="true"]){--k:.94;transition:transform .1s var(--ux-ease)}
+.u436-no{background:transparent;box-shadow:inset 0 0 0 1px var(--ux-line-2);color:var(--ux-ink)}
+.u436-no:hover:not([aria-disabled="true"]){background:color-mix(in srgb,var(--ux-ink) 6%,transparent)}
+.u436-ok{background:#D9304A;background:light-dark(#D9304A,#E5484D);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+.u436-ok:hover:not([aria-disabled="true"]){background:#C2253E;background:light-dark(#C2253E,#EC5D61)}
+.u436-bs button[aria-disabled="true"]{cursor:default}
+.u436-no[aria-disabled="true"]{opacity:.45}
+.u436 .u436-no:focus-visible{outline:2px solid var(--ux-accent);outline-offset:2px}
+.u436 .u436-ok:focus-visible{outline:2px solid #D9304A;outline:2px solid light-dark(#D9304A,#FF8A93);outline-offset:2px}
+.u436-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Tooltip · Lucian UX/UI Prompt #437 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#437 */
+.u437{position:relative;width:340px;height:300px;display:grid;place-items:center}
+.u437-bar{display:flex;gap:4px;margin-top:40px;padding:5px;border-radius:16px;background:var(--ux-surface);background:light-dark(var(--ux-surface),var(--ux-surface-2));box-shadow:0 0 0 1px var(--ux-line-2),0 12px 28px -14px var(--ux-shadow-strong)}
+.u437-b{width:44px;height:44px;padding:0;border:0;border-radius:11px;display:grid;place-items:center;background:none;color:var(--ux-ink-2);transform:scale(var(--k,1));transition:background-color .15s,color .15s,transform .45s cubic-bezier(.34,1.7,.5,1)}
+.u437-b:hover,.u437-b.is-on{background:var(--ux-surface-2);background:light-dark(var(--ux-surface-2),var(--ux-surface-3));color:var(--ux-ink)}
+.u437-b:active{--k:.9;transition:transform .1s var(--ux-ease)}
+.u437-b[aria-pressed="true"]{color:var(--ux-accent)}
+.u437-b svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.u437 .u437-b:focus-visible{outline:2px solid var(--ux-accent);outline-offset:1px}
+.u437-tip{position:absolute;left:0;top:0;z-index:2;transform:translate(var(--x,0px),var(--y,0px));pointer-events:none}
+.u437-tip.is-glide{transition:transform .42s cubic-bezier(.3,1.35,.5,1)}
+.u437-in{position:relative;display:flex;align-items:center;gap:8px;height:32px;padding:0 7px 0 11px;border-radius:9px;white-space:nowrap;font-size:13px;font-weight:600;background:#16151B;background:light-dark(var(--ux-ink),var(--ux-surface-3));color:#fff;color:light-dark(var(--ux-surface),var(--ux-ink));box-shadow:0 8px 20px -8px var(--ux-shadow-strong),0 0 0 1px light-dark(transparent,var(--ux-line-2));transform-origin:var(--ax,50%) 100%;opacity:0;transform:translateY(6px) scale(.6);transition:opacity .14s var(--ux-ease),transform .16s var(--ux-ease)}
+.u437-tip.is-on .u437-in{opacity:1;transform:none;transition:opacity .16s var(--ux-ease),transform .5s cubic-bezier(.3,1.6,.5,1)}
+.u437-in kbd{display:inline-flex;gap:2px}
+.u437-in kbd span{min-width:18px;height:18px;padding:0 4px;border-radius:5px;display:grid;place-items:center;background:color-mix(in srgb,currentColor 16%,transparent);font:inherit;font-size:11px;font-weight:600;opacity:.85}
+.u437-ar{position:absolute;left:var(--ax,50%);bottom:-4px;width:9px;height:9px;margin-left:-4.5px;transform:rotate(45deg);border-radius:2px;background:inherit;transition:left .42s cubic-bezier(.3,1.35,.5,1)}
+
+/* Skeleton · Lucian UX/UI Prompt #439 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#439 */
+.u439{position:relative;width:340px;height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.u439-c{display:grid;width:248px;padding:10px;border-radius:20px;background:var(--ux-surface);background:light-dark(var(--ux-surface),var(--ux-surface-2));box-shadow:0 0 0 1px var(--ux-line-2),0 18px 40px -22px var(--ux-shadow-strong)}
+.u439-c>*{grid-area:1/1;min-width:0}
+.u439-im{height:104px;border-radius:13px;overflow:hidden}
+.u439-tx{padding:12px 6px 4px}
+.u439-tg{font-size:11.5px;font-weight:650;color:var(--ux-accent)}
+.u439-tt{margin-top:3px;font-size:15px;font-weight:700;line-height:1.35;letter-spacing:-.02em}
+.u439-mt{display:flex;align-items:center;gap:7px;margin-top:10px;font-size:12px;color:var(--ux-ink-3)}
+.u439-av{width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,#F7B267,#F25C78)}
+.u439-art{position:relative;width:100%;height:100%;background:linear-gradient(140deg,#1E2A4A,#3A3F8F 45%,#7C6CF2)}
+.u439-art i{position:absolute;border-radius:50%}
+.u439-art i:nth-child(1){width:96px;height:96px;left:-18px;bottom:-34px;background:radial-gradient(circle at 35% 35%,#F8F7FF,#C9C3FF 40%,rgba(201,195,255,0) 72%);opacity:.55}
+.u439-art i:nth-child(2){width:64px;height:64px;right:28px;top:18px;background:radial-gradient(circle at 40% 35%,#FFD9A8,#F4845F 60%,rgba(244,132,95,0) 74%)}
+.u439-art i:nth-child(3){width:150px;height:150px;right:-60px;bottom:-90px;border:1px solid rgba(255,255,255,.25)}
+.u439-art i:nth-child(4){width:110px;height:110px;right:-40px;bottom:-70px;border:1px solid rgba(255,255,255,.18)}
+.u439-real>*{opacity:1;transform:none;transition:opacity .5s var(--ux-ease),transform .6s cubic-bezier(.3,1.3,.5,1);transition-delay:var(--d,0s)}
+.u439.is-loading .u439-real>*{opacity:0;transform:translateY(4px);transition:opacity .15s,transform .15s;transition-delay:0s}
+.u439-sk{pointer-events:none}
+.u439-sk>*{opacity:0;transition:opacity .4s var(--ux-ease);transition-delay:var(--d,0s)}
+.u439.is-loading .u439-sk>*{opacity:1;transition:opacity .15s;transition-delay:0s}
+.u439-sk i{display:block;border-radius:7px;background:var(--ux-surface-3);background-image:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.75) 50%,transparent 70%);background-image:linear-gradient(100deg,transparent 30%,light-dark(rgba(255,255,255,.75),rgba(255,255,255,.07)) 50%,transparent 70%);background-size:220% 100%;background-repeat:no-repeat;animation:u439-sh 1.25s ease-in-out infinite}
+@keyframes u439-sh{from{background-position:130% 0}to{background-position:-30% 0}}
+.u439-sk .u439-im{display:block;border-radius:13px}
+.u439-sk .a{width:52px;height:11px}
+.u439-sk .b{width:92%;height:15px;margin-top:8px}
+.u439-sk .c{width:58%;height:15px;margin-top:6px}
+.u439-sk .u439-mt i:first-child{width:20px;height:20px;border-radius:50%}
+.u439-sk .u439-mt i:last-child{width:86px;height:11px}
+.u439-rl{width:36px;height:36px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:var(--ux-surface);background:light-dark(var(--ux-surface),var(--ux-surface-2));box-shadow:0 0 0 1px var(--ux-line-2),0 6px 14px -8px var(--ux-shadow-strong);color:var(--ux-ink-2);transform:scale(var(--k,1));transition:transform .45s cubic-bezier(.34,1.7,.5,1),color .15s}
+.u439-rl:hover{color:var(--ux-ink)}
+.u439-rl:active{--k:.88;transition:transform .1s var(--ux-ease)}
+.u439-rl svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.u439.is-loading .u439-rl svg{animation:u439-rot .8s linear infinite}
+@keyframes u439-rot{to{transform:rotate(360deg)}}
+.u439 .u439-rl:focus-visible{outline:2px solid var(--ux-accent);outline-offset:3px}
+.u439-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.u439-sk i{animation:none;background-image:none}.u439.is-loading .u439-rl svg{animation:none}}
+
+/* EmptyState · Lucian UX/UI Prompt #440 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#440 */
+.u440{position:relative;width:340px;height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.u440-il{width:176px;height:132px;overflow:visible;animation:u440-float 3.2s ease-in-out infinite}
+@keyframes u440-float{50%{transform:translateY(-6px)}}
+.u440-il .sh{fill:var(--ux-ink);opacity:.08;transform-box:fill-box;transform-origin:center;animation:u440-sh 3.2s ease-in-out infinite}
+@keyframes u440-sh{50%{transform:scaleX(.86);opacity:.05}}
+.u440-il .bk{fill:color-mix(in srgb,var(--ux-accent) 38%,var(--ux-surface))}
+.u440-il .fr{fill:var(--ux-accent)}
+.u440-il .fh{fill:#fff;opacity:.16}
+.u440-il .doc rect.p{fill:var(--ux-surface);stroke:var(--ux-line-2);stroke-width:1.2}
+.u440-il .doc .ln{fill:var(--ux-line-2)}
+.u440-il .doc .hd{fill:var(--ux-mint)}
+.u440-il .doc{opacity:0;transform:translateY(-110px) rotate(-10deg);transform-box:view-box;transform-origin:80px 50px}
+.u440-il .fol{transform-box:view-box;transform-origin:80px 112px}
+.u440-il .sp{fill:var(--ux-warn);transform-box:fill-box;transform-origin:center;animation:u440-tw 2.4s ease-in-out infinite}
+.u440-il .sp:nth-of-type(2){animation-delay:-.8s;fill:var(--ux-mint)}
+.u440-il .sp:nth-of-type(3){animation-delay:-1.6s;fill:var(--ux-accent-2)}
+@keyframes u440-tw{0%,100%{transform:scale(.6);opacity:.35}50%{transform:scale(1);opacity:1}}
+.u440.is-done .u440-il .doc{animation:u440-drop .8s cubic-bezier(.4,0,.6,1) forwards}
+@keyframes u440-drop{0%{opacity:0;transform:translateY(-110px) rotate(-10deg)}20%{opacity:1}62%{transform:translateY(6px) rotate(2deg)}80%{transform:translateY(-3px) rotate(-1deg)}100%{opacity:1;transform:none}}
+.u440.is-done .u440-il .fol{animation:u440-bump .9s cubic-bezier(.3,1.4,.5,1) .38s}
+@keyframes u440-bump{0%{transform:none}25%{transform:scale(1.06,.9)}55%{transform:scale(.97,1.04)}100%{transform:none}}
+.u440-burst{position:absolute;left:50%;top:50%;width:0;height:0}
+.u440-burst i{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:var(--c);opacity:0}
+.u440.is-done .u440-burst i{animation:u440-pop .7s cubic-bezier(.2,.8,.3,1) .42s forwards}
+@keyframes u440-pop{0%{opacity:1;transform:rotate(var(--a)) translateY(0) scale(1)}100%{opacity:0;transform:rotate(var(--a)) translateY(-58px) scale(.4)}}
+.u440-ill{position:relative}
+.u440-h{display:grid;margin:14px 0 16px}
+.u440-h b{grid-area:1/1;font-size:18px;font-weight:700;letter-spacing:-.025em;transition:opacity .25s var(--ux-ease),transform .45s cubic-bezier(.3,1.4,.5,1),filter .25s}
+.u440-h b+b{opacity:0;transform:translateY(8px);filter:blur(3px)}
+.u440.is-done .u440-h b:first-child{opacity:0;transform:translateY(-8px);filter:blur(3px)}
+.u440.is-done .u440-h b+b{opacity:1;transform:none;filter:none;transition-delay:.45s}
+.u440-go{position:relative;display:inline-flex;align-items:center;gap:7px;height:44px;padding:0 20px;border:0;border-radius:999px;background:var(--ux-accent);color:var(--ux-accent-ink);font-size:14px;font-weight:650;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 10px 22px -12px var(--ux-accent);transform:scale(var(--k,1));transition:transform .45s cubic-bezier(.34,1.7,.5,1),box-shadow .2s}
+.u440-go:hover{--k:1.03}
+.u440-go:active{--k:.94;transition:transform .1s var(--ux-ease)}
+.u440-go svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.u440 .u440-go:focus-visible{outline:2px solid var(--ux-accent);outline-offset:3px}
+.u440-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Sidebar · Lucian UX/UI Prompt #417 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#417 */
+.u417{position:relative;width:340px;height:300px;display:grid;align-items:center;justify-items:start;padding-left:58px;color:var(--ux-ink)}
+.u417-sb{position:relative;width:224px;height:270px;padding:12px 10px;border-radius:20px;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line),0 1px 2px var(--ux-shadow),0 20px 40px -24px var(--ux-shadow-strong);transition:width .6s cubic-bezier(.3,1.3,.45,1)}
+.u417.is-rail .u417-sb{width:64px}
+.u417-hd{display:flex;align-items:center;gap:10px;height:36px;padding-left:7px;margin-bottom:8px}
+.u417-mk{display:grid;place-items:center;width:28px;height:28px;flex:none;border-radius:9px;background:linear-gradient(135deg,#22D3EE,#3D8BFF);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.u417-mk svg{width:17px;height:17px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round}
+.u417-lb{white-space:nowrap;overflow:hidden;transition:opacity .3s var(--ux-ease) .12s,transform .45s var(--ux-ease) .1s}
+.u417.is-rail .u417-lb{opacity:0;transform:translateX(-8px);transition:opacity .15s,transform .25s}
+.u417-hd b{font-size:15px;font-weight:800;letter-spacing:-.03em}
+.u417-nav{position:relative;margin:0;padding:0;list-style:none}
+.u417-pl{position:absolute;left:0;right:0;top:0;height:40px;border-radius:11px;background:var(--ux-surface-2);box-shadow:inset 0 0 0 1px var(--ux-line);transform:translateY(var(--py,0px));transition:transform .55s cubic-bezier(.3,1.45,.5,1)}
+.u417-it{position:relative;display:flex;align-items:center;gap:12px;height:40px;padding:0 10px 0 13px;border-radius:11px;color:var(--ux-ink-3);text-decoration:none;font-size:13px;font-weight:600;transition:color .2s}
+.u417-it:hover{color:var(--ux-ink)}
+.u417-it[aria-current="page"]{color:var(--ux-ink)}
+.u417-it svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .45s var(--ux-spring),color .2s}
+.u417-it[aria-current="page"] svg{color:var(--ux-accent)}
+.u417-it:active svg{transform:scale(.85)}
+.u417-it .u417-lb{flex:1}
+.u417-bd{position:absolute;right:10px;top:11px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--ux-accent);color:var(--ux-accent-ink);font-size:10px;font-weight:800;line-height:18px;text-align:center;box-shadow:0 0 0 2px var(--ux-surface);animation:u417-pop .5s cubic-bezier(.3,1.8,.5,1)}
+
+.u417.is-rail .u417-bd{right:auto;left:26px;top:5px;min-width:15px;height:15px;padding:0 4px;font-size:9px;line-height:15px;animation:u417-pop2 .5s cubic-bezier(.3,1.8,.5,1)}
+@keyframes u417-pop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+@keyframes u417-pop2{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+.u417-it:focus-visible{outline:2px solid var(--ux-accent);outline-offset:-2px}
+
+.u417-tg{position:absolute;right:-12px;top:20px;z-index:2;display:grid;place-items:center;width:24px;height:24px;border:0;border-radius:50%;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line-2),0 2px 6px -2px var(--ux-shadow-strong);color:var(--ux-ink-2);transition:transform .5s cubic-bezier(.3,1.6,.5,1),color .2s}
+.u417-tg:hover{color:var(--ux-ink);transform:scale(1.12)}
+.u417-tg svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;transition:transform .55s cubic-bezier(.3,1.6,.5,1)}
+.u417.is-rail .u417-tg svg{transform:rotate(180deg)}
+.u417-tg:focus-visible{outline:2px solid var(--ux-accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.u417-sb,.u417-pl,.u417-lb,.u417-tg svg{transition:none!important}}
+
+/* BottomTabBar · Lucian UX/UI Prompt #041 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#041 */
+.u041{--x:34px;position:relative;width:350px;height:170px;display:flex;align-items:flex-end}
+.u041-bar{position:relative;width:100%;height:84px;border-radius:28px;background:var(--ux-surface);
+  -webkit-mask:radial-gradient(circle 42px at var(--x) -4px,transparent 96%,#000 100%);mask:radial-gradient(circle 42px at var(--x) -4px,transparent 96%,#000 100%);
+  box-shadow:0 0 0 1px var(--ux-line)}
+.u041-shadow{position:absolute;left:0;right:0;bottom:0;height:84px;border-radius:28px;box-shadow:0 24px 40px -24px var(--ux-shadow-strong);pointer-events:none}
+.u041-bub{position:absolute;left:var(--x);top:calc(100% - 84px - 35px);width:62px;height:62px;margin-left:-31px;border-radius:50%;background:var(--ux-grad);box-shadow:0 14px 26px -12px rgba(91,72,255,.7)}
+.u041-tabs{position:absolute;left:0;right:0;bottom:0;height:84px;display:flex;margin:0;padding:0 14px;list-style:none}
+.u041-tabs>li{flex:1;display:flex}
+.u041-tab{position:relative;flex:1;height:100%;border:0;padding:0;background:none;color:var(--ux-ink-3)}
+.u041-tab:hover .u041-ic{color:var(--ux-ink)}
+.u041-tab:focus-visible{outline:2px solid var(--ux-accent);outline-offset:-6px;border-radius:18px}
+.u041-ic{position:absolute;left:50%;top:22px;width:26px;height:26px;margin-left:-13px;transition:transform .55s var(--ux-spring),color .3s}
+.u041-ic svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.u041-lab{position:absolute;left:0;right:0;bottom:12px;font-size:11.5px;font-weight:700;color:var(--ux-ink);opacity:0;transform:translateY(6px);transition:opacity .3s,transform .45s var(--ux-spring)}
+.u041-tab[aria-selected="true"] .u041-ic{transform:translateY(-39px);color:var(--ux-accent-ink)}
+.u041-tab[aria-selected="true"] .u041-ic svg{stroke-width:2.2}
+.u041-tab[aria-selected="true"] .u041-lab{opacity:1;transform:none}
+.u041-bd{position:absolute;left:calc(50% + 6px);top:16px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#FF5A6E;color:#fff;font-size:10.5px;font-weight:800;line-height:18px;font-style:normal;box-shadow:0 0 0 2.5px var(--ux-surface);transition:transform .45s var(--ux-spring),opacity .3s}
+.u041-tab[aria-selected="true"] .u041-bd{transform:scale(0);opacity:0}
+
+/* Pagination · Lucian UX/UI Prompt #449 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#449 */
+.u449{position:relative;width:340px;height:300px;display:grid;place-items:center}
+.u449-nav{display:flex;align-items:center;gap:6px;padding:6px;border-radius:16px;background:var(--ux-surface);box-shadow:inset 0 0 0 1px var(--ux-line),0 10px 26px -18px var(--ux-shadow-strong)}
+.u449-ar{width:32px;height:36px;display:grid;place-items:center;border:0;border-radius:10px;background:none;color:var(--ux-ink-2);transition:background .2s,color .2s,opacity .25s,transform .35s var(--ux-spring)}
+.u449-ar:hover:not(:disabled){background:var(--ux-surface-2);color:var(--ux-ink)}
+.u449-ar:active:not(:disabled){transform:scale(.9)}
+.u449-ar:disabled{opacity:.3;cursor:default}
+.u449-ar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.u449 button:focus-visible{outline:2px solid var(--ux-accent);outline-offset:1px}
+.u449-sl{position:relative;display:grid;grid-template-columns:repeat(7,32px);gap:2px}
+.u449-pill{position:absolute;left:0;top:0;width:32px;height:36px;border-radius:10px;background:var(--ux-ink);transform:translateX(var(--x,0px));transition:transform .55s var(--ux-spring)}
+.u449-pill.is-sq{animation:u449-sq .55s var(--ux-ease)}
+@keyframes u449-sq{35%{scale:1.22 .9}}
+.u449-n{position:relative;width:32px;height:36px;padding:0;border:0;border-radius:10px;background:none;font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ux-ink-2);overflow:hidden;transition:color .3s,background .2s}
+.u449-n:hover:not(.is-dots):not([aria-current]){background:var(--ux-surface-2);color:var(--ux-ink)}
+.u449-n[aria-current]{color:var(--ux-surface)}
+.u449-n.is-dots{cursor:default;color:var(--ux-ink-3)}
+.u449-n span{position:absolute;inset:0;display:grid;place-items:center}
+.u449-n span.is-in{animation:u449-in .4s var(--ux-spring)}
+.u449-n span.is-out{animation:u449-out .3s var(--ux-ease) forwards}
+.u449-n.is-back span.is-in{animation-name:u449-in-b}
+.u449-n.is-back span.is-out{animation-name:u449-out-b}
+@keyframes u449-in{from{transform:translateY(22px);opacity:0}}
+@keyframes u449-out{to{transform:translateY(-22px);opacity:0}}
+@keyframes u449-in-b{from{transform:translateY(-22px);opacity:0}}
+@keyframes u449-out-b{to{transform:translateY(22px);opacity:0}}
+.u449-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* Breadcrumb · Lucian UX/UI Prompt #415 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#415 */
+.u415{position:relative;width:340px;height:300px;display:grid;place-items:center;color:var(--ux-ink)}
+.u415-bc{display:flex;align-items:center;height:44px;padding:0 10px 0 6px;border-radius:14px;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line-2),0 1px 2px var(--ux-shadow),0 14px 30px -20px var(--ux-shadow-strong)}
+.u415-ol{display:flex;align-items:center;margin:0;padding:0;list-style:none}
+
+.u415-li{display:grid;grid-template-columns:1fr;opacity:1;transition:grid-template-columns .55s cubic-bezier(.25,1,.35,1),opacity .3s var(--ux-ease)}
+.u415-li>span{display:flex;align-items:center;min-width:0;overflow:hidden}
+.u415-li.is-shut{grid-template-columns:0fr;opacity:0;transition:grid-template-columns .45s cubic-bezier(.5,0,.2,1),opacity .2s}
+.u415-li.is-shut .u415-in{transform:translateX(-10px) scale(.9)}
+.u415-in{display:flex;align-items:center;transition:transform .6s cubic-bezier(.3,1.6,.5,1)}
+.u415-sep{display:grid;place-items:center;width:16px;flex:none;color:var(--ux-ink-3)}
+.u415-sep svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.u415-a,.u415-more{display:flex;align-items:center;height:30px;padding:0 8px;border:0;border-radius:9px;background:none;font-size:13px;font-weight:550;color:var(--ux-ink-3);text-decoration:none;white-space:nowrap;transition:color .2s,background-color .2s}
+.u415-a:hover,.u415-more:hover{color:var(--ux-ink);background:var(--ux-surface-2)}
+.u415-a.hm{padding:0 7px}
+.u415-a.hm svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+.u415-more{padding:0 8px;font-weight:800;letter-spacing:.1em}
+.u415-cur{display:flex;align-items:center;height:30px;padding:0 8px;font-size:13px;font-weight:750;color:var(--ux-ink);white-space:nowrap;letter-spacing:-.01em}
+.u415 a:focus-visible,.u415 button:focus-visible{outline:2px solid var(--ux-accent);outline-offset:-2px}
+@media (prefers-reduced-motion:reduce){.u415-li,.u415-in{transition:none!important}}
+
+/* AccountMenu · Lucian UX/UI Prompt #408 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#408 */
+.u408{position:relative;width:340px;height:300px;display:grid;place-items:center}
+.u408-w{position:relative;width:232px;height:274px}
+.u408-av{position:absolute;left:50%;top:0;width:46px;height:46px;margin-left:-23px;padding:0;border:0;border-radius:50%;background:#FFE1CC;overflow:hidden;box-shadow:0 0 0 0 transparent;transition:box-shadow .3s,transform .45s var(--ux-spring)}
+.u408-av:hover{transform:scale(1.05)}
+.u408-av:active{transform:scale(.94);transition-duration:.3s,.1s}
+.u408-av[aria-expanded="true"]{box-shadow:0 0 0 3px var(--ux-page),0 0 0 5px var(--ux-accent)}
+.u408 .u408-av:focus-visible{outline:2px solid var(--ux-accent);outline-offset:3px}
+.u408-av svg{display:block;width:46px;height:46px}
+.u408-dot{position:absolute;left:50%;top:33px;margin-left:11px;width:12px;height:12px;border-radius:50%;background:var(--ux-mint);box-shadow:0 0 0 2.5px var(--ux-page);pointer-events:none}
+.u408-m{position:absolute;left:0;right:0;top:58px;padding:6px;border-radius:16px;background:var(--ux-surface);box-shadow:inset 0 0 0 1px var(--ux-line),0 22px 44px -18px var(--ux-shadow-strong),0 4px 12px -6px var(--ux-shadow);transform-origin:50% -35px;transform:scale(.16);opacity:0;visibility:hidden;transition:transform .28s var(--ux-ease),opacity .2s,visibility 0s .28s}
+.u408-m::before{content:"";position:absolute;left:50%;top:-5px;width:10px;height:10px;margin-left:-5px;border-radius:2px;background:var(--ux-surface);box-shadow:-1px -1px 0 0 var(--ux-line);transform:rotate(45deg)}
+.u408.is-open .u408-m{transform:none;opacity:1;visibility:visible;transition:transform .55s var(--ux-spring),opacity .15s,visibility 0s}
+.u408-m>*{position:relative;opacity:0;transform:translateY(-6px);transition:opacity .15s,transform .35s var(--ux-spring)}
+.u408.is-open .u408-m>*{opacity:1;transform:none;transition-delay:calc(70ms + var(--i) * 35ms)}
+.u408-hd{display:flex;flex-direction:column;gap:2px;padding:8px 10px 10px}
+.u408-hd b{font-size:14px;font-weight:650;letter-spacing:-.01em;color:var(--ux-ink)}
+.u408-hd span{font-size:12px;color:var(--ux-ink-3)}
+.u408-it{display:flex;align-items:center;gap:10px;width:100%;height:36px;padding:0 10px;border:0;border-radius:10px;background:none;font-size:13.5px;font-weight:500;color:var(--ux-ink);text-align:left}
+.u408-it:hover,.u408-it:focus-visible{background:var(--ux-surface-2);outline:none}
+.u408-it svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--ux-ink-2);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.u408-it.is-out{color:var(--ux-danger)}
+.u408-it.is-out svg{stroke:var(--ux-danger)}
+.u408-it.is-out:hover,.u408-it.is-out:focus-visible{background:color-mix(in srgb,var(--ux-danger) 10%,transparent)}
+.u408-hr{height:1px;margin:5px 4px;background:var(--ux-line)}
+
+/* Stats · Lucian UX/UI Prompt #426 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#426 */
+.u426{position:relative;width:340px;height:300px;display:grid;place-items:center;color:var(--ux-ink)}
+.u426-cd{display:grid;grid-template-columns:repeat(3,1fr);width:324px;margin:0;padding:22px 6px;border-radius:22px;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line),0 1px 2px var(--ux-shadow),0 20px 40px -26px var(--ux-shadow-strong);list-style:none}
+.u426-c{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0;cursor:default}
+.u426-c+.u426-c::before{content:"";position:absolute;left:0;top:4px;bottom:4px;width:1px;background:var(--ux-line-2)}
+.u426-n{display:flex;align-items:center;height:30px;font-size:24px;line-height:30px;font-weight:850;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.u426-n i{font-style:normal}
+.u426-n i.st{margin-left:2px;font-size:18px;color:#F5B83D}
+
+.u426-col{display:block;height:30px;overflow:hidden}
+.u426-col span{display:flex;flex-direction:column;transform:translateY(calc(var(--d,0) * -30px));transition:transform 1.3s cubic-bezier(.25,1.12,.4,1);transition-delay:calc(var(--k,0) * 70ms)}
+.u426-col span b{display:block;height:30px;padding:0 .5px;font-weight:inherit;text-align:center}
+.u426-c small{font-size:11.5px;color:var(--ux-ink-3)}
+@media (prefers-reduced-motion:reduce){.u426-col span{transition:none!important}}
+
+/* LiveMetric · Lucian UX/UI Prompt #098 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#098 */
+.u098{position:relative;width:340px;height:410px;display:flex;flex-direction:column;padding:20px 18px 16px;border-radius:30px;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line),0 30px 60px -36px var(--ux-shadow-strong);overflow:hidden}
+.u098-h{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:750;color:var(--ux-ink-2)}
+.u098-live{width:8px;height:8px;border-radius:50%;background:var(--ux-danger);box-shadow:0 0 0 0 color-mix(in srgb,var(--ux-danger) 50%,transparent);animation:u098-live 1.6s ease-out infinite}
+.u098.paused .u098-live{background:var(--ux-ink-3);animation:none}
+@keyframes u098-live{to{box-shadow:0 0 0 8px color-mix(in srgb,var(--ux-danger) 0%,transparent)}}
+.u098-pp{margin-left:auto;width:34px;height:34px;border:0;padding:0;border-radius:11px;display:grid;place-items:center;background:var(--ux-surface-2);color:var(--ux-ink-2);transition:background-color .2s,transform .3s var(--ux-spring)}
+.u098-pp:hover{background:var(--ux-surface-3);color:var(--ux-ink)}
+.u098-pp:active{transform:scale(.9)}
+.u098-pp svg{width:14px;height:14px;fill:currentColor}
+.u098-num{display:flex;align-items:flex-start;height:58px;margin-top:10px;overflow:hidden;-webkit-mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(transparent,#000 14%,#000 86%,transparent);font-size:50px;font-weight:850;letter-spacing:-.04em;line-height:58px;font-variant-numeric:tabular-nums}
+.u098-col{display:inline-flex;flex-direction:column;transform:translateY(calc(var(--d) * -58px));transition:transform .9s cubic-bezier(.3,1.25,.5,1);transition-delay:calc(var(--i) * 45ms)}
+.u098-col span{height:58px}
+.u098-sym{display:inline-block}
+.u098-sym.sm{font-size:28px;margin-left:2px}
+.u098-dl{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12.5px;font-weight:700;color:var(--ux-ink-3)}
+.u098-bd{display:inline-flex;align-items:center;gap:3px;height:24px;padding:0 8px;border-radius:999px;background:color-mix(in srgb,var(--c) 15%,transparent);color:var(--c);font-weight:850;transition:color .3s,background-color .3s}
+.u098-bd svg{width:10px;height:10px;fill:currentColor;transition:transform .4s var(--ux-spring)}
+.u098-bd.dn svg{transform:rotate(180deg)}
+.u098-sp{position:relative;height:128px;margin:14px -18px 0;overflow:hidden}
+.u098-sp svg{display:block;width:340px;height:128px;overflow:visible}
+.u098-ln{fill:none;stroke:var(--ux-accent);stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+.u098-gd stop{stop-color:var(--ux-accent)}
+.u098-hd{fill:var(--ux-accent);stroke:var(--ux-surface);stroke-width:2.5}
+.u098-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:auto}
+.u098-tb{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:9px 10px;border:0;border-radius:14px;background:var(--ux-surface-2);text-align:left;transition:background-color .2s,box-shadow .25s,transform .3s var(--ux-spring)}
+.u098-tb:hover{background:var(--ux-surface-3)}
+.u098-tb:active{transform:scale(.96)}
+.u098-tb[aria-pressed="true"]{background:var(--ux-surface);box-shadow:inset 0 0 0 2px var(--ux-accent)}
+.u098-tb small{font-size:11.5px;font-weight:750;color:var(--ux-ink-3)}
+.u098-tb b{font-size:15px;font-weight:850;letter-spacing:-.03em;color:var(--ux-ink);font-variant-numeric:tabular-nums}
+.u098-tb em{font-style:normal;font-size:11px;font-weight:800;color:var(--ux-mint)}
+.u098-tb em.dn{color:var(--ux-danger)}
+.u098-pp:focus-visible,.u098-tb:focus-visible{outline:2px solid var(--ux-accent);outline-offset:2px}
+
+/* BarChart · Lucian UX/UI Prompt #095 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#095 */
+.u095{position:relative;width:340px;height:410px;display:flex;flex-direction:column;padding:20px 18px 14px;border-radius:30px;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line),0 30px 60px -36px var(--ux-shadow-strong);overflow:hidden}
+.u095-h{display:flex;align-items:flex-start;justify-content:space-between}
+.u095-h small{display:block;font-size:12.5px;font-weight:700;color:var(--ux-ink-3)}
+.u095-v{margin-top:2px}
+.u095-v b{font-size:29px;font-weight:850;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.u095-top{display:flex;align-items:baseline;gap:6px}
+.u095-dl{font-size:12px;font-weight:800;color:var(--ux-mint);white-space:nowrap}
+.u095-dl.dn{color:var(--ux-danger)}
+.u095-seg{position:relative;display:flex;padding:3px;border-radius:12px;background:var(--ux-surface-2)}
+.u095-seg::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:36px;border-radius:9px;background:var(--ux-surface);box-shadow:0 1px 4px -1px var(--ux-shadow-strong);transform:translateX(calc(var(--k,0) * 36px));transition:transform .45s var(--ux-spring)}
+.u095-seg button{position:relative;width:36px;height:30px;border:0;padding:0;background:transparent;font-size:12.5px;font-weight:800;color:var(--ux-ink-3);transition:color .2s}
+.u095-seg button[aria-pressed="true"]{color:var(--ux-ink)}
+.u095-ch{position:relative;flex:1;margin-top:18px;padding-right:44px}
+.u095-grid{position:absolute;inset:0 0 26px 0}
+.u095-gl{position:absolute;left:0;right:0;height:0;border-top:1px dashed var(--ux-line-2)}
+.u095-gl span{position:absolute;right:0;top:-7px;transition:opacity .3s;font-size:10.5px;font-weight:700;color:var(--ux-ink-3);font-variant-numeric:tabular-nums}
+.u095-gl:first-child{border-top-style:solid}
+.u095-avg{position:absolute;left:0;right:40px;bottom:calc(26px + var(--a,0) * (100% - 26px));height:0;border-top:1.5px dashed var(--ux-accent);transition:bottom .6s var(--ux-spring);z-index:2;pointer-events:none}
+.u095-avg span{position:absolute;right:-44px;top:-10px;height:20px;padding:0 6px;border-radius:6px;display:grid;place-items:center;background:var(--ux-accent);color:var(--ux-accent-ink);font-size:10px;font-weight:800}
+.u095-bars{position:absolute;left:0;right:44px;top:0;bottom:0;display:flex;align-items:stretch}
+.u095-b{position:relative;flex:var(--on,1) 1 0;min-width:0;padding:0 var(--pad,4px);border:0;background:transparent;display:flex;flex-direction:column;justify-content:flex-end;transition:flex-grow .55s var(--ux-ease),padding .55s var(--ux-ease),opacity .3s}
+.u095-b.off{--on:0;padding:0;opacity:0;pointer-events:none}
+.u095-b i{display:block;height:calc(var(--h,0) * (100% - 26px));margin-bottom:26px;border-radius:8px 8px 4px 4px;background:var(--ux-surface-3);transition:height .65s var(--ux-spring),background-color .25s,opacity .25s;transition-delay:calc(var(--d,0) * 28ms),0s,0s}
+.u095-b.last i{background:var(--ux-grad)}
+.u095-b em{position:absolute;left:-6px;right:-6px;bottom:4px;font-style:normal;text-align:center;font-size:11px;font-weight:700;color:var(--ux-ink-3);white-space:nowrap;transition:color .2s}
+.u095.has .u095-b:not(.on) i{opacity:.5}
+.u095-b.on i{background:var(--ux-accent);opacity:1}
+.u095-b.on em{color:var(--ux-ink)}
+.u095-b.pin i{box-shadow:0 0 0 2px var(--ux-surface),0 0 0 4px var(--ux-accent)}
+.u095-b:focus-visible{outline:none}
+.u095-b:focus-visible i{box-shadow:0 0 0 2px var(--ux-surface),0 0 0 4px var(--ux-accent)}
+.u095-tip{position:absolute;left:0;top:0;z-index:3;height:28px;padding:0 10px;border-radius:9px;display:flex;align-items:center;gap:6px;background:var(--ux-ink);color:var(--ux-page);font-size:12px;font-weight:800;white-space:nowrap;pointer-events:none;transform:translate(var(--tx),var(--ty));opacity:0;transition:opacity .2s,transform .3s var(--ux-ease)}
+.u095.has .u095-tip{opacity:1}
+.u095-tip small{font-size:11px;font-weight:800;color:var(--ux-mint)}
+.u095-tip small.dn{color:#FF8F92}
+.u095-seg button:focus-visible{outline:2px solid var(--ux-accent);outline-offset:1px;border-radius:9px}
+
+/* LineChart · Lucian UX/UI Prompt #096 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#096 */
+.u096{--c:var(--ux-mint);position:relative;width:340px;height:410px;display:flex;flex-direction:column;padding:20px 18px 14px;border-radius:30px;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line),0 30px 60px -36px var(--ux-shadow-strong);overflow:hidden}
+.u096.dn{--c:var(--ux-danger)}
+.u096-h small{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:750;color:var(--ux-ink-3)}
+.u096-h small i{width:18px;height:18px;border-radius:6px;background:var(--ux-grad)}
+.u096-p{display:block;margin-top:4px;font-size:30px;font-weight:850;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.u096-d{display:flex;gap:6px;margin-top:2px;font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums}
+.u096-d b{color:var(--c);transition:color .3s}
+.u096-d span{color:var(--ux-ink-3)}
+.u096-ch{position:relative;flex:none;height:236px;margin:auto -18px 0;touch-action:pan-y;cursor:crosshair;outline:none}
+.u096-ch:focus-visible{box-shadow:inset 0 0 0 2px var(--ux-accent)}
+.u096-ch svg{display:block;width:100%;height:100%;overflow:visible}
+.u096-base{fill:none;stroke:var(--ux-ink-3);stroke-opacity:.35;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.u096-line{fill:none;stroke:var(--c);stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round;transition:stroke .3s}
+.u096-gd stop{stop-color:var(--c);transition:stop-color .3s}
+.u096-ref{stroke:var(--ux-ink-3);stroke-opacity:.5;stroke-width:1;stroke-dasharray:2 4}
+.u096-cur{stroke:var(--ux-ink-3);stroke-width:1;opacity:0;transition:opacity .2s}
+.u096.scrub .u096-cur{opacity:.6}
+.u096-dot{fill:var(--c);stroke:var(--ux-surface);stroke-width:2.5;transition:fill .3s}
+.u096-ring{fill:none;stroke:var(--c);stroke-width:2;transform-box:fill-box;transform-origin:center;animation:u096-pulse 1.8s ease-out infinite}
+.u096.scrub .u096-ring{animation:none;opacity:0}
+@keyframes u096-pulse{from{transform:scale(1);opacity:.7}to{transform:scale(3.2);opacity:0}}
+.u096-tag{position:absolute;top:2px;left:0;height:22px;padding:0 8px;border-radius:7px;display:flex;align-items:center;background:var(--ux-ink);color:var(--ux-page);font-size:11px;font-weight:800;white-space:nowrap;pointer-events:none;transform:translateX(var(--tx,0));opacity:0;transition:opacity .2s}
+.u096.scrub .u096-tag{opacity:1}
+.u096-ev{fill:var(--ux-surface);stroke:var(--ux-ink-2);stroke-width:2}
+.u096-rg{position:relative;display:flex;margin-top:10px;padding:3px;border-radius:13px;background:var(--ux-surface-2)}
+.u096-rg::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / 4);border-radius:10px;background:var(--ux-surface);box-shadow:0 1px 4px -1px var(--ux-shadow-strong);transform:translateX(calc(var(--k,0) * 100%));transition:transform .45s var(--ux-spring)}
+.u096-rg button{position:relative;flex:1;height:32px;border:0;padding:0;background:transparent;font-size:12.5px;font-weight:800;color:var(--ux-ink-3);transition:color .2s}
+.u096-rg button[aria-pressed="true"]{color:var(--ux-ink)}
+.u096-rg button:focus-visible{outline:2px solid var(--ux-accent);outline-offset:1px;border-radius:10px}
+
+/* DonutChart · Lucian UX/UI Prompt #097 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#097 */
+.u097{position:relative;width:340px;height:430px;display:flex;flex-direction:column;padding:20px 18px 16px;border-radius:30px;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line),0 30px 60px -36px var(--ux-shadow-strong);overflow:hidden}
+.u097-h small{display:block;font-size:12.5px;font-weight:700;color:var(--ux-ink-3)}
+.u097-h b{display:block;margin-top:2px;font-size:19px;font-weight:850;letter-spacing:-.04em}
+.u097-dn{position:relative;width:216px;height:216px;margin:8px auto 0}
+.u097-dn svg{width:216px;height:216px;overflow:visible;transform:rotate(-90deg)}
+.u097-trk{fill:none;stroke:var(--ux-surface-2);stroke-width:26}
+.u097-sg{fill:none;stroke-width:26;pointer-events:stroke;cursor:pointer;transition:transform .45s var(--ux-spring),stroke-width .45s var(--ux-spring),opacity .25s}
+.u097.has .u097-sg:not(.on){opacity:.38}
+.u097-sg.on{stroke-width:34}
+.u097-c{position:absolute;inset:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none}
+.u097-c small{font-size:12px;font-weight:750;color:var(--ux-ink-3)}
+.u097-c b{margin-top:2px;font-size:21px;font-weight:850;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+.u097-c span{margin-top:2px;font-size:12px;font-weight:800;color:var(--ux-ink-2);font-variant-numeric:tabular-nums}
+.u097-c.sw>*{animation:u097-sw .32s var(--ux-ease)}
+@keyframes u097-sw{from{opacity:0;transform:translateY(5px)}}
+.u097-lg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:auto}
+.u097-it{display:flex;align-items:center;gap:8px;height:40px;padding:0 10px;border:0;border-radius:13px;background:var(--ux-surface-2);font-size:12.5px;font-weight:750;color:var(--ux-ink);text-align:left;transition:background-color .2s,opacity .25s,transform .3s var(--ux-spring)}
+.u097-it:hover,.u097-it.on{background:var(--ux-surface-3)}
+.u097-it:active{transform:scale(.96)}
+.u097-it i{width:12px;height:12px;flex:none;border-radius:4px;background:var(--c);box-shadow:inset 0 0 0 2px var(--c);transition:background-color .25s}
+.u097-it span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.u097-it small{font-size:11.5px;font-weight:750;color:var(--ux-ink-3);font-variant-numeric:tabular-nums}
+.u097-it[aria-pressed="false"]{opacity:.5}
+.u097-it[aria-pressed="false"] i{background:transparent}
+.u097-it[aria-pressed="false"] span{text-decoration:line-through}
+.u097-it:focus-visible{outline:2px solid var(--ux-accent);outline-offset:1px}
+
+/* StorageMeter · Lucian UX/UI Prompt #472 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#472 */
+.u472{position:relative;width:340px;height:300px;display:grid;place-items:center}
+.u472-c{position:relative;width:296px;padding:18px 16px 16px;border-radius:20px;background:var(--ux-surface);background:light-dark(var(--ux-surface),var(--ux-surface-2));box-shadow:0 0 0 1px var(--ux-line),0 1px 2px var(--ux-shadow),0 20px 40px -26px var(--ux-shadow-strong)}
+.u472-hd{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.u472-hd h3{margin:0;font-size:15px;font-weight:750;letter-spacing:-.02em}
+.u472-sw{display:grid;justify-items:end;align-items:center;height:18px;overflow:hidden}
+.u472-sw>p{grid-area:1/1;display:flex;align-items:center;gap:5px;margin:0;font-size:12px;color:var(--ux-ink-2);white-space:nowrap;font-variant-numeric:tabular-nums;transition:opacity .22s var(--ux-ease),transform .45s cubic-bezier(.34,1.5,.5,1),filter .22s}
+.u472-sw b{font-weight:750;color:var(--ux-ink)}
+.u472-sw>.u472-us{display:block}
+.u472-si{opacity:0;transform:translateY(12px);filter:blur(2px)}
+.u472-si i{width:8px;height:8px;border-radius:50%;transition:background-color .2s}
+.u472-si em{font-style:normal;color:var(--ux-ink-3)}
+.u472.is-hl .u472-us{opacity:0;transform:translateY(-12px);filter:blur(2px)}
+.u472.is-hl .u472-si{opacity:1;transform:none;filter:none}
+.u472-si.is-tick{animation:u472-tick .4s cubic-bezier(.34,1.6,.5,1)}
+@keyframes u472-tick{from{transform:translateY(5px)}}
+
+.u472-bar{position:relative;display:flex;gap:2px;height:28px;margin:12px 0 6px}
+.u472-s{position:relative;flex:none;width:0;height:100%;min-width:0;transition:width .95s cubic-bezier(.22,.9,.24,1),opacity .3s var(--ux-ease);transition-delay:calc(var(--u472-i) * 90ms + 120ms),0s}
+.u472.is-in .u472-s{width:var(--u472-w)}
+.u472-s[data-k="f"]{flex:1;width:auto}
+.u472-s::before{content:"";position:absolute;left:0;right:0;top:50%;height:12px;margin-top:-6px;border-radius:3px;background:var(--u472-c);transition:height .5s cubic-bezier(.34,1.8,.5,1),margin-top .5s cubic-bezier(.34,1.8,.5,1),border-radius .3s,filter .3s}
+.u472-s:first-child::before{border-radius:6px 3px 3px 6px}
+.u472-s[data-k="f"]::before{border-radius:3px 6px 6px 3px}
+.u472.is-hl .u472-s{opacity:.38}
+.u472.is-hl .u472-s.is-on{opacity:1}
+.u472-s.is-on::before{height:22px;margin-top:-11px;border-radius:6px}
+.u472-lg{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0;margin:0 -4px;padding:0;list-style:none}
+.u472-lg button{display:flex;align-items:center;gap:4px;height:26px;padding:0 4px;border:0;border-radius:8px;background:none;font-size:12px;font-weight:550;color:var(--ux-ink-2);transition:background-color .2s,color .2s}
+.u472-lg button:hover,.u472-lg button.is-on{background:var(--ux-surface-2);background:light-dark(var(--ux-surface-2),var(--ux-surface-3));color:var(--ux-ink)}
+.u472 .u472-lg button:focus-visible{outline:2px solid var(--ux-accent);outline-offset:0}
+.u472-lg i{width:8px;height:8px;border-radius:50%;background:var(--u472-c);transition:transform .4s cubic-bezier(.34,1.8,.5,1)}
+.u472-lg button.is-on i{transform:scale(1.35)}
+.u472-lg .u472-free i{background:none;box-shadow:inset 0 0 0 1.5px var(--ux-ink-3)}
+.u472-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.u472 [data-k="p"]{--u472-c:#F08A24;--u472-c:light-dark(#F08A24,#FFB057)}
+.u472 [data-k="a"]{--u472-c:var(--ux-accent)}
+.u472 [data-k="d"]{--u472-c:#14A895;--u472-c:light-dark(#14A895,#5FE0C8)}
+.u472 [data-k="o"]{--u472-c:#A9A4B4;--u472-c:light-dark(#B3AEBC,#6D6979)}
+.u472 [data-k="f"]{--u472-c:rgba(22,21,27,.08);--u472-c:light-dark(rgba(22,21,27,.08),rgba(255,255,255,.09))}
+
+/* LiveTable · Lucian UX/UI Prompt #227 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#227 */
+.u227{position:relative;width:340px;height:340px;border-radius:30px;overflow:hidden;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line),0 30px 60px -36px var(--ux-shadow-strong);color:var(--ux-ink)}
+.u227-hd{position:absolute;left:18px;right:14px;top:16px;display:flex;align-items:center;gap:8px}
+.u227-hd b{margin-right:auto;display:flex;align-items:center;gap:7px;font-size:14.5px;font-weight:900}
+.u227-hd b i{width:8px;height:8px;border-radius:50%;background:#E11D48;box-shadow:0 0 0 3px color-mix(in srgb,#E11D48 25%,transparent);animation:u227-lv 1.4s ease-in-out infinite}
+.u227.is-pause .u227-hd b i{animation:none;background:var(--ux-ink-3);box-shadow:none}
+@keyframes u227-lv{50%{opacity:.35}}
+.u227-pz{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border:0;border-radius:999px;background:var(--ux-surface-2);box-shadow:inset 0 0 0 1px var(--ux-line);color:var(--ux-ink-2);font:inherit;font-size:10.5px;font-weight:800;cursor:pointer}
+.u227-pz em{font-style:normal;padding:1px 6px;border-radius:999px;background:var(--ux-accent);color:#fff;font-size:9.5px;font-weight:900}
+.u227-pz em:empty{display:none}
+.u227-tb{position:absolute;left:10px;right:10px;top:56px;bottom:10px;border-radius:16px;background:var(--ux-surface-2);overflow:hidden}
+.u227-hr,.u227-r{display:grid;grid-template-columns:1.25fr .9fr 1fr;align-items:center;padding:0 12px}
+.u227-hr{height:32px;border-bottom:1px solid var(--ux-line);font-size:10px;font-weight:850;color:var(--ux-ink-3)}
+.u227-hr>span:first-child{font-size:10px}
+.u227-th{display:inline-flex;align-items:center;gap:3px;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.u227-th[aria-sort="ascending"],.u227-th[aria-sort="descending"]{color:var(--ux-ink)}
+.u227-th svg{width:9px;height:9px;opacity:.35;transition:transform .35s cubic-bezier(.3,1.6,.5,1),opacity .2s}
+.u227-th[aria-sort="ascending"] svg{opacity:1;transform:rotate(180deg)}
+.u227-th[aria-sort="descending"] svg{opacity:1}
+.u227-th:focus-visible{outline:2px solid var(--ux-accent);outline-offset:2px;border-radius:4px}
+.u227-bd{position:relative}
+.u227-r{position:absolute;left:0;right:0;height:42px;border-bottom:1px solid var(--ux-line);transition:transform .45s cubic-bezier(.3,1.1,.4,1),opacity .35s;font-size:11px;font-weight:700}
+.u227-r.is-new{animation:u227-gl 1.4s ease}
+@keyframes u227-gl{0%{background:color-mix(in srgb,var(--ux-accent) 22%,transparent)}100%{background:transparent}}
+.u227-r .nm{display:flex;flex-direction:column;min-width:0}
+.u227-r .nm b{font-size:11.5px;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.u227-r .nm small{font-size:9.5px;font-weight:700;color:var(--ux-ink-3);font-variant-numeric:tabular-nums}
+.u227-r .am{font-weight:900;font-variant-numeric:tabular-nums}
+.u227-r .st{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:800;color:var(--c)}
+.u227-r .st::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--c)}
+@media (prefers-reduced-motion: reduce){.u227-r{transition:none}.u227-r.is-new,.u227-hd b i{animation:none}}
+
+/* SlidingPillTabs · Lucian UX/UI Prompt #039 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#039 */
+.u039{position:relative;width:340px;height:380px}
+.u039-tabs{position:relative;display:flex;padding:5px;border-radius:999px;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line)}
+.u039-pill{position:absolute;left:0;top:5px;bottom:5px;width:var(--w,80px);border-radius:999px;background:var(--ux-ink);transform:translateX(var(--x,5px));box-shadow:0 8px 16px -10px var(--ux-shadow-strong);transition:transform .5s var(--ux-spring),width .5s var(--ux-spring)}
+.u039-tab{position:relative;flex:1;height:42px;border:0;padding:0;border-radius:999px;background:none;font-size:14px;font-weight:680;color:var(--ux-ink-2);white-space:nowrap;transition:color .35s var(--ux-ease)}
+.u039-tab[aria-selected="true"]{color:var(--ux-page)}
+.u039-tab:focus-visible{outline:2px solid var(--ux-accent);outline-offset:2px}
+.u039-panel{position:relative;height:312px;margin-top:14px;overflow:hidden;border-radius:22px}
+.u039-list{position:absolute;inset:0;margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.u039-row{display:flex;align-items:center;gap:12px;padding:10px;border-radius:18px;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line);transition:transform .55s var(--ux-spring),opacity .35s var(--ux-ease)}
+.u039-art{position:relative;width:52px;height:52px;flex:none;border-radius:14px;background:var(--g);overflow:hidden}
+.u039-art::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.45),transparent 55%)}
+.u039-row b{display:block;font-size:15px;font-weight:700;letter-spacing:-.02em}
+.u039-row small{display:block;margin-top:3px;font-size:12.5px;color:var(--ux-ink-3)}
+.u039-row em{margin-left:auto;font-style:normal;font-size:12.5px;font-weight:650;color:var(--ux-ink-3);font-variant-numeric:tabular-nums}
+.u039-badge{margin-left:6px;padding:2px 6px;border-radius:6px;font-size:10.5px;font-weight:800;background:var(--ux-accent-soft);color:var(--ux-accent);vertical-align:2px}
+
+/* StretchySwitch · Lucian UX/UI Prompt #013 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#013 */
+.u013{--on:linear-gradient(135deg,#2FD8A8,#14B8A6 55%,#0EA5E9);position:relative;width:300px;height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px}
+.u013-sw{position:relative;width:140px;height:76px;border:0;padding:0;border-radius:999px;background:var(--ux-surface-3);touch-action:none;
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.12),inset 0 0 0 1px var(--ux-line);transition:box-shadow .5s var(--ux-ease)}
+.u013-sw::before{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--on);opacity:0;transition:opacity .45s var(--ux-ease)}
+.u013-sw:focus-visible{outline:2px solid var(--ux-accent);outline-offset:4px}
+.u013.is-on .u013-sw::before{opacity:1}
+.u013.is-on .u013-sw{box-shadow:inset 0 2px 6px rgba(0,0,0,.12),0 16px 30px -16px rgba(20,184,166,.8)}
+
+.u013-knob{position:absolute;top:8px;left:8px;width:60px;height:60px;border-radius:999px;background:#fff;display:grid;place-items:center;
+  box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 6px 14px -4px rgba(0,0,0,.28),0 0 0 .5px rgba(0,0,0,.06);
+  transition:left .5s var(--ux-spring),width .32s var(--ux-ease)}
+.u013.is-on .u013-knob{left:72px}
+.u013.is-stretch .u013-knob{width:84px;transition:left .5s var(--ux-spring),width .18s var(--ux-ease)}
+.u013.is-on.is-stretch .u013-knob{left:48px}
+.u013.is-drag .u013-knob{transition:width .2s var(--ux-ease)}
+.u013-knob svg{width:24px;height:24px;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.u013-x{stroke:#A3A0AA;stroke-dasharray:14;stroke-dashoffset:0;transition:stroke-dashoffset .3s var(--ux-ease) .1s}
+.u013-v{stroke:#14B8A6;stroke-dasharray:20;stroke-dashoffset:20;transition:stroke-dashoffset .35s var(--ux-ease)}
+.u013.is-on .u013-x{stroke-dashoffset:14;transition-delay:0s}
+.u013.is-on .u013-v{stroke-dashoffset:0;transition-delay:.18s}
+.u013-txt{width:260px;text-align:center}
+.u013-txt b{display:block;font-size:18px;font-weight:740;letter-spacing:-.03em}
+.u013-sub{position:relative;display:block;height:20px;margin-top:5px;overflow:hidden;font-size:14px;color:var(--ux-ink-3)}
+.u013-sub span{display:block;line-height:20px;transition:transform .5s var(--ux-spring),opacity .3s var(--ux-ease)}
+.u013-sub span+span{position:absolute;left:0;right:0;top:0;transform:translateY(100%);opacity:0;color:var(--ux-mint);font-weight:620}
+.u013.is-on .u013-sub span:first-child{transform:translateY(-100%);opacity:0}
+.u013.is-on .u013-sub span+span{transform:none;opacity:1}
+
+/* DragAndDropUpload · Lucian UX/UI Prompt #032 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#032 */
+.u032{position:relative;width:340px;height:420px}
+.u032-zone{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:196px;border:0;padding:0;border-radius:26px;background:var(--ux-surface);color:var(--ux-ink);cursor:pointer;
+  transition:transform .5s var(--ux-spring),background-color .3s var(--ux-ease)}
+.u032-zone:focus-visible{outline:2px solid var(--ux-accent);outline-offset:4px}
+.u032-zone svg.u032-dash{position:absolute;left:1px;top:1px;width:calc(100% - 2px);height:calc(100% - 2px);overflow:visible;pointer-events:none}
+.u032-dash rect{fill:none;stroke:var(--ux-line-2);stroke-width:2;stroke-dasharray:8 7;transition:stroke .3s var(--ux-ease)}
+.u032-zone:hover .u032-dash rect,.u032.is-over .u032-dash rect{stroke:var(--ux-accent);animation:u032-march .9s linear infinite}
+@keyframes u032-march{to{stroke-dashoffset:-30}}
+.u032.is-over .u032-zone{transform:scale(1.03);background:color-mix(in srgb,var(--ux-accent) 7%,var(--ux-surface))}
+.u032-orb{width:60px;height:60px;border-radius:20px;display:grid;place-items:center;color:#fff;background:linear-gradient(140deg,#5B8CFF,#0EA5C6);box-shadow:0 16px 28px -14px rgba(91,108,255,.8);transition:transform .5s var(--ux-spring)}
+.u032-orb svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.u032-zone:hover .u032-orb{transform:translateY(-4px)}
+.u032.is-over .u032-orb{transform:translateY(-8px) scale(1.1) rotate(-6deg)}
+.u032-zone b{margin-top:14px;font-size:15.5px;font-weight:720;letter-spacing:-.02em}
+.u032-zone b em{font-style:normal;color:var(--ux-accent)}
+.u032-zone small{margin-top:4px;font-size:12.5px;color:var(--ux-ink-3)}
+.u032-file{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.u032-list{margin:14px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.u032-row{position:relative;display:flex;align-items:center;gap:12px;height:62px;padding:0 12px;border-radius:18px;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line);overflow:hidden;animation:u032-in .5s var(--ux-spring)}
+@keyframes u032-in{from{transform:translateY(-10px) scale(.96);opacity:0}}
+.u032-row.out{transition:transform .35s var(--ux-ease),opacity .3s;transform:translateX(30px);opacity:0}
+.u032-ic{width:36px;height:40px;flex:none;border-radius:9px;display:grid;place-items:end center;padding-bottom:5px;font-size:8.5px;font-weight:800;letter-spacing:.04em;color:#fff;background:var(--c)}
+.u032-meta{flex:1;min-width:0}
+.u032-meta b{display:block;font-size:14px;font-weight:660;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.u032-meta small{display:block;margin-top:3px;font-size:12px;color:var(--ux-ink-3);font-variant-numeric:tabular-nums}
+.u032-bar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--ux-accent);transform-origin:0 50%;transform:scaleX(var(--p,0));transition:transform .2s linear,background-color .3s,opacity .5s .4s}
+.u032-row.done .u032-bar{background:var(--ux-mint);opacity:0}
+.u032-row.fail .u032-bar{background:var(--ux-danger)}
+.u032-st{width:30px;height:30px;flex:none;border-radius:50%;display:grid;place-items:center}
+.u032-st svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.u032-row.done .u032-st{background:var(--ux-mint);color:var(--ux-accent-ink);animation:u032-pop .45s var(--ux-spring)}
+@keyframes u032-pop{from{transform:scale(.3)}}
+.u032-row.done .u032-st path{stroke-dasharray:16;stroke-dashoffset:16;animation:u032-draw .4s var(--ux-ease) .15s forwards}
+@keyframes u032-draw{to{stroke-dashoffset:0}}
+.u032-row.fail .u032-meta small{color:var(--ux-danger)}
+.u032-retry{height:32px;padding:0 12px;border:0;border-radius:10px;background:color-mix(in srgb,var(--ux-danger) 12%,transparent);color:var(--ux-danger);font-size:12.5px;font-weight:700;white-space:nowrap}
+.u032-retry:focus-visible{outline:2px solid var(--ux-danger);outline-offset:2px}
+.u032-spin{width:20px;height:20px;border-radius:50%;border:2.5px solid var(--ux-surface-3);border-top-color:var(--ux-accent);animation:u032-rot .8s linear infinite}
+@keyframes u032-rot{to{transform:rotate(360deg)}}
+
+/* CopyButtonThatTurnsIntoACheck · Lucian UX/UI Prompt #008 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#008 */
+.u008{position:relative;width:340px;height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.u008-tabs{display:flex;gap:4px;align-self:flex-start;margin-left:12px}
+.u008-tab{height:30px;padding:0 12px;border:0;border-radius:9px;background:none;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;font-weight:600;color:var(--ux-ink-3);transition:background-color .3s var(--ux-ease),color .3s var(--ux-ease)}
+.u008-tab[aria-selected="true"]{background:var(--ux-surface);color:var(--ux-ink);box-shadow:0 0 0 1px var(--ux-line)}
+.u008-box{position:relative;display:flex;align-items:center;width:316px;height:62px;padding:0 8px 0 18px;border-radius:18px;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line-2),0 18px 32px -24px var(--ux-shadow-strong);overflow:visible;transition:box-shadow .45s var(--ux-ease)}
+.u008-code{position:relative;flex:1;min-width:0;overflow:hidden;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14.5px;white-space:nowrap;color:var(--ux-ink)}
+.u008-code em{font-style:normal;color:var(--ux-mint);margin-right:8px;user-select:none}
+.u008-code b{font-weight:500;color:var(--ux-accent)}
+.u008-cmd{display:inline-block}
+.u008-code::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 20%,color-mix(in srgb,var(--ux-mint) 30%,transparent) 50%,transparent 80%);transform:translateX(-110%);pointer-events:none}
+.u008.is-copied .u008-code::after{animation:u008-sweep .7s var(--ux-ease)}
+@keyframes u008-sweep{to{transform:translateX(110%)}}
+.u008-btn{position:relative;flex:none;width:46px;height:46px;border:0;padding:0;border-radius:13px;background:var(--ux-surface-2);color:var(--ux-ink-2);display:grid;place-items:center;transition:background-color .35s var(--ux-ease),color .35s var(--ux-ease),transform .45s var(--ux-spring)}
+.u008-btn:hover{background:var(--ux-surface-3);color:var(--ux-ink)}
+.u008-btn:active{transform:scale(.88)}
+.u008-btn:focus-visible{outline:2px solid var(--ux-accent);outline-offset:3px}
+.u008-btn svg{position:absolute;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;transition:opacity .25s var(--ux-ease),transform .5s var(--ux-spring)}
+.u008-ok{opacity:0;transform:scale(.4) rotate(-30deg)}
+.u008-ok path{stroke-width:2.6;stroke-dasharray:22;stroke-dashoffset:22;transition:stroke-dashoffset .4s var(--ux-ease) .1s}
+.u008.is-copied .u008-btn{background:var(--ux-mint);color:var(--ux-accent-ink)}
+.u008.is-copied .u008-cp{opacity:0;transform:scale(.4) rotate(30deg)}
+.u008.is-copied .u008-ok{opacity:1;transform:none}
+.u008.is-copied .u008-ok path{stroke-dashoffset:0}
+.u008.is-copied .u008-box{box-shadow:0 0 0 1.5px var(--ux-mint),0 0 0 6px color-mix(in srgb,var(--ux-mint) 16%,transparent),0 18px 32px -24px var(--ux-shadow-strong)}
+.u008-tip{position:absolute;right:-6px;top:-44px;padding:7px 12px;border-radius:10px;background:var(--ux-ink);color:var(--ux-page);font-size:13px;font-weight:650;white-space:nowrap;pointer-events:none;opacity:0;transform:translateY(8px) scale(.8);transform-origin:80% 100%;transition:opacity .25s var(--ux-ease),transform .5s var(--ux-spring)}
+.u008-tip::after{content:"";position:absolute;right:24px;bottom:-5px;width:10px;height:10px;background:inherit;border-radius:2px;transform:rotate(45deg)}
+.u008.is-copied .u008-tip{opacity:1;transform:none}
+
+/* ProgressDownloadButton · Lucian UX/UI Prompt #004 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#004 */
+.u004{--bar:linear-gradient(90deg,#0B6A84,#3D8BFF 60%,#22C3A6);position:relative;width:310px;height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px}
+.u004-file{margin:0;display:flex;align-items:center;gap:10px;font-size:14px;font-weight:620;color:var(--ux-ink-2)}
+.u004-pdf{width:26px;height:32px;border-radius:6px;background:#E5484D;position:relative;box-shadow:inset 0 0 0 1px rgba(255,255,255,.2)}
+.u004-pdf::after{content:"PDF";position:absolute;left:0;right:0;bottom:5px;text-align:center;font-size:7.5px;font-weight:800;color:#fff;letter-spacing:.04em}
+.u004-file small{font-weight:500;color:var(--ux-ink-3)}
+.u004-btn{--p:0;position:relative;width:268px;height:66px;border:0;padding:0;border-radius:999px;background:var(--ux-ink);color:var(--ux-page);overflow:hidden;isolation:isolate;
+  box-shadow:0 22px 36px -22px var(--ux-shadow-strong);transition:width .6s var(--ux-ease),transform .5s var(--ux-spring),background-color .5s var(--ux-ease)}
+.u004-btn:hover{transform:translateY(-2px)}
+.u004-btn:active{transform:scale(.97)}
+.u004-btn:focus-visible{outline:2px solid var(--ux-accent);outline-offset:4px}
+.u004-idle,.u004-run,.u004-ok{position:absolute;inset:0;display:flex;align-items:center;transition:opacity .35s var(--ux-ease),transform .5s var(--ux-ease)}
+.u004-idle{gap:14px;padding:0 24px 0 9px}
+.u004-arw{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--ux-page) 14%,transparent);overflow:hidden}
+.u004-arw svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+.u004-arw .u004-a{transition:transform .5s var(--ux-ease)}
+.u004-btn:hover .u004-arw .u004-a{animation:u004-bob 1s var(--ux-ease) infinite}
+@keyframes u004-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(3px)}}
+.u004-idle b{font-size:17px;font-weight:700;letter-spacing:-.02em}
+.u004-idle small{margin-left:auto;font-size:13px;font-weight:600;opacity:.55}
+
+.u004-track{position:absolute;inset:0;background:color-mix(in srgb,var(--ux-ink) 88%,var(--ux-page));opacity:0;transition:opacity .4s var(--ux-ease)}
+.u004-bar{position:absolute;left:0;top:0;bottom:0;width:100%;background:var(--bar);transform-origin:0 50%;transform:scaleX(var(--p));border-radius:inherit}
+.u004-bar::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);background-size:220% 100%;animation:u004-shine 1.3s linear infinite}
+@keyframes u004-shine{from{background-position:120% 0}to{background-position:-100% 0}}
+.u004-run{justify-content:space-between;padding:0 26px;opacity:0;transform:translateY(12px);color:#fff}
+.u004-run b{font-size:19px;font-weight:760;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.u004-run small{font-size:13px;font-weight:600;opacity:.82}
+.u004-ok{justify-content:center;gap:10px;opacity:0;transform:scale(.6);color:var(--ux-accent-ink)}
+.u004-ok i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,currentColor 18%,transparent)}
+.u004-ok svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round}
+.u004-ok path{stroke-dasharray:18;stroke-dashoffset:18;transition:stroke-dashoffset .45s var(--ux-ease) .25s}
+.u004-ok span{font-size:16px;font-weight:700;white-space:nowrap;max-width:0;overflow:hidden;opacity:0;transition:max-width .6s var(--ux-ease),opacity .4s var(--ux-ease)}
+.u004[data-state="run"] .u004-idle{opacity:0;transform:translateY(-12px)}
+.u004[data-state="run"] .u004-arw .u004-a{transform:translateY(26px)}
+.u004[data-state="run"] .u004-track{opacity:1}
+.u004[data-state="run"] .u004-run{opacity:1;transform:none}
+.u004[data-state="fold"] .u004-idle,.u004[data-state="done"] .u004-idle{opacity:0}
+.u004[data-state="fold"] .u004-btn{width:66px;background:var(--ux-mint)}
+.u004[data-state="fold"] .u004-bar{opacity:0}
+.u004[data-state="fold"] .u004-ok,.u004[data-state="done"] .u004-ok{opacity:1;transform:none}
+.u004[data-state="fold"] .u004-ok path,.u004[data-state="done"] .u004-ok path{stroke-dashoffset:0}
+.u004[data-state="done"] .u004-btn{background:var(--ux-mint);transition-timing-function:var(--ux-spring)}
+.u004[data-state="done"] .u004-ok span{max-width:200px;opacity:1}
+.u004-live{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+

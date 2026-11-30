@@ -1,0 +1,23 @@
+<!-- @dsCard group="Buttons" height=340 subtitle="Lucian #004" -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>ProgressDownloadButton</title>
+<style>html,body{margin:0;background:var(--ux-page)} body{display:grid;place-items:center;min-height:340px}</style>
+</head>
+<body>
+<div class="ux u004" data-state="idle">
+  <p class="u004-file"><span class="u004-pdf" aria-hidden="true"></span>2026 quarterly report.pdf <small>24.6 MB</small></p>
+  <button class="u004-btn" type="button" aria-label="Download the 2026 quarterly report">
+    <span class="u004-track" aria-hidden="true"><span class="u004-bar"></span></span>
+    <span class="u004-idle" aria-hidden="true">
+      <span class="u004-arw"><svg viewBox="0 0 24 24"><g class="u004-a"><path d="M12 4.5v11M7 11l5 5 5-5"/></g><path d="M5 19.5h14"/></svg></span>
+      <b>Download</b><small>24.6 MB</small>
+    </span>
+    <span class="u004-run" aria-hidden="true"><b class="u004-pct">0%</b><small class="u004-eta">Estimating time left</small></span>
+    <span class="u004-ok" aria-hidden="true"><i><svg viewBox="0 0 16 16"><path d="M3.5 8.4l3 3 6-6.4"/></svg></i><span>Saved to Downloads</span></span>
+  </button>
+  <span class="u004-live" aria-live="polite"></span>
+</div>
+<script>HaroldLucian.init(document.querySelector('.u004'));</script>
+</body>
+</html>

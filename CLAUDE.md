@@ -36,6 +36,9 @@ date range. All data processing runs in the browser.
 | `src/engine/output/print/`, `docs/PRINT_PERF.md` | From Phase 9: the print layout writer (ExcelJS, loaded only for a sheet with a layout) and its measurements |
 | `src/engine/reflink/`, `supabase/migrations/20261118000021_*` | From Phase 9: the rules of linked reference tables (no React, no Supabase) and the migration |
 | `docs/UI_AUDIT_P8.md`, `docs/UI_AUDIT_P9.md` | From Phases 8 and 9: the UI reviews |
+| `src/ui/builder/print-zoom.ts`, `src/ui/builder/forms/output-sheets-logic.ts`, `docs/UI_AUDIT_P10.md` | From Phase 10: the pure zoom model of the print preview; the rules of the group Sheets (the cards and the connections of an Output step that writes several sheets); the UI review |
+| `design/harold-lucian/` | From Phase 11: the snapshot of the Harold Lucian design system of 27 Nov 2026 (tokens, brand book, 29 Lucian elements with their markup, CSS and script, `LICENSE-LUCIAN.md`). Reference only: read it for values, never import it, never edit it. `SOURCE.md` says where it came from. It replaces `design/harold/` (Spatial, now a reference of the older look) as the authority |
+| `src/ui/builder/print-paper.css`, `docs/UI_AUDIT_P11.md`, `design/screens-harold-lucian/` | The colours of a printed page (white and black in both themes, D144); the Phase 11 UI review; screenshots of the Harold Lucian app, reference only |
 
 ## Commands
 
@@ -83,5 +86,6 @@ This project is built in Claude Code cloud sessions that clone the GitHub reposi
 - Dates are ISO strings (`2026-09-30`) in data and `30 Sep 2026` in the UI.
 - Column names in flows are case-sensitive and written in square brackets in formulas: `[OT hours]`.
 - Every user-visible error says what failed and what to do next.
-- From Phase 7: colours, radii, shadows, blur and spacing only through the Harold tokens (no raw value outside `tokens.css`); fonts only through `@fontsource` (no font CDN); icons only from the Harold set. Phase 7 changes no behaviour: `src/engine/`, `src/store/`, `supabase/` and `flows/` stay as they are.
+- From Phase 7: colours, radii, shadows, blur and spacing only through the Harold tokens (no raw value outside `tokens.css`; from Phase 11 the tokens of Harold Lucian, and a file that holds a Lucian element starts with its license line and is exempt from the size, radius and shadow scans only; `print-paper.css` holds the white and black of a printed page); fonts only through `@fontsource` (no font CDN); icons only from the Harold set. Phase 7 changes no behaviour: `src/engine/`, `src/store/`, `supabase/` and `flows/` stay as they are.
+- Phase 10 has no migration and does not edit `src/store/` or `supabase/`; Phase 11 changes the look only and edits none of `src/engine/`, `src/store/`, `supabase/` and `flows/`. In both, `flows/monthly-timesheet.flow.json` and `testcase/` are not edited.
 - Phase 8 has no migration and does not edit `src/store/` or `supabase/`. Phase 9 adds migration 21 and ExcelJS (a dynamic import, only for a print layout). In both, `flows/monthly-timesheet.flow.json` and `testcase/` are not edited and the normal xlsx and csv output is not changed.
