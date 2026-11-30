@@ -1284,3 +1284,36 @@ What it still lists on the new screens is the pattern of the earlier phases (D83
 
 - `docs/DESIGN.md` now has "What the build chose otherwise (Phase 8)", which lists the differences: the canvas controls are the app's own bar, the shortcut is Alt+Shift+A, the step icons are the nearest Harold icons and they are on every card and on the step list (no summary line), ten icons are drawn (D128), seven groups and 19 buttons, the toast does not stay longer on focus, row numbers only in the popup, and a later paste moves further. D129 to D134 hold the rules of the new steps.
 - `docs/DEPLOY.md` has "Upgrade to Phase 8": no migration, no function, only the app, with the five checks of the goal.
+
+## D136 ExcelJS for the print layout, and the row limit (T9.1)
+
+- Dependency: `exceljs` 4.4.0, pinned (`--save-exact`). SheetJS (the community build that the app uses to write xlsx) cannot write cell borders, a bold or filled header, the paper size, the repeated header row, the page break or the footer, which a printed report needs (D127). ExcelJS can, and it runs in the browser: its `browser` entry is a prebuilt bundle (`dist/exceljs.min.js`, 908 KB), which Vite picks without any polyfill.
+- It is loaded in one place, `src/engine/output/print/load-exceljs.ts`, through a dynamic import, so the build has it as a separate file that is requested only when a workbook has a print layout. `load-exceljs.test.ts` fails when another file imports it. `npm run build:pages` (`scripts/check-dist-size.mjs`) fails when the main file is above 2,300,000 bytes (it was 1,929,381 before ExcelJS and is 1,927,900 with it) or when `index.html` loads the ExcelJS file at start.
+- Measured by `npm run perf:print` (`docs/PRINT_PERF.md`, 12 columns with a border on every cell, headless Chromium): 5,000 rows in 0.6 s (57 MB peak heap, a 0.3 MB file), 20,000 rows in 1.6 s (158 MB, 1.1 MB), 50,000 rows in 3.5 s (375 MB, 2.8 MB). The limit of SPEC 16.1 item 7 stays 20,000 rows: it is a safe size for a report that people print, not a limit of speed.
+- The probe is `acceptance/print-probe.ts`, in the harness of the acceptance page; the real writer replaces it from T9.3, and T9.16 measures again with the real writer.
+
+## D137 A sheet without a layout in a workbook that has one
+
+When one xlsx file holds sheets with and without a print layout, the whole workbook is written by ExcelJS. The plain sheets keep the same cells as the normal path (same types, same blanks) but not the same bytes, and they have the styled table of the writer. A file with no layout at all is written by the normal path and is byte for byte as before, which a test checks with a stored sha-256. Chosen because one file cannot be written by two libraries.
+
+## D138 The drawing of a printed page is not interface text
+
+The print preview draws a page of the report at a small scale (8 px in the panel, 12 px in the popup, DESIGN "Print layout"), with the sizes of the header lines (1, 1.35 and 1.7 times). These sizes are not in the type table of the interface. The page box carries `data-drawing="print-page"`, and the UI rule "font sizes from the type table" skips what is inside it, as it skips an svg. The box has `role="img"` and a label ("Page 1 of 5"); its content is hidden from the screen reader. All other rules (colours, contrast of the box, one primary, no scroll) still run on it.
+
+## D139 The start of the draft of a linked table
+
+SPEC 16.2 item 3 says the draft starts on the day the new version of A starts when that is after the start of the last published version of B, and otherwise on the day after the end of that version. It does not say what happens when that version has no end and A starts on or before it. The rule is then the day after the start of that version, so that publishing the draft ends the old version after one day instead of before its own start. With no published version of B, the draft starts today. The cases are in `supabase/tests/ref-link-cases.json`, and the migration follows them.
+
+## D140 "Not in A any more" follows the latest published version of A
+
+A value of B that A does not hold is marked "Not in A any more" (SPEC 16.2 item 3). Which version of A counts is not said. The marker uses the latest published version of A (the latest start day), not the version in effect today: when the next version of A drops a value, the admin sees it the day that version is published, which is when the notice for the new values appears, and not only on its start day. A draft of A never counts. B keeps the value and its row in every case.
+
+## D141 The file dictates its own layout, and the preview draws that plan
+
+Harold asked that the print preview be exact, as when it is printed. Excel's own layout (the height of a wrapped row, "fit to one page wide", the automatic page breaks) cannot be predicted from the browser, and the first preview only estimated it (one line a row, widths from the header only), so the preview and the file could disagree. Now one plan (`src/engine/output/print/plan.ts`) decides the layout and both the writer and the preview consume it. The file states every input explicitly: the width of every column, the height of every row (`customHeight`), the scale as a whole percent (not `fitToPage`), and a manual page break after every page. The preview reads every row (at most 20,000) and draws the pages of the plan at true size.
+
+The text is measured with the widths of Calibri 11 (the font of the workbook) with 6 % of air and 5 % more for bold, so a row is never planned lower than Excel needs: a text may take one line more than Excel gives it (a little white space), never one line less (cut off). The columns are planned 6 % wider than Excel's 7 pixels a character, because LibreOffice measured up to 5 % more and a scale that fits to the last point would split a page. A page keeps 6 points free at the bottom.
+
+Proved, not claimed: `print-pdf.test.ts` converts files to PDF with LibreOffice (Carlito, metric-compatible with Calibri) in ten cases (short, long, wrapped Vietnamese text, many columns, A3 landscape, the block on a page of its own, no repeated header, Letter, big header lines, fit to width off) and checks that the PDF has the pages of the plan: the same number of pages, the same first and last row on each page, the block on its page, "Page n/N", and every word of every note. The test is skipped on a machine without LibreOffice and poppler.
+
+Costs, which Harold may veto: a row has a fixed height, so a cell that is edited in Excel later does not grow the row; the breaks are manual, so a paper or margin changed in Excel does not move them; Excel's Page Setup shows "Adjust to N %" and not "Fit to 1 page wide"; each page keeps a little white space at the bottom; with "fit to width" off and columns wider than a page, the header lines and the signature block (merged across all the columns) are cut by the page, as Excel would cut them. What the plan cannot control: the hardware margins and the "fit to page" options of a printer driver, and a machine without Calibri (the text is then measured for a font it does not have).

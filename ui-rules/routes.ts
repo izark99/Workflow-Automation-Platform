@@ -11,18 +11,20 @@ import { seedSnapshot } from '../src/store/seed';
  * A route with a flow of an Input file step and one new step that reads it, the new step selected, on its Configure or Test tab.
  * Selectors are structural: the pseudo-locale check changes every name.
  */
-function stepRoute(name: string, type: string, settings: Record<string, unknown>, tab: 'configure' | 'test', parameters?: unknown[]): RuleRoute {
+function stepRoute(name: string, type: string, settings: Record<string, unknown>, tab: 'configure' | 'test', parameters?: unknown[], pseudo = true): RuleRoute {
   const id = `flow-step-${type}`;
   return {
     path: `/flows/${id}/versions/1`,
     name: `/flows/${id}/versions/1 (${name})`,
     sidebar: false,
+    // The sentence of the engine about a layout that was edited by hand is English only (it names the field and says what to do).
+    ...(pseudo ? {} : { pseudo: false }),
     before: async (page) => {
       const s = seedSnapshot();
       s.flows.push({
         id, name: `Step ${type}`, ownerId: 'user-harold', scope: 'personal', deletedAt: null, groupIds: [],
         versions: [{ versionNo: 1, validFrom: '2026-01-01', validTo: null, status: 'draft', changeNote: '', definition: {
-          schemaVersion: 4,
+          schemaVersion: settings.print ? 5 : 4,
           ...(parameters ? { parameters } : {}),
           nodes: [
             { id: 'a', type: 'input_file', label: 'Alpha', position: { x: 0, y: 100 }, settings: { key: 'a', headerRow: 1 } },
@@ -49,6 +51,34 @@ function bigCsv(n: number): string {
   return `k,v\n${Array.from({ length: n }, (_, i) => `row${i + 1},${i + 1}`).join('\n')}\n`;
 }
 
+/** The print layout of the routes of the print preview: a header line, a date line and two signers. */
+const PREVIEW_PRINT = {
+  enabled: true, orientation: 'portrait',
+  header: [{ text: 'BÁO CÁO GIỜ CÔNG {month_year}', align: 'center', bold: true, size: 'large' }],
+  dateLine: 'Hà Nội, ngày {day} tháng {month} năm {year}',
+  signers: [{ title: 'Người lập biểu', line: '(Ký, ghi rõ họ tên)', name: '' }, { title: 'Giám đốc', line: '(Ký, ghi rõ họ tên)', name: '' }],
+};
+
+/** The Test tab of an Output step with a print layout, after the first rows were loaded from a csv of `rows` rows (and the large dialog opened when `large`). */
+function printPreviewRoute(name: string, rows: number, large: boolean): RuleRoute {
+  const base = stepRoute(name, 'output', { file: 'Result', format: 'xlsx', sheet: 'Rows', print: PREVIEW_PRINT }, 'test');
+  return {
+    ...base,
+    prepare: async (page) => {
+      await base.prepare?.(page);
+      const panel = page.getByRole('complementary', { name: 'Step settings' });
+      await panel.locator('input[type=file]').setInputFiles({ name: 'rows.csv', mimeType: 'text/csv', buffer: Buffer.from(bigCsv(rows)) });
+      await panel.locator('div[style*="flex-wrap"] > button').first().click();
+      await panel.locator('[class*=pages] [role=img]').first().waitFor({ timeout: 60_000 });
+      if (rows > 150) await panel.locator('[class*=pages] [role=img]').nth(1).waitFor({ timeout: 60_000 });
+      if (large) {
+        await panel.locator('button[data-open-large]').click();
+        await page.getByRole('dialog').waitFor();
+      }
+    },
+  };
+}
+
 /** A draft reference table of 250 rows, so the editable grid and its pager can be checked. */
 const seedBigDraft = async (page: Page): Promise<void> => {
   const s = seedSnapshot();
@@ -60,6 +90,55 @@ const seedBigDraft = async (page: Page): Promise<void> => {
   });
   await page.addInitScript((json) => localStorage.setItem('dfw.seed', json), JSON.stringify(s));
 };
+
+
+/** Tables for the routes of the link dialog: Departments (a source), Costs (to link), Linked (already linked, with a draft), No columns (a table with no column). */
+const seedLinkTables = async (page: Page): Promise<void> => {
+  const s = seedSnapshot();
+  const text = (name: string) => ({ name, type: 'text' as const });
+  const v = (columns: { name: string; type: 'text' | 'number' }[], rows: (string | number | null)[][], status: 'draft' | 'published' = 'published') => ({ versionNo: 1, validFrom: '2026-01-01', validTo: null, status, columns, rows });
+  s.refTables.push(
+    { id: 'ref-dept', name: 'Departments', description: 'The departments.', versions: [v([text('dept'), text('note')], [['Kho', 'a'], ['QA', 'b'], ['Sản xuất', 'c']])] },
+    { id: 'ref-costs', name: 'Costs', description: '', versions: [v([text('dept'), { name: 'limit', type: 'number' }], [])] },
+    { id: 'ref-linked', name: 'Cost limits', description: '', link: { tableId: 'ref-dept', column: 'dept', keyColumn: 'dept' }, versions: [v([text('dept'), { name: 'limit', type: 'number' }], [['Kho', 10]]), { ...v([text('dept'), { name: 'limit', type: 'number' }], [['Kho', 10], ['QA', null], ['Sản xuất', null]], 'draft'), versionNo: 2, validFrom: '2026-12-01' }] },
+    { id: 'ref-nocols', name: 'No columns', description: '', versions: [v([], [])] },
+  );
+  await page.addInitScript((json) => localStorage.setItem('dfw.seed', json), JSON.stringify(s));
+};
+
+
+/** The linked table "Cost limits" with an open notice: two new values in its draft v2, one value that Departments dropped, and the dot in the sidebar. */
+const seedNotice = async (page: Page): Promise<void> => {
+  await seedLinkTables(page);
+  await page.addInitScript(() => {
+    const s = JSON.parse(localStorage.getItem('dfw.seed')!);
+    const linked = s.refTables.find((t: { id: string }) => t.id === 'ref-linked');
+    // The draft holds Kho (published before), QA (new) and Old (dropped from Departments), with limits only for the first.
+    linked.versions[1].rows = [['Kho', 10], ['QA', null], ['Sản xuất', null], ['Old', 5]];
+    s.refLinkNotices = [{ id: 'n1', tableId: 'ref-linked', sourceTableId: 'ref-dept', column: 'dept', draftVersionNo: 2, values: ['QA', 'Sản xuất', 'IT', 'HR', 'Admin'], createdAt: '2026-11-17T00:00:00Z', closedAt: null }];
+    localStorage.setItem('dfw.seed', JSON.stringify(s));
+  });
+};
+
+/** Opens "Link to a table" on a table of `seedLinkTables`, and chooses a source when given. */
+function linkDialogRoute(name: string, table: string, source?: string): RuleRoute {
+  return {
+    path: `/reference-tables?table=${table}`,
+    name: `/reference-tables (${name})`,
+    sidebar: true,
+    before: seedLinkTables,
+    prepare: async (page) => {
+      await page.getByRole('button', { name: /More actions for this table/ }).click();
+      await page.getByRole('option', { name: /Link to a table/ }).click();
+      const dialog = page.getByRole('dialog');
+      await dialog.waitFor();
+      if (source) {
+        await dialog.getByRole('button', { name: /Take the values from the table/ }).click();
+        await page.getByRole('option', { name: source }).click();
+      }
+    },
+  };
+}
 
 export interface RuleRoute {
   path: string;
@@ -686,6 +765,37 @@ export const ROUTES: RuleRoute[] = [
   stepRoute('Top N: smallest by a formula, grouped', 'top_n', { n: 3, order: 'smallest', by: { expression: '[hours] * 2' }, groupBy: ['dept'] }, 'configure'),
   stepRoute('Top N: first rows', 'top_n', { n: 5, order: 'first', groupBy: [] }, 'configure'),
   stepRoute('Top N: N from a parameter', 'top_n', { n: { $param: 'n' }, order: 'first', groupBy: [] }, 'configure', [{ key: 'n', label: 'How many', type: 'number', required: true }]),
+  // The group "Print layout" of an Output step (SPEC 16.1) in its states: off, on with the defaults, filled, with errors, at the limits.
+  stepRoute('Output: print layout off', 'output', { file: 'Result', format: 'xlsx', sheet: 'Rows' }, 'configure'),
+  stepRoute('Output: print layout on, the defaults', 'output', { file: 'Result', format: 'xlsx', sheet: 'Rows', print: { enabled: true } }, 'configure'),
+  stepRoute('Output: print layout filled', 'output', {
+    file: 'Result', format: 'xlsx', sheet: 'Rows',
+    print: {
+      enabled: true, paper: 'A3', orientation: 'landscape', margins: 'narrow', fitWidth: true, repeatHeader: true, pageNumbers: false,
+      header: [{ text: 'BÁO CÁO CHẤM CÔNG THÁNG {month_year}', align: 'center', bold: true, size: 'large' }, { text: 'Đơn vị: {param:unit}', align: 'left', bold: false, size: 'normal' }],
+      dateLine: 'Hà Nội, ngày {day} tháng {month} năm {year}',
+      signers: [{ title: 'Người lập biểu', line: '(Ký, ghi rõ họ tên)', name: 'Nguyễn Văn An' }, { title: 'Giám đốc', line: '(Ký, ghi rõ họ tên)', name: '' }],
+    },
+  }, 'configure', [{ key: 'unit', label: 'Unit', type: 'text', required: false }]),
+  stepRoute('Output: print layout with errors', 'output', {
+    file: 'Result', format: 'xlsx', sheet: 'Rows',
+    print: { enabled: true, header: [{ text: 'Report {nope}', align: 'center', bold: true, size: 'large' }, { text: '{param:missing}', align: 'left', bold: false, size: 'normal' }, { text: 'x'.repeat(201), align: 'left', bold: false, size: 'normal' }], dateLine: 'Ngày {day}', signers: [] },
+  }, 'configure', undefined, false),
+  stepRoute('Output: print layout at the limits', 'output', {
+    file: 'Result', format: 'xlsx', sheet: 'Rows',
+    print: {
+      enabled: true,
+      header: Array.from({ length: 6 }, (_, i) => ({ text: `Line ${i + 1}`, align: 'left', bold: false, size: 'normal' })),
+      dateLine: '',
+      signers: Array.from({ length: 5 }, (_, i) => ({ title: `Signer ${i + 1}`, line: '(Ký, ghi rõ họ tên)', name: '' })),
+    },
+  }, 'configure'),
+  // The print preview of the Test tab (SPEC 16.1 item 8): no rows yet, one page, first and last page, the large dialog, a table with no rows.
+  { ...stepRoute('Output: print preview, no rows yet', 'output', { file: 'Result', format: 'xlsx', sheet: 'Rows', print: PREVIEW_PRINT }, 'test') },
+  printPreviewRoute('Output: print preview, one page', 20, false),
+  printPreviewRoute('Output: print preview, first and last page', 300, false),
+  printPreviewRoute('Output: print preview, the large dialog', 300, true),
+  printPreviewRoute('Output: print preview, no rows', 0, false),
   // The canvas with the cards of all seven new steps (the icons, the names of the handles), and the step list with its seven groups.
   { path: '/flows/flow-all-steps/versions/1', name: '/flows/flow-all-steps/versions/1 (the cards of the new steps)', sidebar: false, before: seedAllSteps, prepare: async (page) => { await page.locator('.react-flow__node').nth(8).waitFor(); } },
   { path: '/flows/flow-all-steps/run', name: '/flows/flow-all-steps/run (a flow of the new steps)', sidebar: true, busy: true, before: seedAllSteps },
@@ -984,6 +1094,40 @@ export const ROUTES: RuleRoute[] = [
       await dialog.getByRole('alert').waitFor();
     },
   },
+  // The link of a reference table (SPEC 16.2 item 1): the line of a linked table, the dialog in its states, the New table dialog with the switch.
+  { path: '/reference-tables?table=ref-linked&v=2', name: '/reference-tables (a linked table: the line and its draft)', sidebar: true, table: true, before: seedLinkTables },
+  linkDialogRoute('link dialog: nothing chosen', 'ref-costs'),
+  linkDialogRoute('link dialog: a table and a column, the count of rows', 'ref-costs', 'Departments'),
+  linkDialogRoute('link dialog: a table that would make a cycle is left out', 'ref-dept'),
+  linkDialogRoute('link dialog: a table with no column', 'ref-costs', 'No columns'),
+  {
+    path: '/reference-tables',
+    name: '/reference-tables (New table dialog: the values from another table)',
+    sidebar: true,
+    before: seedLinkTables,
+    prepare: async (page) => {
+      await page.getByRole('button', { name: /New table/ }).first().click();
+      const dialog = page.getByRole('dialog');
+      await dialog.waitFor();
+      await dialog.getByRole('switch').click();
+      await dialog.getByRole('button', { name: /Take the values from the table/ }).click();
+      await page.getByRole('option', { name: 'Departments' }).click();
+    },
+  },
+  // The notice of a linked table (SPEC 16.2 item 4): on the published version (with "Open the draft"), on the draft (New and "Not in A any more"), the publish dialog with its warning, the dot in the rail.
+  { path: '/reference-tables?table=ref-linked&v=1', name: '/reference-tables (notice of a linked table, with Open the draft)', sidebar: true, table: true, before: seedNotice },
+  { path: '/reference-tables?table=ref-linked&v=2', name: '/reference-tables (linked draft with New and Not in A any more rows)', sidebar: true, table: true, before: seedNotice },
+  {
+    path: '/reference-tables?table=ref-linked&v=2',
+    name: '/reference-tables (publish dialog with the empty columns warning)',
+    sidebar: true,
+    before: seedNotice,
+    prepare: async (page) => {
+      await page.getByRole('button', { name: /Publish/ }).first().click();
+      await page.getByRole('dialog').waitFor();
+    },
+  },
+  { path: '/reference-tables?table=ref-linked&v=1', name: '/reference-tables (notice of a linked table, sidebar rail)', sidebar: true, railSidebar: true, table: true, before: async (page) => { await seedNotice(page); await collapsePanels('sidebar')(page); } },
   {
     path: '/reference-tables?table=ref-big&v=1',
     name: '/reference-tables (an editable draft with a pager)',

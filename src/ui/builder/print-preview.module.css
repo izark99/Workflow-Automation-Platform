@@ -1,0 +1,120 @@
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink-muted);
+}
+
+.pages {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.largePages {
+  max-height: 60vh;
+  overflow: auto;
+}
+
+.largePages .pages {
+  justify-content: center;
+}
+
+.figure {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.largePages .figure {
+  flex: 0 1 560px;
+}
+
+/* A page of the report at its true size: a point is a pixel, and the box scales it down to its own width. */
+.box {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: var(--surface-100);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+  color: var(--ink);
+}
+
+.paper {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  /* The font of the workbook, so that the text is as wide as in the file; the font of the app when the machine has neither. */
+  font-family: Calibri, Carlito, var(--family-sans);
+}
+
+.area {
+  position: absolute;
+  overflow: hidden;
+}
+
+.sheet {
+  transform-origin: 0 0;
+}
+
+.row {
+  display: flex;
+  position: relative;
+  box-sizing: border-box;
+}
+
+.blockRow {
+  display: block;
+}
+
+.cell {
+  flex: none;
+  box-sizing: border-box;
+  padding: 0 2px;
+  border-right: 1px solid var(--border-strong);
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.row > .cell:first-child {
+  border-left: 1px solid var(--border-strong);
+}
+
+.text {
+  white-space: nowrap;
+}
+
+.signer {
+  position: absolute;
+  top: 0;
+}
+
+.footer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 21.6pt;
+  text-align: center;
+  font-size: 11pt;
+  line-height: 15pt;
+  color: var(--ink-muted);
+}

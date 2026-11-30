@@ -1,6 +1,7 @@
 // Browser side of the acceptance test: runs the real engine, in the real browser runner, on files that the test hands
 // in, and returns the output files. It has no knowledge of any dataset.
 import * as XLSX from 'xlsx';
+import './print-probe';
 import type { ParameterValues } from '../src/engine/flow/parameter-values';
 import { runFlow } from '../src/engine/run';
 import { createBrowserRunner } from '../src/engine/runner/browser-runner';
@@ -93,7 +94,7 @@ async function run(args: RunArgs): Promise<RunReply> {
       refTables: prepared.refTables,
     });
     try {
-      const out = await buildOutputFiles(result, prepared.definition as { nodes: never[] });
+      const out = await buildOutputFiles(result, prepared.definition as { nodes: never[] }, { flowName: 'acceptance', effectiveDate: args.effectiveDate, parameters: Object.fromEntries(Object.entries(args.parameterValues ?? {}).map(([k, v]) => [k, String(v)])), language: 'vi' });
       return { ok: true, files: out.map((f) => ({ name: f.name, base64: toBase64(f.bytes) })), resolved: prepared.resolved };
     } finally {
       await result.dispose();

@@ -60,6 +60,8 @@ export interface PreviewRequest {
   part?: PreviewPart;
   /** How many rows to read: 100 by default, never more than `MAX_PREVIEW_ROWS` and at least 1. */
   limit?: number;
+  /** The most rows this call may read: `MAX_PREVIEW_ROWS` by default. The print preview reads a whole report (up to the limit of a print layout). */
+  maxRows?: number;
   signal?: AbortSignal;
   /** Tests pass a Node runner here. */
   runner?: SqlRunner;
@@ -84,7 +86,7 @@ export async function runPreview(req: PreviewRequest): Promise<PreviewData> {
     const table = result.tables.get(`${req.nodeId}/${req.handle}`);
     const part = req.part ?? 'first';
     const total = table?.rowCount ?? 0;
-    const limit = Math.min(MAX_PREVIEW_ROWS, Math.max(1, Math.floor(req.limit ?? PREVIEW_ROWS)));
+    const limit = Math.min(req.maxRows ?? MAX_PREVIEW_ROWS, Math.max(1, Math.floor(req.limit ?? PREVIEW_ROWS)));
     const offset = part === 'last' ? Math.max(0, total - limit) : 0;
     const data = await result.preview(req.nodeId, req.handle, limit, offset);
     const counts: Record<string, number> = {};
