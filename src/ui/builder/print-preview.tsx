@@ -10,6 +10,7 @@ import { resolvedTexts } from '../../engine/output/print/tokens';
 import type { TokenContext } from '../../engine/output/print/tokens';
 import type { Cell, Column } from '../../engine/types';
 import { Button, Dialog, Icon } from '../components';
+import './print-paper.css';
 import { useT } from '../i18n';
 import type { PreviewData } from './preview-runner';
 import styles from './print-preview.module.css';
@@ -98,7 +99,7 @@ function Sheet({ plan, page, columns, rows, numberLikeText, print, language, lab
   );
   const headerCells = (
     <>
-      {columns.map((c, i) => cell(widths[i]!, plan.tableHeaderHeight, <Lines lines={plan.tableHeaderLines[i]!} bold align={c.type === 'number' ? 'right' : 'left'} />, { background: 'var(--neutral-fill)' }, i))}
+      {columns.map((c, i) => cell(widths[i]!, plan.tableHeaderHeight, <Lines lines={plan.tableHeaderLines[i]!} bold align={c.type === 'number' ? 'right' : 'left'} />, { background: 'var(--paper-fill)' }, i))}
     </>
   );
   const dataRows = [];

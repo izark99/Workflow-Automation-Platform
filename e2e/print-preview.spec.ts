@@ -37,6 +37,20 @@ test.describe('Print preview', () => {
     await expect(preview(page)).toHaveCount(0);
   });
 
+  test('the page is white with black text in the dark theme too', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await setup(page, 5);
+    await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+    await panel(page).getByRole('button', { name: 'Preview first rows' }).click();
+    const box = preview(page).getByRole('img').first();
+    await expect(box).toBeVisible({ timeout: 30_000 });
+    const colours = await box.evaluate((el) => {
+      const text = el.querySelector('[data-user-content]') as HTMLElement;
+      return { paper: getComputedStyle(el).backgroundColor, ink: getComputedStyle(text).color };
+    });
+    expect(colours).toEqual({ paper: 'rgb(255, 255, 255)', ink: 'rgb(0, 0, 0)' });
+  });
+
   test('before the rows are loaded it says to preview them', async ({ page }) => {
     await setup(page, 5);
     await expect(preview(page)).toContainText('Preview the rows to see the pages of the report here');
