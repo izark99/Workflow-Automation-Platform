@@ -1339,3 +1339,7 @@ Harold asked to update the UI to the latest Harold Lucian design system. It is a
 ## D146 An Output step with several sheets takes one connection for each sheet
 
 Harold asked that the Output step offers how many sheets, and for each sheet which step it takes its table from. The Output step becomes variadic (1 to 20 connections, like Append) and each connection is a sheet; the Configure tab lists the sheets as cards that stay in step with the connections. A list in the settings that names the step of each sheet, with one connection, was not chosen: the canvas would not show where the data goes and the order of the run would hide a dependency. The old settings (`sheet`, `sort`, `columns`, `print`) stay valid as one sheet until the first "Add sheet" (SPEC 17.2), so no migration of a definition is needed and the bytes of an old flow do not change.
+
+## D147 The zoom levels include 25 %
+
+SPEC 17.1 item 2 lists the levels of the dropdown from 50 % to 400 % and says the range is 25 % to 400 %. The model (`print-zoom.ts`) uses the levels 25, 50, 75, 100, 125, 150, 200, 300 and 400, so that `+` and `-` reach the whole range and the bar has a 25 % state with a disabled button (T10.4). A fit value (Fit width, Fit page, or the scale after Ctrl and wheel) is clamped to the range; stepping from a value that is not a level goes to the next level strictly above or below. The mode (fit width, fit page, fixed) is kept apart from the scale so that a fit follows the size of the dialog.

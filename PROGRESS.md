@@ -390,7 +390,7 @@ and the Test tab, the Run screen, the journeys; then the quality pass. Every tas
 `ui-rules/routes.ts` and runs the UI rules for them in both themes; the full `npm run test:ui-rules` runs in T10.15 and T10.16.
 
 Zoom (SPEC 17.1)
-- [ ] T10.1 The zoom model, pure (`src/ui/builder/print-zoom.ts`, no React): the levels (25 to 400 %), "Fit width" and "Fit page" from the size of the area and the paper, step up and down, the clamp, and zoom around a point (the point under the pointer stays under it). Unit tests first, including a paper that is wider than high and landscape.
+- [x] T10.1 The zoom model, pure (`src/ui/builder/print-zoom.ts`, no React): the levels (25 to 400 %), "Fit width" and "Fit page" from the size of the area and the paper, step up and down, the clamp, and zoom around a point (the point under the pointer stays under it). Unit tests first, including a paper that is wider than high and landscape.
 - [ ] T10.2 The zoom bar and the scroll region in the large dialog: the buttons, the level list, `+` `-` `0`, Ctrl and wheel, the pinch (Ctrl and wheel), the arrows and the wheel to scroll, the drag to pan, the live region, the disabled limits, reduced motion; the page stepper with its keys; the level kept when the page changes. e2e for each way to zoom and to step.
 - [ ] T10.3 The page boxes of the Test tab open the dialog on their page; the drawing is sharp at 400 % (an e2e checks that the font size of a text of the page grows with the level and that no raster is used); the time of a change of level for a page of 60 rows is measured by `npm run perf:print` and written in `docs/PRINT_PERF.md`, and an e2e holds it to 100 ms.
 - [ ] T10.4 Routes of the UI rules for the zoom bar in each state (100 %, a large level with the pan cursor, 25 % and 400 % with a disabled button, the page stepper at the first and last page) in both themes with the pseudo-locale check; `docs/DESIGN.md` is current.
@@ -571,6 +571,11 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 - [x] T9.23 `dropLastRows` for the Input step (SPEC 13.2, D143): engine setting (xlsx and csv), analysis proposal (the last 1 or 2 rows are sums), line in the analysis panel, field in the form, messages en and vi, layout fixtures `trailing-total` and `trailing-totals`. Then the full gates again.
 
 ## Log
+
+### 2026-11-30 T10.1 The zoom model
+Changed: src/ui/builder/print-zoom.ts, print-zoom.test.ts, docs/DECISIONS.md (D147).
+Gates run: check PASS (141 files, 2865 tests).
+Next: T10.2.
 
 ### 2026-11-30 Final gates skipped by Harold; migration 21 applied by hand
 Harold saw the Reference tables screen fail ("Không tải được các bảng tham chiếu") and asked for the migration to be applied. The Supabase project `workflow-automation-platform` had migrations 1 to 20; migration 21 (`ref_table_links`) was applied to it with the same SQL as `20261118000021_ref_table_links.sql`, and is recorded there as version `20261130030837`. A `supabase db push` from this repository may see the two versions as different.
