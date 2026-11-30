@@ -13,13 +13,14 @@ import { AnalysisPanel } from './analyze/analysis-panel';
 import { ParameterControl } from './parameter-control/parameter-control';
 import { stepBindingResults } from './parameter-control/parameter-control-logic';
 import { settingLabel } from './parameter-control/setting-labels';
-import { parsePrintSettings } from '../../engine/output/print/settings';
+import { MAX_PRINT_ROWS, parsePrintSettings } from '../../engine/output/print/settings';
 import type { PrintSettings } from '../../engine/output/print/settings';
 import { getLocale, useT, errorText } from '../i18n';
 import { ParameterInputs, PendingParametersNote } from '../parameter-inputs';
 import { initialValues, parameterValueErrors } from '../parameter-logic';
 import { capRows, neededFiles, outputChipText, previewKey, previewTableData, previewTarget } from './preview-logic';
 import { PrintPreview } from './print-preview';
+import type { ReportState } from './print-preview';
 import { PreviewDialog } from './preview-dialog';
 import type { PopupState } from './preview-dialog';
 import { MAX_PREVIEW_ROWS, runPreview } from './preview-runner';
@@ -58,8 +59,8 @@ export function StepPreview({ flowName, definition, step, files, onFile, refTabl
   // The popup (SPEC 15.3): it shows the same state, and runs the preview again for the other part or for more rows.
   const [popup, setPopup] = useState(false);
   const popupLimit = useRef(100);
-  // The print preview (SPEC 16.1 item 8) needs the first rows and the last rows: the part that was not asked for is loaded after it.
-  const [other, setOther] = useState<PreviewData | null>(null);
+  // The print preview (SPEC 16.1 item 8) draws the pages of the report, so it reads every row (up to the limit of a print layout) after the preview.
+  const [report, setReport] = useState<ReportState>({ status: 'idle' });
   const [printLarge, setPrintLarge] = useState(false);
   const target = previewTarget(definition, step, handle);
   const print = printOf(step);
@@ -84,7 +85,7 @@ export function StepPreview({ flowName, definition, step, files, onFile, refTabl
     abort.current?.abort();
     const controller = new AbortController();
     abort.current = controller;
-    if (!limit) setOther(null);
+    if (!limit) setReport({ status: 'idle' });
     setState({ status: 'loading' });
     try {
       const sources: Record<string, FileSource> = {};
@@ -97,9 +98,14 @@ export function StepPreview({ flowName, definition, step, files, onFile, refTabl
       }
       const data = await runPreview({ definition: target.definition, nodeId: target.nodeId, handle: target.handle, files: sources, refTables, effectiveDate: date, parameterValues: values, part, ...(limit ? { limit } : {}), signal: controller.signal });
       if (!controller.signal.aborted) setState({ status: 'ready', data, key });
-      if (print && !limit && !controller.signal.aborted && data.totalRows > data.rows.length) {
-        const rest = await runPreview({ definition: target.definition, nodeId: target.nodeId, handle: target.handle, files: sources, refTables, effectiveDate: date, parameterValues: values, part: part === 'first' ? 'last' : 'first', signal: controller.signal });
-        if (!controller.signal.aborted) setOther(rest);
+      if (print && !limit && !controller.signal.aborted) {
+        setReport({ status: 'loading' });
+        try {
+          const all = await runPreview({ definition: target.definition, nodeId: target.nodeId, handle: target.handle, files: sources, refTables, effectiveDate: date, parameterValues: values, part: 'first', limit: MAX_PRINT_ROWS + 1, maxRows: MAX_PRINT_ROWS + 1, signal: controller.signal });
+          if (!controller.signal.aborted) setReport({ status: 'ready', data: all });
+        } catch (e) {
+          if (!controller.signal.aborted) setReport({ status: 'error', message: errorText(e) });
+        }
       }
     } catch (e) {
       if (!controller.signal.aborted) setState({ status: 'error', message: errorText(e) });
@@ -189,11 +195,12 @@ export function StepPreview({ flowName, definition, step, files, onFile, refTabl
       {print ? (
         <PrintPreview
           stepName={step.label ?? step.id}
+          sheetName={typeof step.settings.sheet === 'string' ? step.settings.sheet : step.id}
           print={print}
+          numberLikeText={Array.isArray(step.settings.numberLikeText) ? (step.settings.numberLikeText as unknown[]).filter((x): x is string => typeof x === 'string') : []}
           tokens={{ effectiveDate: date, runDate: new Date().toISOString().slice(0, 10), flow: flowName ?? definition.name ?? '', params: Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => [k, String(v)])) }}
           language={getLocale() === 'vi' ? 'vi' : 'en'}
-          first={state.status === 'ready' ? (state.data.part === 'first' ? state.data : other?.part === 'first' ? other : undefined) : undefined}
-          last={state.status === 'ready' ? (state.data.part === 'last' ? state.data : other?.part === 'last' ? other : undefined) : undefined}
+          report={report}
           stale={state.status === 'ready' && state.key !== key}
           large={printLarge}
           onOpenLarge={() => setPrintLarge(true)}

@@ -1,4 +1,4 @@
-STATUS: COMPLETE
+STATUS: IN PROGRESS
 
 # Progress
 
@@ -457,14 +457,25 @@ Decisions with a default. Build with the default unless this list says otherwise
 | Phase 9: chains and cycles | A feeds B and B feeds C is allowed; a cycle is refused with the names; a table has one source |
 | Phase 9: a sheet without a layout beside a sheet with one (D137) | The whole file is written by ExcelJS, so the plain sheet keeps its cells but gets the table style of the writer and not the bytes of the old path. A file with no layout at all is byte for byte as before |
 | Phase 9: "Not in A any more" (D140) | Follows the latest published version of A, not the one in effect today, so a dropped value is marked when the version is published |
-| Phase 9: print preview | An estimate (one line per row); Excel decides the real breaks. Its page text is at an 8 px scale and is left out of the font size rule (D138) |
+| Phase 9: print preview (D141, D138) | The preview draws the plan that the file is written from: the file states the row heights, the scale and a break after every page, so the pages are the printed pages. Costs: fixed row heights, manual breaks, white space at the bottom of a page. The drawing is left out of the font size rule |
 | Phase 9: drawn icons | The ten icons drawn in the Harold style in Phase 8 (six align, two distribute, grid, maximize) are still drawn by the build; the Harold set has none of them |
 
 ## Blockers
 
 None. The Pages file size blocker of T3.9 is solved by D71.
 
+Request of Harold after the final run (2026-11-30): "the print preview must be exact, as when it is printed". Work, with the advisor's design: the file dictates its own layout and the preview draws that same plan.
+- [x] T9.21 One plan for the writer and the preview (`src/engine/output/print/plan.ts`): conservative text measure (Calibri 11 widths, Excel's column pixels), the height of every row, an integer scale, the pages. The writer writes every layout input explicitly (row heights, scale, a manual break after every page, widths); the preview draws the plan from all the rows (up to 20,000) at true size; no "Approximate" text. Tests: the plan, the XML of the file, preview pages equal the pages read back from the file, and a real print check with LibreOffice when it can be installed (page count and the first and last row of each page). SPEC 16.1 and DESIGN follow; a decision records the trade-offs. Then `npm ci`, `npm run gates` and `test:acceptance:pages` again.
+
 ## Log
+
+### 2026-11-30 T9.21 The print preview is the print: one plan for the writer and the preview
+Why: Harold asked that the preview be exact. Excel's own layout (wrapped row heights, "fit to one page wide", automatic breaks) cannot be predicted from the browser, so the file now states its layout and the preview draws that same plan (D141, with the costs that Harold may veto).
+Changed: `src/engine/output/print/text-measure.ts` (Calibri 11 widths with 6 % air, 5 % more for bold, wrap after a space or a hyphen, a long word broken where it stops fitting), `plan.ts` (`planPrint`: the column widths, the height of every row, the header lines, the signature block, an integer scale, the pages down then over, the manual breaks, where each thing is on the sheet; columns planned 6 % wider than Excel's units because LibreOffice measured up to 5 % more; 6 points free at the bottom of a page), `writer.ts` (writes the plan: widths, `customHeight` on every row, `scale` as a number and no `fitToPage`, a manual break after every page but the last), `src/ui/builder/print-preview.tsx` (+ css: reads every row of the table, up to 20,000, and draws the first and the last page of the plan at true size, fitted to the box; over the limit it shows the message of the run; no "Approximate" text, a note that says the pages are the pages of the file), `step-preview.tsx` (the report is read after the preview), `preview-runner.ts` (`maxRows`), catalog keys in `en.ts` and `vi.ts`. Removed: the old estimate (`paginate`, `signatureFits`, `preview-model.ts` and their tests).
+Tests: `text-measure.test.ts` 9, `plan.test.ts` 19, `writer.test.ts` 26 (the file states the heights, the scale and the breaks of the plan), `print-pdf.test.ts`: LibreOffice prints the file of ten cases to PDF and the PDF has the pages of the plan (the number of pages, the first and last row of each page, the block, "Page n/N", every word of every note; skipped where LibreOffice and poppler are not installed, they are installed on this machine); e2e `print-preview.spec.ts` 12 (the rows on each page, the last page and its number equal the plan; 20,000 rows within the budget and 20,001 refused); acceptance `print.spec.ts` (breaks, block and heights from the plan).
+Measured: `docs/PRINT_PERF.md` regenerated: 20,000 rows 1.5 s, 185 MB.
+Gates run: check PASS (2798 tests); the print e2e and acceptance specs PASS; ui-rules for the print preview routes PASS in light-1280, light-1440 and dark-1440 (225 passed). The full `npm ci`, `npm run gates` and `test:acceptance:pages` run again after this entry.
+Needs Harold: D141 (a row has a fixed height, the breaks are manual, Excel shows "Adjust to N %", a little white space at the bottom of a page, the header lines and the signature block are cut by the page when "fit to width" is off and the columns are wider than the page, a printer driver can still change margins).
 
 ### 2026-11-28 T9.20 Final run
 Ran `npm ci` (exit 0) and then, in one command, `npm run gates` (started 13:50 UTC after the `npm ci`; the first start was lost to a restart of the container and was run again from the beginning): check 2,787 unit tests in 138 files PASS; spike PASS; test:acceptance 45 passed (both datasets of the timesheet flow, the layout files, the generated flow of each Phase 8 step, the print layout flow and the privacy tests); test:e2e 531 passed in 12.3 min (the canvas drag spec inside it, `git diff main -- e2e/canvas-drag.spec.ts` empty); test:ui-rules 6,882 passed in 2.5 h, 2,294 in each of light-1280, light-1440 and dark-1440, none failed, with 74 print group, 75 print preview, 68 link dialog and 34 notice results in each of the three; test:db exit 0 (migration 20261118000021 applied from zero among 1 to 21, Files=21, Tests=629, PASS); test:functions exit 0 (14 passed). The gates command exit 0.

@@ -9,7 +9,10 @@ import { buildOutputFiles } from '../export';
 import { loadExcelJS } from './load-exceljs';
 import { defaultPrintSettings } from './settings';
 import type { TokenContext } from './tokens';
-import { columnLetter, FOOTER, MARGIN_INCHES, signatureRows, signerGroups, MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH, PAPER_CODES, buildPrintWorkbook } from './writer';
+import { planPrint } from './plan';
+import { signatureRowCount } from './signature-rows';
+import { resolvedTexts } from './tokens';
+import { columnLetter, FOOTER, MARGIN_INCHES, signerGroups, MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH, PAPER_CODES, buildPrintWorkbook } from './writer';
 import type { PrintSheetInput } from './writer';
 
 const table: TableData = {
@@ -104,16 +107,19 @@ describe('the writer of a print layout: the table', () => {
 });
 
 describe('the writer of a print layout: the page', () => {
-  it('sets A4, portrait, normal margins, fit to one page wide with a free height, no gridlines, the print area and the repeated header row', async () => {
+  it('sets A4, portrait, normal margins, the scale of the plan as a number, no gridlines, the print area and the repeated header row', async () => {
     const bytes = await buildPrintWorkbook([input()]);
     const p = await parts(bytes);
     const sheet = p.get('xl/worksheets/sheet1.xml')!;
     const book = p.get('xl/workbook.xml')!;
     expect(sheet).toMatch(/<pageSetup[^>]*paperSize="9"/);
     expect(sheet).toMatch(/<pageSetup[^>]*orientation="portrait"/);
-    expect(sheet).toMatch(/<pageSetup[^>]*fitToWidth="1"/);
-    expect(sheet).toMatch(/<pageSetup[^>]*fitToHeight="0"/);
-    expect(sheet).toMatch(/<pageSetUpPr[^>]*fitToPage="1"/);
+    // The scale is a number that the plan chose (the long note column makes the 7 columns wider than the page), not "fit to one page wide":
+    // Excel decides nothing. ExcelJS leaves out `scale` when it is 100, which is what Excel reads when there is none.
+    const scale = planPrint({ columns: table.columns, rows: table.rows, numberLikeText: [], print: defaultPrintSettings() }).scale;
+    expect(scale).toBeLessThan(100);
+    expect(/<pageSetup[^>]*scale="(\d+)"/.exec(sheet)?.[1] ?? '100').toBe(String(scale));
+    expect(sheet).not.toMatch(/fitToPage="1"|fitToWidth|fitToHeight/);
     expect(sheet).toMatch(/<pageMargins[^>]*left="0.7"[^>]*right="0.7"[^>]*top="0.75"[^>]*bottom="0.75"/);
     expect(sheet).toMatch(/showGridLines="0"/);
     expect(sheet).not.toMatch(/<printOptions[^>]*gridLines="1"/);
@@ -122,13 +128,13 @@ describe('the writer of a print layout: the page', () => {
     expect(book).toMatch(/_xlnm\.Print_Titles[^>]*>[^<]*Report[^<]*\$1:\$1/);
   });
 
-  it('sets A3, landscape and narrow margins, no fit to width, and no repeated header row', async () => {
+  it('sets A3, landscape and narrow margins, a scale of 100, and no repeated header row', async () => {
     const bytes = await buildPrintWorkbook([input({ print: { ...defaultPrintSettings(), paper: 'A3', orientation: 'landscape', margins: 'narrow', fitWidth: false, repeatHeader: false } })]);
     const p = await parts(bytes);
     const sheet = p.get('xl/worksheets/sheet1.xml')!;
     expect(sheet).toMatch(/<pageSetup[^>]*paperSize="8"/);
     expect(sheet).toMatch(/<pageSetup[^>]*orientation="landscape"/);
-    expect(sheet).not.toMatch(/fitToPage="1"/);
+    expect(/<pageSetup[^>]*scale="(\d+)"/.exec(sheet)?.[1] ?? '100').toBe('100');
     expect(sheet).toMatch(/<pageMargins[^>]*left="0.25"[^>]*right="0.25"/);
     expect(p.get('xl/workbook.xml')!).not.toMatch(/Print_Titles/);
   });
@@ -205,7 +211,7 @@ describe('the writer of a print layout: the signature block', () => {
     expect(ws.F17!.v).toBe('Bình');
     expect(ws.D11!.v).toBe('Kế toán');
     expect(ws.D17).toBeUndefined();
-    expect(signatureRows(withBlock())).toBe(1 + 2 + 4 + 1);
+    expect(signatureRowCount(withBlock())).toBe(1 + 2 + 4 + 1);
   });
   it('merges each signer over equal columns: 7 columns and 3 signers give 3, 2 and 2', async () => {
     expect(signerGroups(7, 3)).toEqual([{ from: 1, to: 3 }, { from: 4, to: 5 }, { from: 6, to: 7 }]);
@@ -229,7 +235,7 @@ describe('the writer of a print layout: the signature block', () => {
     const none = await buildPrintWorkbook([input()]);
     expect(await sheetXml(none)).not.toContain('mergeCell');
     const noNames = { ...defaultPrintSettings(), signers: signers.map((s) => ({ ...s, name: '' })) };
-    expect(signatureRows(noNames)).toBe(2 + 4);
+    expect(signatureRowCount(noNames)).toBe(2 + 4);
   });
   it('extends the print area to the last row of the block', async () => {
     const xml = (await parts(await buildPrintWorkbook([input({ print: withBlock() })]))).get('xl/workbook.xml')!;
@@ -237,26 +243,61 @@ describe('the writer of a print layout: the signature block', () => {
   });
 });
 
-describe('the writer of a print layout: the page break before the block', () => {
+describe('the writer of a print layout: the plan in the file', () => {
   const longTable = (n: number): TableData => ({ columns: [{ name: 'Id', type: 'text' }, { name: 'Name', type: 'text' }], rows: Array.from({ length: n }, (_, i) => [`E${i}`, 'x']) });
   const breaks = (xml: string): number[] => [...xml.matchAll(/<brk id="(\d+)"/g)].map((m) => Number(m[1]));
   const print = { ...defaultPrintSettings(), signers: signers.slice(0, 2) };
-  // A4 portrait, normal margins: 733.9 points of height, 48 rows of 15 points.
+  const planOf = (table: TableData, p = print) => planPrint({ columns: table.columns, rows: table.rows, numberLikeText: [], print: resolvedTexts(p, tokens) });
 
-  it('adds no break when the block fits on the last page', async () => {
+  it('writes no break when the report is one page', async () => {
     expect(breaks(await sheetXml(await buildPrintWorkbook([input({ table: longTable(20), print })])))).toEqual([]);
   });
-  it('adds a break after the last row of the table when the block would be cut: the block opens the next page', async () => {
-    // 1 header + 42 rows = 43 rows (645 points) + 15 gap + 6 rows of block (90) > 733.9.
-    const xml = await sheetXml(await buildPrintWorkbook([input({ table: longTable(42), print })]));
-    expect(breaks(xml)).toEqual([43]);
+  it('writes a manual break after the last row of every page but the last: the breaks of the file are the breaks of the plan', async () => {
+    for (const n of [60, 120, 300]) {
+      const table = longTable(n);
+      const plan = planOf(table);
+      expect(plan.pages.length).toBeGreaterThan(1);
+      expect(breaks(await sheetXml(await buildPrintWorkbook([input({ table, print })])))).toEqual(plan.breaks);
+      expect(plan.breaks).toHaveLength(plan.pages.length - 1);
+    }
   });
-  it('decides on the last page, not the first: a table of two pages with a few rows on the second needs no break', async () => {
-    expect(breaks(await sheetXml(await buildPrintWorkbook([input({ table: longTable(60), print })])))).toEqual([]);
+  it('puts a break after the last row of the table when the block does not fit on the last page: the block opens a page', async () => {
+    let found = 0;
+    for (let n = 30; n < 140 && found === 0; n++) {
+      const plan = planOf(longTable(n));
+      const last = plan.pages.at(-1)!;
+      if (last.block && last.from === last.to) {
+        found = n;
+        const xml = await sheetXml(await buildPrintWorkbook([input({ table: longTable(n), print })]));
+        expect(breaks(xml).at(-1)).toBe(plan.sheet.lastTable);
+        expect(plan.sheet.gap).toBeNull();
+        expect(plan.sheet.blockStart).toBe(plan.sheet.lastTable + 1);
+      }
+    }
+    expect(found).toBeGreaterThan(0);
   });
-  it('a bigger paper or landscape changes the answer: A3 portrait fits what A4 cut', async () => {
-    const a3 = { ...print, paper: 'A3' as const };
-    expect(breaks(await sheetXml(await buildPrintWorkbook([input({ table: longTable(42), print: a3 })])))).toEqual([]);
+  it('writes the height of every row, so that Excel measures nothing: a row of wrapped text is as high as the plan says', async () => {
+    const table: TableData = { columns: [{ name: 'Id', type: 'text' }, { name: 'Note', type: 'text' }], rows: [['a', 'short'], ['b', 'A long note that has to wrap in its cell, again and again and again, so that the row takes several lines of text']] };
+    const plan = planOf(table, defaultPrintSettings());
+    expect(plan.rowHeights[1]).toBeGreaterThan(15);
+    const xml = await sheetXml(await buildPrintWorkbook([input({ table, print: defaultPrintSettings() })]));
+    const row = (n: number) => new RegExp(`<row r="${n}"[^>]*ht="([\\d.]+)"[^>]*customHeight="1"`).exec(xml);
+    expect(Number(row(plan.sheet.firstData)![1])).toBe(plan.rowHeights[0]);
+    expect(Number(row(plan.sheet.firstData + 1)![1])).toBe(plan.rowHeights[1]);
+    expect(Number(row(plan.sheet.tableHeader)![1])).toBe(plan.tableHeaderHeight);
+  });
+  it('writes the scale of the plan: 20 wide columns are shrunk to one page wide by a whole percent', async () => {
+    const columns = Array.from({ length: 20 }, (_, i) => ({ name: `Column number ${i}`, type: 'text' as const }));
+    const table: TableData = { columns, rows: [columns.map((c) => `${c.name} value`)] };
+    const plan = planOf(table, defaultPrintSettings());
+    expect(plan.scale).toBeLessThan(100);
+    expect(Number.isInteger(plan.scale)).toBe(true);
+    expect(await sheetXml(await buildPrintWorkbook([input({ table, print: defaultPrintSettings() })]))).toMatch(new RegExp(`<pageSetup[^>]*scale="${plan.scale}"`));
+  });
+  it('a bigger paper changes the plan: A3 portrait holds more rows on a page than A4', async () => {
+    const a4 = planOf(longTable(300));
+    const a3 = planOf(longTable(300), { ...print, paper: 'A3' });
+    expect(a3.pages.length).toBeLessThan(a4.pages.length);
   });
 });
 

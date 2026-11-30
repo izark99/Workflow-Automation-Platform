@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { planPrint } from '../src/engine/output/print/plan';
+import { defaultPrintSettings } from '../src/engine/output/print/settings';
+
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-11-17T09:00:00+07:00'));
+});
 
 // T9.7: the print preview on the Test tab of an Output step (SPEC 16.1 item 8, DESIGN "Print layout").
 const panel = (page: Page) => page.getByRole('complementary', { name: 'Step settings' });
@@ -17,7 +23,7 @@ async function setup(page: Page, rows: number, withLayout = true) {
   if (withLayout) {
     await panel(page).getByRole('switch', { name: 'Print layout' }).click();
     await panel(page).getByRole('group', { name: 'Print layout' }).getByRole('button', { name: 'Add line' }).click();
-    await panel(page).getByRole('textbox', { name: 'Header line 1' }).fill('HOURS {param:none}'.replace(' {param:none}', ' of {flow}'));
+    await panel(page).getByRole('textbox', { name: 'Header line 1' }).fill('HOURS {month_year}');
     await panel(page).getByRole('group', { name: 'Print layout' }).getByRole('button', { name: 'Add signer' }).click();
     await panel(page).getByRole('textbox', { name: 'Signer title 1' }).fill('Prepared by');
   }
@@ -33,28 +39,31 @@ test.describe('Print preview', () => {
 
   test('before the rows are loaded it says to preview them', async ({ page }) => {
     await setup(page, 5);
-    await expect(preview(page)).toContainText('Preview the rows to see how the first and the last page will look');
+    await expect(preview(page)).toContainText('Preview the rows to see the pages of the report here');
     await expect(preview(page).getByRole('img')).toHaveCount(0);
   });
 
-  test('a short table is one page: the header line with its tokens, the table, the signer, "Page 1/1" and the approximate note', async ({ page }) => {
+  test('a short table is one page: the header line with its tokens, the table, the signer, "Page 1/1" and the note that these are the pages of the file', async ({ page }) => {
     await setup(page, 5);
     await panel(page).getByRole('button', { name: 'Preview first rows' }).click();
     const box = preview(page).getByRole('img');
     await expect(box).toHaveCount(1, { timeout: 30_000 });
-    await expect(box).toContainText('HOURS of Print preview flow');
+    // The two columns are narrow, so the header line is wrapped into the lines that the file has: "HOURS" and the month on the next one.
+    await expect(box).toContainText('HOURS');
+    await expect(box).toContainText('11/2026');
     await expect(box).toContainText('Person 5');
     await expect(box).toContainText('Prepared by');
     await expect(box).toContainText('Page 1/1');
-    await expect(preview(page)).toContainText('Approximate');
+    await expect(preview(page)).toContainText('The report is 1 page.');
+    await expect(preview(page)).toContainText('These are the pages of the file');
   });
 
-  test('a long table shows the first page and the last page side by side, with the page numbers of the estimate', async ({ page }) => {
+  test('a long table shows the first page and the last page side by side, with the page numbers of the plan', async ({ page }) => {
     await setup(page, 300);
     await panel(page).getByRole('button', { name: 'Preview first rows' }).click();
     const boxes = preview(page).getByRole('img');
     await expect(boxes).toHaveCount(2, { timeout: 60_000 });
-    await expect(boxes.nth(0)).toContainText('HOURS of Print preview flow');
+    await expect(boxes.nth(0)).toContainText('HOURS');
     await expect(boxes.nth(0)).toContainText('Person 1');
     await expect(boxes.nth(0)).not.toContainText('Prepared by');
     await expect(boxes.nth(1)).toContainText('Person 300');
@@ -63,7 +72,8 @@ test.describe('Print preview', () => {
     const total = Number(/of (\d+)/.exec(label ?? '')?.[1]);
     expect(total).toBeGreaterThan(1);
     await expect(boxes.nth(1)).toContainText(`Page ${total}/${total}`);
-    await expect(preview(page)).toContainText('Excel decides the page breaks in the middle');
+    await expect(preview(page)).toContainText(`The report has ${total} pages.`);
+    await expect(preview(page)).not.toContainText('Approximate');
     // The two boxes have the paper's ratio (A4 portrait: about 0.7) and sit on one row.
     const a = await boxes.nth(0).boundingBox();
     const b = await boxes.nth(1).boundingBox();
@@ -129,5 +139,50 @@ test.describe('Print preview', () => {
     // A field is a 40 px control (its input is 38 px inside the border); the remove button is the same 40 px, not 32.
     const remove = await panel(page).getByRole('button', { name: 'Remove header line 1' }).boundingBox();
     expect(Math.round(remove!.height)).toBe(40);
+  });
+
+  test('draws the pages of the plan: the rows on each page, the last page and its number are the ones that the file has', async ({ page }) => {
+    await setup(page, 300);
+    await panel(page).getByRole('button', { name: 'Preview first rows' }).click();
+    const boxes = preview(page).getByRole('img');
+    await expect(boxes).toHaveCount(2, { timeout: 60_000 });
+    // The same plan, computed from the same table and the same layout as the form made.
+    const rows = Array.from({ length: 300 }, (_, i) => [`Person ${i + 1}`, (i % 8) + 1]);
+    const plan = planPrint({
+      columns: [{ name: 'name', type: 'text' }, { name: 'hours', type: 'number' }],
+      rows,
+      numberLikeText: [],
+      print: { ...defaultPrintSettings(), header: [{ text: 'HOURS 11/2026', align: 'center', bold: true, size: 'large' }], dateLine: '', signers: [{ title: 'Prepared by', line: '(Ký, ghi rõ họ tên)', name: '' }] },
+    });
+    const first = plan.pages[0]!;
+    const last = plan.pages.at(-1)!;
+    expect(plan.pages.length).toBeGreaterThan(2);
+    const text = async (n: number): Promise<string> => ((await boxes.nth(n).textContent()) ?? '').replace(/\s+/g, '');
+    const a = await text(0);
+    expect(a).toContain(`Person${first.to}`);
+    expect(a).not.toContain(`Person${first.to + 1}${(first.to + 1) % 8 + 1}`);
+    expect(a).toContain(`Page1/${plan.pages.length}`);
+    expect(a).not.toContain('Preparedby');
+    const b = await text(1);
+    expect(b).toContain(`Person${last.from + 1}`);
+    expect(b).toContain('Person300');
+    expect(b).toContain(`Page${plan.pages.length}/${plan.pages.length}`);
+    expect(b).toContain('Preparedby');
+    await expect(boxes.nth(1)).toHaveAttribute('aria-label', `Page ${plan.pages.length} of ${plan.pages.length}`);
+  });
+
+  test('a report of 20,000 rows is laid out and drawn within the budget; 20,001 rows are refused with the message of the run', async ({ page }) => {
+    test.setTimeout(240_000);
+    await setup(page, 20_000);
+    const started = Date.now();
+    await panel(page).getByRole('button', { name: 'Preview first rows' }).click();
+    await expect(preview(page).getByRole('img').first()).toBeVisible({ timeout: 120_000 });
+    expect(Date.now() - started).toBeLessThan(120_000);
+    await expect(preview(page)).toContainText(/The report has \d+ pages\./);
+    await panel(page).getByRole('tab', { name: 'Test' }).click();
+    await panel(page).locator('input[type=file]').first().setInputFiles(csv(20_001));
+    await panel(page).getByRole('button', { name: 'Preview first rows' }).click();
+    await expect(preview(page)).toContainText('a print layout is for reports of up to 20,000 rows', { timeout: 120_000 });
+    await expect(preview(page).getByRole('img')).toHaveCount(0);
   });
 });

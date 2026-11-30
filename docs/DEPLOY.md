@@ -440,8 +440,9 @@ not: "Apply the migrations" already applies all of them.
   message that they have no profile. Fix it in the dashboard: change the email, then ask them to sign in again.
 - A reference table version holds at most 50,000 rows. Published versions cannot change; a change is a new version.
 - A print layout is for reports of up to 20,000 rows; a larger table is refused with a message that says to turn the layout off
-  (`docs/PRINT_PERF.md` has the measurements). The page breaks in the middle of a report are Excel's: the app only makes sure that
-  the signature block is not cut in two, from an estimate of the rows of a page.
+  (`docs/PRINT_PERF.md` has the measurements). The file states its own layout (row heights, scale, a break after every page), so
+  Excel does not move the pages; a row that is edited later in Excel does not grow, and a changed paper or margin does not move the
+  breaks (D141).
 - Run history stores counts and ids only, never file content.
 - Backups and point-in-time recovery depend on your Supabase plan. Check what your plan offers before the data
   matters. The app has no export of flows or reference tables.

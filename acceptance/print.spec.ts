@@ -1,5 +1,8 @@
 import * as XLSX from 'xlsx';
 import { expect, test } from '@playwright/test';
+import { planPrint } from '../src/engine/output/print/plan';
+import type { PrintSettings } from '../src/engine/output/print/settings';
+import { resolvedTexts } from '../src/engine/output/print/tokens';
 import { readEntryText, readZipDirectory } from '../src/engine/xlsx-stream/zip';
 import { csvOf, lcg, pick, runGenerated } from './new-steps-kit';
 import type { RunReply } from './page';
@@ -56,18 +59,31 @@ test.describe('Print layout', () => {
 
     expect(ws.A1!.v).toBe('DANH SÁCH THÁNG 09/2026');
     expect(ws.A2!.v).toBe('Hiệu lực: 30/09/2026 - 120 dòng');
-    // 120 rows of A4 landscape do not leave room for the block on the last page: it follows the last row (124) after a page break.
-    expect(ws.A125!.v).toMatch(/^Ngày \d{2} tháng \d{2} năm \d{4}$/);
-    expect(ws.A126!.v).toBe('Người lập biểu');
-    expect(ws.C126!.v).toBe('Giám đốc');
-    expect(ws.A127!.v).toBe('(Ký, ghi rõ họ tên)');
+    // The plan of the layout, from the same table: the file has its block, its scale and its breaks, and nothing else.
+    const plan = planPrint({
+      columns: [{ name: 'Id', type: 'text' }, { name: 'Name', type: 'text' }, { name: 'Hours', type: 'number' }, { name: 'Day', type: 'date' }],
+      rows,
+      numberLikeText: [],
+      print: resolvedTexts(print as unknown as PrintSettings, { effectiveDate: '2026-09-30', runDate: new Date().toISOString().slice(0, 10), flow: 'acceptance', rows: rows.length, params: {} }),
+    });
+    expect(plan.sheet.blockStart).not.toBeNull();
+    const at = plan.sheet.blockStart!;
+    expect(String(ws[`A${at}`]?.v)).toMatch(/^Ngày \d{2} tháng \d{2} năm \d{4}$/);
+    expect(ws[`A${at + 1}`]!.v).toBe('Người lập biểu');
+    expect(ws[`C${at + 1}`]!.v).toBe('Giám đốc');
+    expect(ws[`A${at + 2}`]!.v).toBe('(Ký, ghi rõ họ tên)');
 
     const sheet = await part(printed, 'xl/worksheets/sheet1.xml');
     expect(sheet).toContain('orientation="landscape"');
     expect(sheet).toContain('paperSize="9"');
-    expect(sheet).toContain('fitToHeight="0"');
+    // Every layout input is in the file: the scale as a number (not "fit to width"), the height of the rows, and a break after each page.
+    expect(sheet).not.toMatch(/fitToPage|fitToWidth|fitToHeight/);
+    expect(plan.scale).toBe(100);
     expect(sheet).toContain('<mergeCell ref="A1:D1"/>');
-    expect(sheet).toContain('<brk id="124"');
+    expect([...sheet.matchAll(/<brk id="(\d+)"/g)].map((m) => Number(m[1]))).toEqual(plan.breaks);
+    expect(plan.breaks.length).toBe(plan.pages.length - 1);
+    expect(plan.pages.length).toBeGreaterThan(2);
+    expect(sheet).toMatch(new RegExp(`<row r="${plan.sheet.firstData}"[^>]*ht="${plan.rowHeights[0]}"[^>]*customHeight="1"`));
     expect(sheet).toContain('<oddFooter>&amp;CTrang &amp;P/&amp;N</oddFooter>');
     expect(await part(printed, 'xl/workbook.xml')).toMatch(/Print_Titles[^>]*>&apos;Report&apos;!\$4:\$4/);
   });
