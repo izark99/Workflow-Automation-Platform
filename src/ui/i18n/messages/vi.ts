@@ -621,6 +621,8 @@ export const vi: Record<MessageKey, string> = {
   'run.failedNext': 'Hãy khắc phục nguyên nhân bên dưới, rồi chạy lại.',
   'run.finished': 'Kết quả: đã chạy xong',
   'run.download': 'Tải xuống {name}',
+  'run.sheetsCount': '{n} trang tính',
+  'run.writingSheet': 'Đang ghi trang tính {n}/{total}: {name}',
   'run.sheetsLabel': 'Các trang tính kết quả',
   'run.emptySheet': 'Trang tính này không có dòng nào.',
   'run.previewTable': 'Xem thử {sheet}',

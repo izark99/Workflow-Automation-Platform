@@ -274,6 +274,7 @@ function Result({ outcome, tab, onTab }: { outcome: RunOutcome; tab: string; onT
           {outcome.files.map((f) => (
             <span key={f.name} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
               <Button onClick={() => download(f.name, f.mimeType, f.bytes)}>{t('run.download', { name: f.name })}</Button>
+              {f.sheets.length > 1 ? <Badge>{t('run.sheetsCount', { n: f.sheets.length })}</Badge> : null}
               {f.printed ? <Badge>{t('run.printLayout')}</Badge> : null}
             </span>
           ))}

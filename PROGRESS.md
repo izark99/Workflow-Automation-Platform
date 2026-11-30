@@ -404,7 +404,7 @@ Output with several sheets (SPEC 17.2)
 - [x] T10.8 The pure rules of the form (`src/ui/builder/forms/output-sheets-logic.ts`): the cards from the settings and the edges, add, remove, move, change the source, a connection made or removed on the canvas, the default name of a new card, the conversion of the old shape on the first "Add sheet". Unit tests first.
 - [x] T10.9 The group "Sheets" on the Configure tab (DESIGN "Sheets of an Output step"): the cards, the source dropdown, the name with the parameter control, the sort, the columns, the print layout of each sheet, "Add sheet", "Remove sheet", "Move up" and "Move down", the polite messages, every error and the csv case. e2e for each control and each error; routes of the UI rules in both themes with the pseudo-locale check.
 - [x] T10.10 The canvas and the Test tab: the Output card shows "3 sheets" when it has more than one and its handle takes several edges; the sheet tabs of the Test tab with the preview and the print preview of the selected sheet; the checks show on the step. e2e.
-- [ ] T10.11 The Run screen: the file is listed once with the number of sheets, one download; the progress and the errors name the sheet; the "Print layout" badge when a sheet has a layout. e2e.
+- [x] T10.11 The Run screen: the file is listed once with the number of sheets, one download; the progress and the errors name the sheet; the "Print layout" badge when a sheet has a layout. e2e.
 - [ ] T10.12 The journeys: a flow is built with one Output step and three sheets, each previewed on the Test tab, run on the September files, downloaded and read back (the order and the names of the sheets, the tables, the layout of the sheet that has one); a connection is removed on the canvas and its card goes; an old flow with the old Output settings is opened, run and gives the same bytes; no request carries file content. e2e.
 
 Quality pass
@@ -573,6 +573,11 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 - [x] T9.23 `dropLastRows` for the Input step (SPEC 13.2, D143): engine setting (xlsx and csv), analysis proposal (the last 1 or 2 rows are sums), line in the analysis panel, field in the form, messages en and vi, layout fixtures `trailing-total` and `trailing-totals`. Then the full gates again.
 
 ## Log
+
+### 2026-11-30 T10.11 The Run screen with several sheets
+Changed: run-engine.ts (a preview for each sheet of an Output step; the progress names the sheet being written, "Writing sheet 2 of 3: Rest"), export.ts (`onSheet` option), run.tsx (the file is listed once, with a badge "3 sheets" when it has several, beside the "Print layout" badge; one download), catalog keys en and vi, e2e/run-sheets.spec.ts (3 tests: the listing, the downloaded workbook read back, the error that names the sheet).
+Gates run: check PASS (147 files, 2953 tests); e2e run, run-sheets, journeys and print-journey specs PASS (17 tests).
+Next: T10.12.
 
 ### 2026-11-30 T10.10 The canvas card and the sheet tabs
 Changed: step-card.tsx ("2 sheets" under the name when there are several), step-preview.tsx (an Output step with sheets previews one sheet at a time: the tabs are the sheets, the table and the print preview are those of the selected sheet, a switch of tab reads the other sheet at once when a preview was shown, the problems of the sheets show on the tab and the preview buttons are off), forms/output-sheets-logic.ts (`sheetProblems`, shared by the group and the Test tab), tabs.tsx (`userContent` for a label that is the user's text), catalog keys en and vi, e2e/sheets-test-tab.spec.ts (5 tests), 2 routes in ui-rules/routes.ts.

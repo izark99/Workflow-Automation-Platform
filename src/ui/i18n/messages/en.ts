@@ -632,6 +632,8 @@ export const en = {
   'run.failedNext': 'Fix the cause below, then run again.',
   'run.finished': 'Result: run finished',
   'run.download': 'Download {name}',
+  'run.sheetsCount': '{n} sheets',
+  'run.writingSheet': 'Writing sheet {n} of {total}: {name}',
   'run.sheetsLabel': 'Output sheets',
   'run.emptySheet': 'This sheet has no rows.',
   'run.previewTable': 'Preview of {sheet}',

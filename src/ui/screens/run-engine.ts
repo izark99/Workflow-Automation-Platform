@@ -1,5 +1,5 @@
-import { getLocale, warningText } from '../i18n';
-import { parseOutputSettings } from '../../engine/nodes/output';
+import { getLocale, translate, warningText } from '../i18n';
+import { parseOutputSettings, sheetHandle, sheetSettings } from '../../engine/nodes/output';
 import { resolveFlow } from '../../engine/run';
 import { buildOutputFiles } from '../../engine/output/export';
 import type { OutputFile } from '../../engine/output/export';
@@ -67,12 +67,16 @@ export async function executeRun(req: RunRequest): Promise<RunOutcome> {
     const sheets: SheetPreview[] = [];
     for (const node of definition.nodes.filter((n) => n.type === 'output')) {
       const s = parseOutputSettings(node.settings, node.id);
-      const table = result.tables.get(`${node.id}/result`);
-      sheets.push({ file: s.file, sheet: s.sheet ?? s.file, rowCount: table?.rowCount ?? 0, table: await result.preview(node.id, 'result') });
+      // One preview for each sheet of the step, in the order of the file.
+      for (const [i, one] of sheetSettings(s).entries()) {
+        const handle = sheetHandle(i);
+        const table = result.tables.get(`${node.id}/${handle}`);
+        sheets.push({ file: s.file, sheet: one.sheet ?? s.file, rowCount: table?.rowCount ?? 0, table: await result.preview(node.id, handle) });
+      }
     }
     const parameters = Object.fromEntries(Object.entries(req.parameterValues ?? {}).filter(([, v]) => v !== null && v !== undefined).map(([k, v]) => [k, String(v)]));
     // The fixed words of a printed report (the footer) follow the language of the app; the rest of the layout is as it was typed.
-    const files = await buildOutputFiles(result, definition, { flowName: req.flowName ?? definition.name ?? '', effectiveDate: req.effectiveDate, parameters, language: getLocale() === 'vi' ? 'vi' : 'en' });
+    const files = await buildOutputFiles(result, definition, { flowName: req.flowName ?? definition.name ?? '', effectiveDate: req.effectiveDate, parameters, language: getLocale() === 'vi' ? 'vi' : 'en', onSheet: (i) => req.onProgress(total, total, translate('run.writingSheet', { n: i.index, total: i.total, name: i.name })) });
     const inputRows = definition.nodes.filter((n) => n.type === 'input_file').reduce((n, node) => n + (result.tables.get(`${node.id}/out`)?.rowCount ?? 0), 0);
     return { files, sheets, inputRows, outputRows: sheets.reduce((n, s) => n + s.rowCount, 0), warnings: result.warnings.map(warningText) };
   } finally {

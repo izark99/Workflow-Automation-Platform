@@ -86,6 +86,8 @@ export interface OutputOptions {
   /** The values of the parameters as the text that is printed. */
   parameters?: Readonly<Record<string, string>>;
   language?: PrintLanguage;
+  /** Called as each sheet of a workbook is written, so that the screen can name it (SPEC 17.2 item 9). */
+  onSheet?: (info: { index: number; total: number; name: string }) => void;
 }
 
 const safeName = (s: string) => s.replace(/[\\/:*?"<>|]/g, '_');
@@ -120,7 +122,10 @@ export async function buildOutputFiles(result: RunResult, flow: Pick<FlowDefinit
     let bytes: Uint8Array;
     if (printed.length === 0) {
       const wb = XLSX.utils.book_new();
-      for (const { settings, table } of parts) XLSX.utils.book_append_sheet(wb, toSheet(table, settings), settings.sheet);
+      for (const [i, { settings, table }] of parts.entries()) {
+        options.onSheet?.({ index: i + 1, total: parts.length, name: settings.sheet ?? file });
+        XLSX.utils.book_append_sheet(wb, toSheet(table, settings), settings.sheet);
+      }
       bytes = new Uint8Array(XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer);
     } else {
       bytes = await writePrinted(parts, options);
@@ -133,8 +138,9 @@ export async function buildOutputFiles(result: RunResult, flow: Pick<FlowDefinit
 /** The workbook of a file that has at least one print layout: each sheet with its layout, the others plain. ExcelJS is loaded here only. */
 async function writePrinted(parts: { settings: OutputSettings; table: TableData }[], options: OutputOptions): Promise<Uint8Array> {
   const today = new Date().toISOString().slice(0, 10);
-  const sheets: PrintSheetInput[] = parts.map(({ settings, table }) => {
+  const sheets: PrintSheetInput[] = parts.map(({ settings, table }, i) => {
     const name = settings.sheet ?? settings.file;
+    options.onSheet?.({ index: i + 1, total: parts.length, name });
     const on = settings.print !== undefined && printIsOn(settings.print);
     if (on && table.rows.length > MAX_PRINT_ROWS) {
       throw coded('invalid_settings', 'engine.printTooManyRows', { sheet: name, rows: table.rows.length.toLocaleString('en-US'), max: MAX_PRINT_ROWS.toLocaleString('en-US') });
