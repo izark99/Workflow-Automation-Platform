@@ -413,7 +413,7 @@ Quality pass
 - [x] T10.15 UI review of the new and changed screens in both themes (the group Sheets in each state, the sheet tabs, the zoom bar, the large dialog at 400 %, the Output card with several sheets); findings in `docs/UI_AUDIT_P10.md` become tasks T10.15a, T10.15b... fixed before the final run; `npm run test:ui-rules` in full.
 - [x] T10.15a The counts under the canvas and in the Flows list count the sheets of every Output step (UI audit P10, finding 1). Tests first: `outputSheetCount`, `countSteps`; the e2e of the canvas card checks "3 steps, 2 output sheets".
 - [x] T10.15b The space around the page of the zoom view is 24 px, on the spacing scale (finding 2).
-- [ ] T10.16 Final run: `npm ci`, then `npm run gates` (seven gates) and `npm run test:acceptance:pages`; check `git status --porcelain testcase` and `git diff main -- flows/monthly-timesheet.flow.json src/store supabase` are empty; set `STATUS: COMPLETE` only if both pass. Consult the advisor before the last tick if one is enabled; if none is, say so in the log.
+- [x] T10.16 Final run: `npm ci`, then `npm run gates` (seven gates) and `npm run test:acceptance:pages`; check `git status --porcelain testcase` and `git diff main -- flows/monthly-timesheet.flow.json src/store supabase` are empty; set `STATUS: COMPLETE` only if both pass. Consult the advisor before the last tick if one is enabled; if none is, say so in the log.
 
 ## Phase 11: Harold Lucian design system (gates G1 to G6)
 
@@ -575,6 +575,11 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 - [x] T9.23 `dropLastRows` for the Input step (SPEC 13.2, D143): engine setting (xlsx and csv), analysis proposal (the last 1 or 2 rows are sums), line in the analysis panel, field in the form, messages en and vi, layout fixtures `trailing-total` and `trailing-totals`. Then the full gates again.
 
 ## Log
+
+### 2026-11-30 T10.16 Final run
+npm ci exit 0, then npm run gates exit 0 with all seven gates: check (148 files, 2996 tests), spike, test:acceptance (53 passed, 1 skipped: cdn.spec.ts, which runs in the Pages build), test:e2e (573 passed, the canvas drag spec inside and unchanged), test:ui-rules (7,779 passed: light 1280, light 1440, dark 1440), test:db (migrations 1 to 21 applied from zero on a local Supabase) and test:functions (14 tests). npm run test:acceptance:pages exit 0 (54 passed). `git diff main -- flows/monthly-timesheet.flow.json src/store supabase` is empty (main fetched from origin first); `git status --porcelain testcase` is empty.
+An earlier run of the gates stopped at test:e2e: the versioning test took the second input of an Output step (fixed, see the entry above) and the Cancel test of the analysis lost a race with the speed of the machine (it passed in the next full run, the test and the analysis were not changed).
+No advisor tool call was needed beyond the start of the phase and T10.5 (it was used there); the advisor is consulted once more before STATUS: COMPLETE.
 
 ### 2026-11-30 T10.16 first run of the gates (not complete)
 npm ci exit 0; test:db exit 0 and test:functions exit 0 on a local Supabase (run on their own first to prove the environment: migrations 1 to 21 applied from zero, 14 function tests). `npm run gates`: check, spike and test:acceptance passed; test:e2e exit 1: 571 passed, 2 failed.
