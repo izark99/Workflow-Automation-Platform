@@ -576,6 +576,12 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 
 ## Log
 
+### 2026-11-30 T10.16 first run of the gates (not complete)
+npm ci exit 0; test:db exit 0 and test:functions exit 0 on a local Supabase (run on their own first to prove the environment: migrations 1 to 21 applied from zero, 14 function tests). `npm run gates`: check, spike and test:acceptance passed; test:e2e exit 1: 571 passed, 2 failed.
+1. e2e/versioning.spec.ts "publishing": the Setup tab of an Output step now shows two inputs (the first, and a free one), because the step takes several connections since Phase 10 (SPEC 17.2), so the selector `/^Input from/` matched two buttons. The test takes the first one (`.first()`); nothing else of the test changed.
+2. e2e/analyze-file.spec.ts "Cancel stops the reading": the 60 s timeout, the Cancel button was detached while it was clicked (the read of the 120 MB file ended before the click). It passed 3 of 3 when run alone straight after, and the test and the analysis are not touched by Phase 10. It is a race of the test with the speed of the machine; I did not change it. The gates are run again.
+Next: the gates again after npm ci, then the advisor, then the last tick.
+
 ### 2026-11-30 T10.15 UI review of Phase 10
 Changed: docs/UI_AUDIT_P10.md (36 audits in both themes, screenshots at 2,300 px; 7 findings: 1 medium, 6 low), T10.15a (the line under the canvas and the line of the Flows list count the sheets of every Output step: `outputSheetCount`, `countSteps`), T10.15b (the space around the page of the zoom view is 24 px).
 Gates run: check PASS (148 files, 2996 tests); e2e sheets-test-tab, flows and builder specs PASS (23); npm run test:ui-rules exit 0, 7,779 passed (light 1280, light 1440, dark 1440), with the zoom bar, the group Sheets and the sheet tabs routes.

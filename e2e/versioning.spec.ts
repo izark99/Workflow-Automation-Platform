@@ -69,7 +69,8 @@ test('publishing: the dialog says what happens, a published version becomes read
   await page.getByRole('textbox', { name: 'Flow name' }).press('Enter');
   await addStep(page, 'Input file');
   await addStep(page, 'Output');
-  await page.getByRole('complementary', { name: 'Step settings' }).getByRole('button', { name: /^Input from/ }).press('ArrowDown');
+  // An Output step takes several connections since Phase 10 (one for each sheet): its Setup tab shows the first input and a free one. The first is the table that it writes.
+  await page.getByRole('complementary', { name: 'Step settings' }).getByRole('button', { name: /^Input from/ }).first().press('ArrowDown');
   await page.getByRole('option', { name: /1\. Input file/ }).click();
   await expect(header(page).getByRole('button', { name: 'Run' })).toBeDisabled(); // nothing is published yet
 

@@ -8,9 +8,9 @@ Peak memory is the highest resident size of the browser renderer process (kernel
 
 ## Chosen reading strategies
 
-Chosen xlsx reading strategy: `xlsx-stream`. It finished 3 of 3 runs with a total load time of 142.6 s.
+Chosen xlsx reading strategy: `xlsx-stream`. It finished 3 of 3 runs with a total load time of 141.8 s.
 
-Chosen csv reading strategy: `duckdb-csv`. It finished 3 of 3 runs with a total load time of 7.2 s.
+Chosen csv reading strategy: `duckdb-csv`. It finished 3 of 3 runs with a total load time of 7.5 s.
 
 Rule: the strategy that finishes, with the right row count, at the most file sizes. A tie goes to the lower total load time.
 
@@ -20,18 +20,18 @@ Each row shows the chosen strategy of its format.
 
 | File | Format | Rows | File MB | Strategy | Status | Load s | Peak memory MB | Group-by ms | Tab survived |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| rows-100000.xlsx | xlsx | 100,000 | 29 | `xlsx-stream` | ok | 8.1 | 813 | 38 | yes |
-| rows-500000.xlsx | xlsx | 500,000 | 143 | `xlsx-stream` | ok | 43.2 | 1076 | 66 | yes |
-| rows-1048576.xlsx | xlsx | 1,048,576 | 300 | `xlsx-stream` | ok | 91.4 | 1165 | 49 | yes |
-| rows-100000.csv | csv | 100,000 | 36 | `duckdb-csv` | ok | 0.7 | 353 | 28 | yes |
-| rows-500000.csv | csv | 500,000 | 180 | `duckdb-csv` | ok | 2.3 | 689 | 40 | yes |
-| rows-1048576.csv | csv | 1,048,576 | 378 | `duckdb-csv` | ok | 4.3 | 1158 | 70 | yes |
+| rows-100000.xlsx | xlsx | 100,000 | 29 | `xlsx-stream` | ok | 7.9 | 807 | 44 | yes |
+| rows-500000.xlsx | xlsx | 500,000 | 143 | `xlsx-stream` | ok | 43.7 | 1092 | 38 | yes |
+| rows-1048576.xlsx | xlsx | 1,048,576 | 300 | `xlsx-stream` | ok | 90.2 | 1185 | 93 | yes |
+| rows-100000.csv | csv | 100,000 | 36 | `duckdb-csv` | ok | 0.7 | 387 | 31 | yes |
+| rows-500000.csv | csv | 500,000 | 180 | `duckdb-csv` | ok | 2.4 | 694 | 44 | yes |
+| rows-1048576.csv | csv | 1,048,576 | 378 | `duckdb-csv` | ok | 4.5 | 1161 | 98 | yes |
 
 ## Targets from SPEC section 8
 
-- A 200,000-row xlsx loads in under 30 s: not measured directly. Linear estimate between the 100,000-row (8.1 s) and 500,000-row (43.2 s) runs of `xlsx-stream`: 16.8 s. Met (estimate).
-- A csv file at the full row limit loads without a crash: met (`duckdb-csv`, status ok, 4.3 s).
-- xlsx at the full row limit: loaded with `xlsx-stream` in 91.4 s, peak 1165 MB. The "save as csv" warning is still needed above the measured size.
+- A 200,000-row xlsx loads in under 30 s: not measured directly. Linear estimate between the 100,000-row (7.9 s) and 500,000-row (43.7 s) runs of `xlsx-stream`: 16.8 s. Met (estimate).
+- A csv file at the full row limit loads without a crash: met (`duckdb-csv`, status ok, 4.5 s).
+- xlsx at the full row limit: loaded with `xlsx-stream` in 90.2 s, peak 1185 MB. The "save as csv" warning is still needed above the measured size.
 - Size guard input for T0.5: largest xlsx that loaded with `xlsx-stream`: 300 MB; smallest that failed: none.
 
 ## Strategies
@@ -44,7 +44,7 @@ Each row shows the chosen strategy of its format.
 
 The app refuses an xlsx file above 300.0 MB (300,002,342 bytes, the largest xlsx that loaded) before it reads a byte, and shows the "save as csv" warning instead. The benchmark runs above bypass the guard (`?guard=off`) to measure the raw strategies. Each run of `npm run spike` then loads an xlsx just above the limit with the guard on.
 
-A 301 MB xlsx was refused in 163 ms with this message: "guard-check.xlsx is 301.0 MB, which is above the 300.0 MB this app can read safely from an .xlsx file. Open the file in Excel, save the sheet as .csv, and load the .csv file instead."
+A 301 MB xlsx was refused in 189 ms with this message: "guard-check.xlsx is 301.0 MB, which is above the 300.0 MB this app can read safely from an .xlsx file. Open the file in Excel, save the sheet as .csv, and load the .csv file instead."
 
 Result: passed.
 
@@ -52,18 +52,18 @@ Result: passed.
 
 | File | Format | Rows | File MB | Strategy | Status | Load s | Peak memory MB | Group-by ms | Tab survived |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| rows-100000.xlsx | xlsx | 100,000 | 29 | `sheetjs-whole` | ok | 14.4 | 2504 | 84 | yes |
-| rows-100000.xlsx | xlsx | 100,000 | 29 | `xlsx-stream` | ok | 8.1 | 813 | 38 | yes |
-| rows-100000.csv | csv | 100,000 | 36 | `sheetjs-whole` | ok | 11.7 | 1802 | 36 | yes |
-| rows-100000.csv | csv | 100,000 | 36 | `duckdb-csv` | ok | 0.7 | 353 | 28 | yes |
-| rows-500000.xlsx | xlsx | 500,000 | 143 | `sheetjs-whole` | error | - | 2030 | - | yes |
-| rows-500000.xlsx | xlsx | 500,000 | 143 | `xlsx-stream` | ok | 43.2 | 1076 | 66 | yes |
-| rows-500000.csv | csv | 500,000 | 180 | `sheetjs-whole` | ok | 62.2 | 9647 | 70 | yes |
-| rows-500000.csv | csv | 500,000 | 180 | `duckdb-csv` | ok | 2.3 | 689 | 40 | yes |
-| rows-1048576.xlsx | xlsx | 1,048,576 | 300 | `sheetjs-whole` | error | - | 3518 | - | yes |
-| rows-1048576.xlsx | xlsx | 1,048,576 | 300 | `xlsx-stream` | ok | 91.4 | 1165 | 49 | yes |
-| rows-1048576.csv | csv | 1,048,576 | 378 | `sheetjs-whole` | ok | 146.6 | 9639 | 70 | yes |
-| rows-1048576.csv | csv | 1,048,576 | 378 | `duckdb-csv` | ok | 4.3 | 1158 | 70 | yes |
+| rows-100000.xlsx | xlsx | 100,000 | 29 | `sheetjs-whole` | ok | 15.6 | 2104 | 71 | yes |
+| rows-100000.xlsx | xlsx | 100,000 | 29 | `xlsx-stream` | ok | 7.9 | 807 | 44 | yes |
+| rows-100000.csv | csv | 100,000 | 36 | `sheetjs-whole` | ok | 13.6 | 1805 | 44 | yes |
+| rows-100000.csv | csv | 100,000 | 36 | `duckdb-csv` | ok | 0.7 | 387 | 31 | yes |
+| rows-500000.xlsx | xlsx | 500,000 | 143 | `sheetjs-whole` | error | - | 2158 | - | yes |
+| rows-500000.xlsx | xlsx | 500,000 | 143 | `xlsx-stream` | ok | 43.7 | 1092 | 38 | yes |
+| rows-500000.csv | csv | 500,000 | 180 | `sheetjs-whole` | ok | 70.7 | 9645 | 76 | yes |
+| rows-500000.csv | csv | 500,000 | 180 | `duckdb-csv` | ok | 2.4 | 694 | 44 | yes |
+| rows-1048576.xlsx | xlsx | 1,048,576 | 300 | `sheetjs-whole` | error | - | 3544 | - | yes |
+| rows-1048576.xlsx | xlsx | 1,048,576 | 300 | `xlsx-stream` | ok | 90.2 | 1185 | 93 | yes |
+| rows-1048576.csv | csv | 1,048,576 | 378 | `sheetjs-whole` | ok | 157.0 | 9491 | 87 | yes |
+| rows-1048576.csv | csv | 1,048,576 | 378 | `duckdb-csv` | ok | 4.5 | 1161 | 98 | yes |
 
 ## Failures
 
