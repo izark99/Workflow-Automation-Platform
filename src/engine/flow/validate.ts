@@ -1,3 +1,5 @@
+import { parseOutputSettings } from '../nodes/output';
+import { EngineError } from '../types';
 import { engineText } from '../messages';
 import type { EngineMessageId, MessageParams } from '../messages';
 import { MAX_PARAMETER_KEY_LENGTH, PARAMETER_KEY, PARAMETER_TYPES, fitsParameterType } from './parameters';
@@ -17,6 +19,7 @@ import {
   NODE_PORTS,
   NODE_TYPES,
   VARIADIC_HANDLE,
+  normalInputHandle,
   type FlowDefinition,
   type FlowEdge,
   type FlowEdgeResolved,
@@ -35,7 +38,8 @@ export type FlowErrorCode =
   | 'input_connected_twice'
   | 'cycle'
   | 'invalid_parameters'
-  | 'invalid_print_layout';
+  | 'invalid_print_layout'
+  | 'invalid_sheets';
 
 export interface FlowError {
   code: FlowErrorCode;
@@ -65,7 +69,7 @@ function defaultTargetHandle(type: NodeType): string | undefined {
 
 function isInputHandle(type: NodeType, handle: string): boolean {
   const names = inputHandleNames(type);
-  return names === 'variadic' ? VARIADIC_HANDLE.test(handle) : names.includes(handle);
+  return names === 'variadic' ? VARIADIC_HANDLE.test(normalInputHandle(type, handle)) : names.includes(handle);
 }
 
 /** Checks the envelope, the node types, the edges, the required inputs and cycles. */
@@ -201,7 +205,7 @@ export function validateFlow(input: unknown): FlowValidation {
   for (const e of validEdges) {
     const target = byId.get(e.target);
     if (!target) continue;
-    const handle = e.targetHandle ?? defaultTargetHandle(target.type) ?? '';
+    const handle = normalInputHandle(target.type, e.targetHandle ?? defaultTargetHandle(target.type) ?? '');
     const handles = connected.get(target.id) ?? new Map<string, number>();
     handles.set(handle, (handles.get(handle) ?? 0) + 1);
     connected.set(target.id, handles);
@@ -242,6 +246,8 @@ export function validateFlow(input: unknown): FlowValidation {
       }
     }
   }
+
+  checkOutputSheets(nodes, validEdges, byId, errors);
 
   const cycle = findCycle(nodes, validEdges);
   if (cycle) {
@@ -302,7 +308,7 @@ export function resolveEdgeHandles(flow: FlowDefinition): FlowEdgeResolved[] {
       source: e.source,
       sourceHandle: e.sourceHandle ?? (source ? NODE_PORTS[source.type].outputs[0] : undefined) ?? 'out',
       target: e.target,
-      targetHandle: e.targetHandle ?? (target ? defaultTargetHandle(target.type) : undefined) ?? 'in',
+      targetHandle: target ? normalInputHandle(target.type, e.targetHandle ?? defaultTargetHandle(target.type) ?? 'in') : (e.targetHandle ?? 'in'),
     };
   });
 }
@@ -341,6 +347,63 @@ function checkStepVersions(schemaVersion: unknown, nodes: FlowNode[], errors: Fl
   for (const node of nodes) {
     if (!(NEW_STEP_TYPES as readonly string[]).includes(node.type)) continue;
     errors.push({ ...paramError('engine.stepNeedsV4', { step: node.label ?? node.id, type: node.type }), nodeId: node.id });
+  }
+}
+
+/**
+ * The sheets of an Output step against its connections (SPEC 17.2 item 6): each card is paired with the connection on the input of its place
+ * (card 1 with in1, card 2 with in2, ...). Only what the definition shows is checked here; a column that the source lacks, and the row limit
+ * of a print layout, need the table and are checked when it is read.
+ */
+function checkOutputSheets(nodes: FlowNode[], edges: FlowEdge[], byId: Map<string, FlowNode>, errors: FlowError[]): void {
+  for (const node of nodes) {
+    if (node.type !== 'output') continue;
+    const step = node.label ?? node.id;
+    const add = (id: EngineMessageId, params: MessageParams): void => {
+      errors.push({ ...paramError(id, { step, ...params }), nodeId: node.id });
+    };
+    const into = new Map<number, FlowEdge>();
+    for (const e of edges) {
+      if (e.target !== node.id) continue;
+      const n = Number(VARIADIC_HANDLE.exec(normalInputHandle('output', e.targetHandle ?? 'in1'))?.[1] ?? 0);
+      if (n > 0) into.set(n, e);
+    }
+    const outputOf = (e: FlowEdge): string => e.sourceHandle ?? NODE_PORTS[byId.get(e.source)?.type ?? 'input_file'].outputs[0] ?? 'out';
+    let parsed: ReturnType<typeof parseOutputSettings>;
+    try {
+      parsed = parseOutputSettings(node.settings, node.id);
+    } catch (e) {
+      // The old shape is checked when it runs, as before; a message about `sheets` is shown on the step at once.
+      if (e instanceof EngineError && node.settings.sheets !== undefined) errors.push({ code: 'invalid_sheets', message: e.message, nodeId: node.id });
+      continue;
+    }
+    if (parsed.format === 'csv' && into.size > 1) {
+      add('engine.sheetCsvTwo', { n: into.size });
+      continue;
+    }
+    parsed.sheets.forEach((sheet, i) => {
+      const n = i + 1;
+      const edge = into.get(n);
+      const name = sheet.name ?? step;
+      if (parsed.shape === 'sheets') {
+        if (!edge && into.size > 0) add('engine.sheetNoConnection', { n, name });
+        const source = sheet.source ?? '';
+        if (source === '') {
+          add('engine.sheetNoSource', { n, name });
+          return;
+        }
+        const cut = source.lastIndexOf(':');
+        const from = byId.get(source.slice(0, cut));
+        if (!from || !NODE_PORTS[from.type].outputs.includes(source.slice(cut + 1))) {
+          add('engine.sheetSourceMissing', { n, name, source });
+          return;
+        }
+        if (edge && `${edge.source}:${outputOf(edge)}` !== source) add('engine.sheetSourceMismatch', { n, name, source, actual: `${edge.source}:${outputOf(edge)}` });
+      }
+    });
+    for (const [n, edge] of into) {
+      if (n > parsed.sheets.length) add('engine.sheetNoCard', { from: edge.source, output: outputOf(edge) });
+    }
   }
 }
 

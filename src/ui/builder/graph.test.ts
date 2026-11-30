@@ -60,7 +60,7 @@ describe('connectSteps', () => {
   it('connects an output to the input of the next step with explicit handles, and the result is a valid flow', () => {
     const { def } = build(['input_file', 'column_mapping', 'output']);
     const d = link(link(def, 'input_file-1', 'column_mapping-1'), 'column_mapping-1', 'output-1');
-    expect(d.edges.map((e) => [e.sourceHandle, e.targetHandle])).toEqual([['out', 'in'], ['out', 'in']]);
+    expect(d.edges.map((e) => [e.sourceHandle, e.targetHandle])).toEqual([['out', 'in'], ['out', 'in1']]);
     expect(validateFlow(d).ok).toBe(true);
   });
   it('a Filter has two outputs and a Lookup two inputs', () => {

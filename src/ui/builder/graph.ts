@@ -1,7 +1,7 @@
 // Pure operations on the flow definition. The canvas reads and writes the same JSON that the engine runs (one format).
 import { withStepsVersion } from '../../engine/flow/steps-version';
 import { arrangeLayout, pointOf } from '../../engine/flow/arrange';
-import { BASE_SCHEMA_VERSION, NODE_PORTS, NODE_TYPES, VARIADIC_HANDLE } from '../../engine/flow/types';
+import { BASE_SCHEMA_VERSION, NODE_PORTS, NODE_TYPES, VARIADIC_HANDLE, normalInputHandle } from '../../engine/flow/types';
 import { translate } from '../i18n';
 import type { MessageKey } from '../i18n';
 import type { FlowDefinition, FlowEdge, FlowNode, NodeType } from '../../engine/flow/types';
@@ -64,7 +64,7 @@ export function resolvedEdges(def: FlowDefinition): ResolvedEdge[] {
     const tgt = find(def, e.target);
     const inputs = tgt ? NODE_PORTS[tgt.type].inputs : undefined;
     const firstIn = inputs?.kind === 'fixed' ? inputs.handles[0]?.name : 'in1';
-    return { ...e, id: edgeId(e), sourceHandle: e.sourceHandle ?? (src ? NODE_PORTS[src.type].outputs[0] : undefined) ?? 'out', targetHandle: e.targetHandle ?? firstIn ?? 'in' };
+    return { ...e, id: edgeId(e), sourceHandle: e.sourceHandle ?? (src ? NODE_PORTS[src.type].outputs[0] : undefined) ?? 'out', targetHandle: tgt ? normalInputHandle(tgt.type, e.targetHandle ?? firstIn ?? 'in') : (e.targetHandle ?? firstIn ?? 'in') };
   });
 }
 

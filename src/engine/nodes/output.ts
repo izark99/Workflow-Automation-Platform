@@ -179,7 +179,8 @@ export function checkOutputNodes(flow: Pick<FlowDefinition, 'nodes'>): void {
 export const outputNode: NodeModule = {
   type: 'output',
   compile: ({ node, inputs, effectiveDate, parameters }) => {
-    const input = inputs.in!;
+    // The old handle `in` is `in1` since Phase 10; the first connection is the table of the first sheet.
+    const input = (inputs.in1 ?? inputs.in)!;
     const s = parseOutputSettings(node.settings, node.id);
     const columns = s.columns ? s.columns.map((c) => requireColumn(input.columns, c, node.id)) : input.columns;
     for (const name of s.numberLikeText) {
