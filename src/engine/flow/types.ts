@@ -19,8 +19,10 @@ export const BINDINGS_SCHEMA_VERSION = 3;
 export const STEPS_SCHEMA_VERSION = 4;
 /** The latest format: an Output step with a print layout makes a definition version 5 (SPEC 16.1). */
 export const PRINT_SCHEMA_VERSION = 5;
-export const FLOW_SCHEMA_VERSION = 5;
-export const SUPPORTED_SCHEMA_VERSIONS = [1, 2, 3, 4, 5] as const;
+/** Version 6: an Output step holds `sheets`, one card for each connection (SPEC 17.2). */
+export const SHEETS_SCHEMA_VERSION = 6;
+export const FLOW_SCHEMA_VERSION = 6;
+export const SUPPORTED_SCHEMA_VERSIONS = [1, 2, 3, 4, 5, 6] as const;
 
 /** A setting that takes its value from a parameter of the flow. */
 export interface ParamBinding {

@@ -73,7 +73,7 @@ export const NOT_BINDABLE_SETTINGS: Readonly<Record<NodeType, Readonly<Record<st
   pivot: { rowKeys: 'A list of columns of the data.', columnSource: 'A column of the data.', value: 'A column of the data.', columns: 'Where the new columns come from, with its own settings.' },
   unpivot: { keep: 'A list of columns of the data.', unpivot: 'A list of columns of the data.' },
   append: {},
-  output: { columns: 'A list of columns of the data.', numberLikeText: 'A list of columns of the data.', sort: 'The rows of a list.', print: 'The print layout is an object: each of its fields takes a parameter (see `printBindable`), and a parameter also reaches a text through the token {param:key} (SPEC 16.1).' },
+  output: { columns: 'A list of columns of the data.', numberLikeText: 'A list of columns of the data.', sort: 'The rows of a list.', sheets: 'The sheets are a list of objects: the name and the print fields of each sheet take a parameter (see `sheetBindable`); the source of a sheet does not (SPEC 17.2).', print: 'The print layout is an object: each of its fields takes a parameter (see `printBindable`), and a parameter also reaches a text through the token {param:key} (SPEC 16.1).' },
   sql: { sql: 'SQL. Read parameters from the table params.' },
   sort: { keys: 'The rows of a list: a column or a formula with a direction.' },
   dedupe: { columns: 'A list of columns of the data.' },

@@ -9,6 +9,7 @@ import { BINDABLE_CONTAINERS, bindingObjectsIn, containsBindingKey, isParamBindi
 import {
   BINDINGS_SCHEMA_VERSION,
   FLOW_SCHEMA_VERSION,
+  SHEETS_SCHEMA_VERSION,
   NEW_STEP_TYPES,
   PRINT_SCHEMA_VERSION,
   STEPS_SCHEMA_VERSION,
@@ -134,6 +135,7 @@ export function validateFlow(input: unknown): FlowValidation {
   checkBindings(input.schemaVersion, nodes, parameters, errors);
   checkStepVersions(input.schemaVersion, nodes, errors);
   checkPrintLayouts(input.schemaVersion, nodes, parameters, errors);
+  checkSheetsVersion(input.schemaVersion, nodes, errors);
 
   const validEdges: FlowEdge[] = [];
   input.edges.forEach((raw: unknown, index: number) => {
@@ -339,6 +341,14 @@ function checkStepVersions(schemaVersion: unknown, nodes: FlowNode[], errors: Fl
   for (const node of nodes) {
     if (!(NEW_STEP_TYPES as readonly string[]).includes(node.type)) continue;
     errors.push({ ...paramError('engine.stepNeedsV4', { step: node.label ?? node.id, type: node.type }), nodeId: node.id });
+  }
+}
+
+/** An Output step with `sheets` needs schemaVersion 6 (SPEC 17.2 item 4). */
+function checkSheetsVersion(schemaVersion: unknown, nodes: FlowNode[], errors: FlowError[]): void {
+  if (typeof schemaVersion === 'number' && schemaVersion >= SHEETS_SCHEMA_VERSION) return;
+  for (const node of nodes) {
+    if (node.type === 'output' && node.settings.sheets !== undefined) errors.push({ ...paramError('engine.sheetsNeedV6', { step: node.label ?? node.id }), nodeId: node.id });
   }
 }
 

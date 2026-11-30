@@ -27,6 +27,7 @@ export const ENGINE_MESSAGES = {
   'engine.bindNeedsV3': 'Step "{step}" uses a parameter in "{setting}", which needs schemaVersion 3. Set schemaVersion to 3, or give the setting a fixed value.',
   'engine.stepNeedsV4': 'Step "{step}" is a {type} step, which needs schemaVersion 4. Set schemaVersion to 4, or remove the step.',
   'engine.printNeedsV5': 'Step "{step}" has a print layout, which needs schemaVersion 5. Set schemaVersion to 5, or turn the print layout off and remove it.',
+  'engine.sheetsNeedV6': 'Step "{step}" has sheets, which need schemaVersion 6. Set schemaVersion to 6, or remove the sheets.',
   'engine.printToken': 'Step "{step}": {token} in {where} is not a token. Use one of: {tokens}.',
   'engine.printParam': 'Step "{step}": {token} in {where} names the parameter "{key}", which the flow does not have. Add the parameter, or use another token.',
   'engine.printTooManyRows': 'Sheet "{sheet}" has {rows} rows, and a print layout is for reports of up to {max} rows. Turn the print layout off for this sheet, or filter the table to fewer rows.',

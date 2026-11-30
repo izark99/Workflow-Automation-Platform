@@ -7,18 +7,37 @@ import { EngineError } from '../types';
 import { requireColumn } from './columns';
 import type { NodeModule } from './types';
 
-export interface OutputSettings {
-  /** Logical name of the output file. Steps with the same name write sheets of one workbook. */
-  file: string;
-  format: 'xlsx' | 'csv';
-  /** Sheet name. Needed for xlsx. */
-  sheet: string | undefined;
+/** The most sheets that one Output step writes (SPEC 17.2 item 6). */
+export const MAX_SHEETS = 20;
+
+/** What one sheet of the file holds: where its table comes from and how it is written. */
+export interface SheetSettings {
+  /** `stepId:handle` of the step output that the sheet takes its table from. Undefined for the old shape, where the connection says it; empty while a card has none. */
+  source: string | undefined;
+  /** Sheet name. Undefined for csv. */
+  name: string | undefined;
   sort: { column?: string; expression?: string; direction: 'asc' | 'desc' }[];
   /** Columns written in this order. All columns when unset. */
   columns: string[] | undefined;
   /** Text columns whose plain-number values are written as numbers (D27). */
   numberLikeText: string[];
-  /** The print layout (SPEC 16.1). Undefined when the step has none. */
+  /** The print layout (SPEC 16.1). Undefined when the sheet has none. */
+  print: PrintSettings | undefined;
+}
+
+export interface OutputSettings {
+  /** Logical name of the output file. Steps with the same name write sheets of one workbook. */
+  file: string;
+  format: 'xlsx' | 'csv';
+  /** `single`: the settings of one sheet at the top (every definition before Phase 10). `sheets`: one card for each connection (schemaVersion 6). */
+  shape: 'single' | 'sheets';
+  /** The sheets of the step, in the order of the file: one for the old shape, one for each card otherwise. */
+  sheets: SheetSettings[];
+  /** The fields of the first sheet, for code that still reads one sheet: `sheet` is its name. */
+  sheet: string | undefined;
+  sort: SheetSettings['sort'];
+  columns: string[] | undefined;
+  numberLikeText: string[];
   print: PrintSettings | undefined;
 }
 
@@ -34,26 +53,15 @@ function printOf(raw: unknown, bad: (rule: string) => never): PrintSettings | un
 }
 
 const SHEET_NAME = /^[^[\]:*?/\\]{1,31}$/;
+const SHEET_NAME_RULE = 'a sheet name of 1 to 31 characters, without [ ] : * ? / \\ and not starting or ending with an apostrophe';
+const OLD_SHEET_KEYS = ['sheet', 'sort', 'columns', 'numberLikeText', 'print'] as const;
 
-export function parseOutputSettings(raw: Record<string, unknown>, nodeId: string): OutputSettings {
-  const bad = (rule: string): never => {
-    throw new EngineError('invalid_settings', `Output step "${nodeId}": ${rule} Change it in the step settings.`, nodeId);
-  };
+/** The sort, columns, number-like text and print layout of one sheet (the same rules for the old shape and a card). */
+function parseSheetFields(raw: Record<string, unknown>, bad: (rule: string) => never): Pick<SheetSettings, 'sort' | 'columns' | 'numberLikeText' | 'print'> {
   const names = (v: unknown, what: string): string[] => {
     if (!Array.isArray(v) || v.some((x) => typeof x !== 'string' || x === '')) return bad(`"${what}" must be a list of column names.`);
     return v as string[];
   };
-  const file = raw.file ?? 'Result';
-  if (typeof file !== 'string' || file.trim() === '') bad('"file" must be a non-empty name.');
-  const format: unknown = raw.format ?? 'xlsx';
-  if (format !== 'xlsx' && format !== 'csv') bad('"format" must be xlsx or csv.');
-  let sheet: string | undefined;
-  if (format === 'xlsx') {
-    if (typeof raw.sheet !== 'string' || !SHEET_NAME.test(raw.sheet) || /^'|'$/.test(raw.sheet)) {
-      bad('"sheet" must be a sheet name of 1 to 31 characters, without [ ] : * ? / \\ and not starting or ending with an apostrophe.');
-    }
-    sheet = raw.sheet as string;
-  }
   const sort = (raw.sort ?? []) as unknown;
   if (!Array.isArray(sort)) bad('"sort" must be a list.');
   const parsedSort = (sort as unknown[]).map((s, i) => {
@@ -71,13 +79,63 @@ export function parseOutputSettings(raw: Record<string, unknown>, nodeId: string
     bad('"columns" must list at least one column, each once.');
   }
   return {
-    file: file as string,
-    format: format as OutputSettings['format'],
-    sheet,
     sort: parsedSort,
     columns,
     numberLikeText: raw.numberLikeText === undefined ? [] : names(raw.numberLikeText, 'numberLikeText'),
     print: printOf(raw.print, bad),
+  };
+}
+
+const validName = (v: unknown): v is string => typeof v === 'string' && SHEET_NAME.test(v) && !/^'|'$/.test(v);
+
+export function parseOutputSettings(raw: Record<string, unknown>, nodeId: string): OutputSettings {
+  const fail = (rule: string): never => {
+    throw new EngineError('invalid_settings', `Output step "${nodeId}": ${rule} Change it in the step settings.`, nodeId);
+  };
+  const file = raw.file ?? 'Result';
+  if (typeof file !== 'string' || file.trim() === '') fail('"file" must be a non-empty name.');
+  const format: unknown = raw.format ?? 'xlsx';
+  if (format !== 'xlsx' && format !== 'csv') fail('"format" must be xlsx or csv.');
+  let sheets: SheetSettings[];
+  let shape: OutputSettings['shape'] = 'single';
+  if (raw.sheets === undefined) {
+    let name: string | undefined;
+    if (format === 'xlsx') {
+      if (!validName(raw.sheet)) fail(`"sheet" must be ${SHEET_NAME_RULE}.`);
+      name = raw.sheet as string;
+    }
+    sheets = [{ source: undefined, name, ...parseSheetFields(raw, fail) }];
+  } else {
+    shape = 'sheets';
+    const old = OLD_SHEET_KEYS.filter((k) => raw[k] !== undefined);
+    if (old.length > 0) fail(`the settings ${old.map((k) => `"${k}"`).join(', ')} belong to a sheet and cannot be beside "sheets". Move them into a sheet, or remove "sheets".`);
+    if (format !== 'xlsx') fail('"sheets" needs the format xlsx: a csv file has one table. Use the format xlsx, or remove "sheets".');
+    if (!Array.isArray(raw.sheets)) return fail('"sheets" must be a list of sheets.');
+    if (raw.sheets.length === 0) fail('"sheets" must list at least one sheet.');
+    if (raw.sheets.length > MAX_SHEETS) fail(`"sheets" lists ${raw.sheets.length} sheets, and a step writes at most ${MAX_SHEETS} sheets. Remove sheets, or use a second Output step with the same file name.`);
+    sheets = (raw.sheets as unknown[]).map((card, i) => {
+      let label = `Sheet ${i + 1}`;
+      const bad = (rule: string): never => fail(`${label}: ${rule}`);
+      if (typeof card !== 'object' || card === null || Array.isArray(card)) return bad('a sheet must be an object.');
+      const o = card as Record<string, unknown>;
+      if (typeof o.name === 'string') label = `Sheet ${i + 1} ("${o.name}")`;
+      if (!validName(o.name)) bad(`"name" must be ${SHEET_NAME_RULE}.`);
+      const src = o.source;
+      if (typeof src !== 'string' || (src !== '' && !/^.+:.+$/.test(src))) bad('"source" must be the step and output that the sheet takes its table from, written as step:output.');
+      return { source: src as string, name: o.name as string, ...parseSheetFields(o, bad) };
+    });
+  }
+  const first = sheets[0]!;
+  return {
+    file: file as string,
+    format: format as OutputSettings['format'],
+    shape,
+    sheets,
+    sheet: first.name,
+    sort: first.sort,
+    columns: first.columns,
+    numberLikeText: first.numberLikeText,
+    print: first.print,
   };
 }
 

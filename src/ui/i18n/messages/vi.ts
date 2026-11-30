@@ -1589,6 +1589,7 @@ export const vi: Record<MessageKey, string> = {
   'engine.bindNeedsV3': 'Bước "{step}" dùng tham số trong "{setting}", nên cần schemaVersion 3. Hãy đặt schemaVersion là 3, hoặc nhập một giá trị cố định cho thiết lập.',
   'engine.stepNeedsV4': 'Bước "{step}" là bước {type}, nên cần schemaVersion 4. Hãy đặt schemaVersion là 4, hoặc xoá bước đó.',
   'engine.printNeedsV5': 'Bước "{step}" có bố cục in, nên cần schemaVersion 5. Hãy đặt schemaVersion là 5, hoặc tắt bố cục in và xoá nó.',
+  'engine.sheetsNeedV6': 'Bước "{step}" có các trang tính, nên cần schemaVersion 6. Hãy đặt schemaVersion là 6, hoặc xoá các trang tính.',
   'engine.printToken': 'Bước "{step}": {token} trong {where} không phải là một thẻ. Hãy dùng một trong: {tokens}.',
   'engine.printParam': 'Bước "{step}": {token} trong {where} dùng tham số "{key}", mà luồng không có. Hãy thêm tham số đó, hoặc dùng thẻ khác.',
   'engine.printTooManyRows': 'Trang tính "{sheet}" có {rows} dòng, còn bố cục in chỉ dành cho báo cáo tối đa {max} dòng. Hãy tắt bố cục in của trang tính này, hoặc lọc bảng còn ít dòng hơn.',
