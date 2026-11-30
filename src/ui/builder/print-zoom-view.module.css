@@ -1,0 +1,66 @@
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  height: 100%;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.pageText {
+  min-width: 96px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink-muted);
+}
+
+/* The one scrolling region: the page is centred when it is smaller than the region and scrolls when it is larger. A drag pans it. */
+.region {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  scroll-behavior: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
+}
+
+.region[data-pan='true'] {
+  cursor: grab;
+}
+
+.region[data-panning='true'] {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.page {
+  margin: auto;
+  box-sizing: content-box;
+  flex: none;
+}
+
+.live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

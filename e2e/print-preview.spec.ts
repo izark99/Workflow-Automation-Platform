@@ -116,7 +116,7 @@ test.describe('Print preview', () => {
     await open.click();
     const dialog = page.getByRole('dialog', { name: /Print preview of/ });
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('img')).toHaveCount(2);
+    await expect(dialog.getByRole('img')).toHaveCount(1);
     const small = await preview(page).getByRole('img').first().boundingBox();
     const large = await dialog.getByRole('img').first().boundingBox();
     expect(large!.width).toBeGreaterThan(small!.width * 1.5);

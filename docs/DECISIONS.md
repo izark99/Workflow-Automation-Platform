@@ -1343,3 +1343,5 @@ Harold asked that the Output step offers how many sheets, and for each sheet whi
 ## D147 The zoom levels include 25 %
 
 SPEC 17.1 item 2 lists the levels of the dropdown from 50 % to 400 % and says the range is 25 % to 400 %. The model (`print-zoom.ts`) uses the levels 25, 50, 75, 100, 125, 150, 200, 300 and 400, so that `+` and `-` reach the whole range and the bar has a 25 % state with a disabled button (T10.4). A fit value (Fit width, Fit page, or the scale after Ctrl and wheel) is clamped to the range; stepping from a value that is not a level goes to the next level strictly above or below. The mode (fit width, fit page, fixed) is kept apart from the scale so that a fit follows the size of the dialog.
+
+The "Fit" button of the zoom bar (SPEC 17.1 item 2) is Fit page; Fit width has its own entry in the level list and the key `0`. The large dialog shows one page at a time, so the e2e test of D-print-preview that expected two page boxes in the dialog now expects one.

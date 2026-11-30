@@ -391,7 +391,7 @@ and the Test tab, the Run screen, the journeys; then the quality pass. Every tas
 
 Zoom (SPEC 17.1)
 - [x] T10.1 The zoom model, pure (`src/ui/builder/print-zoom.ts`, no React): the levels (25 to 400 %), "Fit width" and "Fit page" from the size of the area and the paper, step up and down, the clamp, and zoom around a point (the point under the pointer stays under it). Unit tests first, including a paper that is wider than high and landscape.
-- [ ] T10.2 The zoom bar and the scroll region in the large dialog: the buttons, the level list, `+` `-` `0`, Ctrl and wheel, the pinch (Ctrl and wheel), the arrows and the wheel to scroll, the drag to pan, the live region, the disabled limits, reduced motion; the page stepper with its keys; the level kept when the page changes. e2e for each way to zoom and to step.
+- [x] T10.2 The zoom bar and the scroll region in the large dialog: the buttons, the level list, `+` `-` `0`, Ctrl and wheel, the pinch (Ctrl and wheel), the arrows and the wheel to scroll, the drag to pan, the live region, the disabled limits, reduced motion; the page stepper with its keys; the level kept when the page changes. e2e for each way to zoom and to step.
 - [ ] T10.3 The page boxes of the Test tab open the dialog on their page; the drawing is sharp at 400 % (an e2e checks that the font size of a text of the page grows with the level and that no raster is used); the time of a change of level for a page of 60 rows is measured by `npm run perf:print` and written in `docs/PRINT_PERF.md`, and an e2e holds it to 100 ms.
 - [ ] T10.4 Routes of the UI rules for the zoom bar in each state (100 %, a large level with the pan cursor, 25 % and 400 % with a disabled button, the page stepper at the first and last page) in both themes with the pseudo-locale check; `docs/DESIGN.md` is current.
 
@@ -571,6 +571,11 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 - [x] T9.23 `dropLastRows` for the Input step (SPEC 13.2, D143): engine setting (xlsx and csv), analysis proposal (the last 1 or 2 rows are sums), line in the analysis panel, field in the form, messages en and vi, layout fixtures `trailing-total` and `trailing-totals`. Then the full gates again.
 
 ## Log
+
+### 2026-11-30 T10.2 The zoom bar and the page stepper
+Changed: src/ui/builder/print-zoom-view.tsx and .module.css (zoom bar, one scrolling region, drag to pan, Ctrl and wheel around the pointer, keys, page stepper, live region), print-preview.tsx (Sheet takes a fixed scale; the dialog uses the view), catalog keys en and vi, e2e/print-zoom.spec.ts (7 tests), e2e/print-preview.spec.ts (dialog shows one page).
+Gates run: check PASS (141 files, 2866 tests); e2e print-zoom and print-preview specs PASS (19 tests). Full test:e2e and ui-rules not yet run (T10.4, T10.15, T10.16).
+Next: T10.3.
 
 ### 2026-11-30 T10.1 The zoom model
 Changed: src/ui/builder/print-zoom.ts, print-zoom.test.ts, docs/DECISIONS.md (D147).
