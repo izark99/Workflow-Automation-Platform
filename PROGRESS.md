@@ -410,7 +410,7 @@ Output with several sheets (SPEC 17.2)
 Quality pass
 - [x] T10.13 The Vietnamese texts of every key of the phase and the catalog test; `docs/SPEC.md` and `docs/DESIGN.md` updated where the build chose something else, with the reason in `docs/DECISIONS.md`.
 - [x] T10.14 `docs/DEPLOY.md`: "Upgrade to Phase 10" (no migration, no function; deploy the app; a check list: a preview zoomed in the dialog; a workbook of one Output step with three sheets opened in Excel; an old flow run again). `scripts/deploy-doc.test.ts` updated.
-- [ ] T10.15 UI review of the new and changed screens in both themes (the group Sheets in each state, the sheet tabs, the zoom bar, the large dialog at 400 %, the Output card with several sheets); findings in `docs/UI_AUDIT_P10.md` become tasks T10.15a, T10.15b... fixed before the final run; `npm run test:ui-rules` in full.
+- [x] T10.15 UI review of the new and changed screens in both themes (the group Sheets in each state, the sheet tabs, the zoom bar, the large dialog at 400 %, the Output card with several sheets); findings in `docs/UI_AUDIT_P10.md` become tasks T10.15a, T10.15b... fixed before the final run; `npm run test:ui-rules` in full.
 - [x] T10.15a The counts under the canvas and in the Flows list count the sheets of every Output step (UI audit P10, finding 1). Tests first: `outputSheetCount`, `countSteps`; the e2e of the canvas card checks "3 steps, 2 output sheets".
 - [x] T10.15b The space around the page of the zoom view is 24 px, on the spacing scale (finding 2).
 - [ ] T10.16 Final run: `npm ci`, then `npm run gates` (seven gates) and `npm run test:acceptance:pages`; check `git status --porcelain testcase` and `git diff main -- flows/monthly-timesheet.flow.json src/store supabase` are empty; set `STATUS: COMPLETE` only if both pass. Consult the advisor before the last tick if one is enabled; if none is, say so in the log.
@@ -575,6 +575,11 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 - [x] T9.23 `dropLastRows` for the Input step (SPEC 13.2, D143): engine setting (xlsx and csv), analysis proposal (the last 1 or 2 rows are sums), line in the analysis panel, field in the form, messages en and vi, layout fixtures `trailing-total` and `trailing-totals`. Then the full gates again.
 
 ## Log
+
+### 2026-11-30 T10.15 UI review of Phase 10
+Changed: docs/UI_AUDIT_P10.md (36 audits in both themes, screenshots at 2,300 px; 7 findings: 1 medium, 6 low), T10.15a (the line under the canvas and the line of the Flows list count the sheets of every Output step: `outputSheetCount`, `countSteps`), T10.15b (the space around the page of the zoom view is 24 px).
+Gates run: check PASS (148 files, 2996 tests); e2e sheets-test-tab, flows and builder specs PASS (23); npm run test:ui-rules exit 0, 7,779 passed (light 1280, light 1440, dark 1440), with the zoom bar, the group Sheets and the sheet tabs routes.
+Next: T10.16 (final run).
 
 ### 2026-11-30 T10.14 Deploy notes for Phase 10
 Changed: docs/DEPLOY.md ("Upgrade to Phase 10": no migration, no function, no backup, no new dependency, deploy the app, a check list of a preview zoomed in the dialog, a workbook of one Output step with three sheets opened in Excel, and an old flow run again; what a roll back does), scripts/deploy-doc.test.ts (a test of the section, and that migrations stop at 21).
