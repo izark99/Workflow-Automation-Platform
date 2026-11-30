@@ -1,6 +1,6 @@
 import { bindableSetting } from '../../../engine/flow/bindable';
 import type { BindableSetting } from '../../../engine/flow/bindable';
-import { isParamBinding } from '../../../engine/flow/bindings';
+import { bindingPaths, deleteAt, getAt, isParamBinding } from '../../../engine/flow/bindings';
 import type { FlowParameter, ParameterType, ParameterValue } from '../../../engine/flow/parameters';
 import { resolveBindings } from '../../../engine/flow/resolve-bindings';
 import { resolveParameterValues } from '../../../engine/flow/parameter-values';
@@ -55,8 +55,10 @@ export interface StepBindingResult {
  */
 export function stepBindingResults(step: FlowNode, parameters: readonly FlowParameter[], values: ParameterValues): StepBindingResult[] {
   const out: StepBindingResult[] = [];
-  for (const [setting, value] of Object.entries(step.settings)) {
-    if (!isParamBinding(value) || !bindableSetting(step.type, setting)) continue;
+  const paths = bindingPaths(step.settings);
+  for (const setting of paths) {
+    if (!bindableSetting(step.type, setting)) continue;
+    const value = getAt(step.settings, setting) as { $param: string };
     const key = value.$param;
     const param = parameters.find((p) => p.key === key);
     const fail = (e: unknown): StepBindingResult => {
@@ -64,11 +66,14 @@ export function stepBindingResults(step: FlowNode, parameters: readonly FlowPara
       return { setting, key, param, outcome: { ok: false, error: errorText(e) } };
     };
     try {
-      // The step alone, with only this setting, so that each setting reports its own problem.
+      // The step alone, with only this binding, so that each setting reports its own problem.
       const resolved = resolveParameterValues(param ? [param] : [], values);
-      const one = { schemaVersion: 3 as const, nodes: [{ ...step, settings: { [setting]: value } }], edges: [] };
+      let only = step.settings;
+      for (const other of paths) if (other !== setting) only = deleteAt(only, other);
+      const one = { schemaVersion: 5 as const, nodes: [{ ...step, settings: only }], edges: [] };
       const result = resolveBindings(one, resolved).nodes[0]!.settings;
-      out.push({ setting, key, param, outcome: { ok: true, value: setting in result ? (result[setting] as ParameterValue) : null } });
+      const got = getAt(result, setting);
+      out.push({ setting, key, param, outcome: { ok: true, value: got === undefined ? null : (got as ParameterValue) } });
     } catch (e) {
       out.push(fail(e));
     }

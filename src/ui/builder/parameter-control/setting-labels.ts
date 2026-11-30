@@ -18,8 +18,40 @@ export const SETTING_LABEL_KEYS: Readonly<Partial<Record<NodeType, Readonly<Reco
   check: { stop: 'builder.check.stop' },
 };
 
+const PRINT_LABEL_KEYS: Readonly<Record<string, MessageKey>> = {
+  enabled: 'builder.print.title',
+  paper: 'builder.print.paper',
+  orientation: 'builder.print.orientation',
+  margins: 'builder.print.margins',
+  fitWidth: 'builder.print.fitWidth',
+  repeatHeader: 'builder.print.repeatHeader',
+  pageNumbers: 'builder.print.pageNumbers',
+  dateLine: 'builder.print.dateLine',
+};
+const PRINT_ROW_KEYS: Readonly<Record<string, MessageKey>> = {
+  'header.text': 'builder.print.lineText',
+  'header.align': 'builder.print.align',
+  'header.bold': 'builder.print.bold',
+  'header.size': 'builder.print.size',
+  'signers.title': 'builder.print.signerTitle',
+  'signers.line': 'builder.print.signerLine',
+  'signers.name': 'builder.print.signerName',
+};
+
+/** The label of a field of the print layout: "Paper", or "Header line 2" (the field of a row is named with its number). */
+function printLabel(path: string): string | undefined {
+  const parts = path.split('.');
+  if (parts.length === 2) {
+    const key = PRINT_LABEL_KEYS[parts[1]!];
+    return key ? translate(key) : undefined;
+  }
+  const key = PRINT_ROW_KEYS[`${parts[1]}.${parts[3]}`];
+  return key ? translate('common.numbered', { label: translate(key), n: Number(parts[2]) + 1 }) : undefined;
+}
+
 /** The label of a setting, in the current language; the setting's own name when it has none. */
 export function settingLabel(type: NodeType, name: string): string {
+  if (type === 'output' && name.startsWith('print.')) return printLabel(name) ?? name;
   const key = SETTING_LABEL_KEYS[type]?.[name];
   return key ? translate(key) : name;
 }

@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { defaultPrintSettings } from '../../../engine/output/print/settings';
 import { outputFromSettings, outputToSettings } from './output-logic';
-import { addHeaderLine, addSigner, hasPrintErrors, patchLine, printErrors, printFromSettings, switchPrint, textError, MAX_HEADER_LINES, MAX_SIGNERS } from './print-logic';
+import { addHeaderLine, addSigner, displayPrint, hasPrintErrors, MAX_HEADER_LINES, MAX_SIGNERS, patchLine, printErrors, printFromSettings, removeLine, removeSigner, setField, switchPrint, textError } from './print-logic';
+import type { RawPrint } from './print-logic';
+
+const defaults = (): RawPrint => ({ ...defaultPrintSettings() });
+const lines = (p: RawPrint) => p.header as Record<string, unknown>[];
+const signers = (p: RawPrint) => p.signers as Record<string, unknown>[];
 
 describe('the switch', () => {
   it('turns on with the defaults, and keeps the settings when it is turned off and on again', () => {
     const on = switchPrint(null, true)!;
     expect(on).toEqual(defaultPrintSettings());
-    const changed = { ...on, paper: 'A3' as const };
+    const changed = setField(on, 'paper', 'A3');
     const off = switchPrint(changed, false)!;
     expect(off.enabled).toBe(false);
     expect(off.paper).toBe('A3');
@@ -18,17 +23,45 @@ describe('the switch', () => {
 
 describe('the lines and the signers', () => {
   it('the first line is centred, bold and large; the next ones are plain; at most 6 lines and 5 signers', () => {
-    let p = defaultPrintSettings();
+    let p = defaults();
     p = addHeaderLine(p);
-    expect(p.header[0]).toEqual({ text: '', align: 'center', bold: true, size: 'large' });
+    expect(lines(p)[0]).toEqual({ text: '', align: 'center', bold: true, size: 'large' });
     p = addHeaderLine(p);
-    expect(p.header[1]).toEqual({ text: '', align: 'left', bold: false, size: 'normal' });
+    expect(lines(p)[1]).toEqual({ text: '', align: 'left', bold: false, size: 'normal' });
     for (let i = 0; i < 10; i++) p = addHeaderLine(p);
-    expect(p.header).toHaveLength(MAX_HEADER_LINES);
+    expect(lines(p)).toHaveLength(MAX_HEADER_LINES);
     for (let i = 0; i < 10; i++) p = addSigner(p);
-    expect(p.signers).toHaveLength(MAX_SIGNERS);
-    expect(p.signers[0]!.line).toBe('(Ký, ghi rõ họ tên)');
-    expect(patchLine(p, 1, { bold: true }).header[1]!.bold).toBe(true);
+    expect(signers(p)).toHaveLength(MAX_SIGNERS);
+    expect(signers(p)[0]!.line).toBe('(Ký, ghi rõ họ tên)');
+    expect(lines(patchLine(p, 1, { bold: true }))[1]!.bold).toBe(true);
+  });
+  it('a binding stays with its line when another line is removed: the edits are made on the stored layout', () => {
+    let p = addHeaderLine(addHeaderLine(defaults()));
+    p = { ...p, header: [{ ...lines(p)[0] }, { ...lines(p)[1], text: { $param: 'title' } }] };
+    p = removeLine(p, 0);
+    expect(lines(p)).toHaveLength(1);
+    expect(lines(p)[0]!.text).toEqual({ $param: 'title' });
+    let q = addSigner(addSigner(defaults()));
+    q = { ...q, signers: [{ ...signers(q)[0] }, { ...signers(q)[1], name: { $param: 'who' } }] };
+    expect(signers(removeSigner(q, 0))[0]!.name).toEqual({ $param: 'who' });
+  });
+});
+
+describe('the layout as the group shows it', () => {
+  it('shows a bound field as the placeholder of the field, and reads the rest as it is', () => {
+    const p = displayPrint({ ...defaults(), enabled: { $param: 'on' }, paper: { $param: 'p' }, orientation: 'landscape', header: [{ text: { $param: 't' }, align: 'right', bold: { $param: 'b' }, size: 'large' }], signers: [{ title: { $param: 'w' }, line: '(Ký)', name: '' }] })!;
+    expect(p).toMatchObject({ enabled: true, paper: 'A4', orientation: 'landscape' });
+    expect(p.header[0]).toEqual({ text: '', align: 'right', bold: false, size: 'large' });
+    expect(p.signers[0]).toMatchObject({ title: '', line: '(Ký)' });
+  });
+  it('is null for no layout, and reads a stored layout leniently, with the default for a value that does not read', () => {
+    expect(displayPrint(null)).toBeNull();
+    expect(displayPrint({ paper: 'B5', header: 'x' })).toMatchObject({ paper: 'A4', header: [] });
+  });
+  it('does not hide for a text that is too long, or a date line without a signer: the error is shown under the field', () => {
+    const long = displayPrint({ ...defaults(), header: [{ text: 'x'.repeat(300), align: 'left', bold: false, size: 'normal' }], dateLine: 'Ngày' })!;
+    expect(long.header[0]!.text).toHaveLength(300);
+    expect(long.dateLine).toBe('Ngày');
   });
 });
 
@@ -41,11 +74,15 @@ describe('the errors', () => {
     expect(textError('a'.repeat(201), [])).toContain('201 characters');
   });
   it('a date line without a signer is an error under the date line', () => {
-    const p = { ...defaultPrintSettings(), dateLine: 'Ngày {day}' };
-    const e = printErrors(p, []);
+    const p = { ...defaults(), dateLine: 'Ngày {day}' };
+    const e = printErrors(displayPrint(p)!, []);
     expect(e.dateLine).toContain('needs a signer');
     expect(hasPrintErrors(e)).toBe(true);
-    expect(hasPrintErrors(printErrors(addSigner(p), []))).toBe(false);
+    expect(hasPrintErrors(printErrors(displayPrint(addSigner(p))!, []))).toBe(false);
+  });
+  it('does not check a bound text: the value comes with a run', () => {
+    const p = { ...defaults(), header: [{ text: { $param: 'title' }, align: 'left', bold: false, size: 'normal' }] };
+    expect(hasPrintErrors(printErrors(displayPrint(p)!, []))).toBe(false);
   });
 });
 
@@ -61,7 +98,13 @@ describe('the settings of the Output step', () => {
     expect((off.print as { enabled: boolean }).enabled).toBe(false);
     expect(outputToSettings({ ...back, print: null }, stored).settings!.print).toBeUndefined();
   });
-  it('a stored layout that does not parse is read as none', () => {
-    expect(printFromSettings({ paper: 'B5' })).toBeNull();
+  it('keeps the bindings of the layout when the form stores it', () => {
+    const raw = { ...defaults(), paper: { $param: 'p' } };
+    const v = outputFromSettings({ file: 'R', format: 'xlsx', sheet: 'S', print: raw });
+    expect((outputToSettings(v, {}).settings!.print as RawPrint).paper).toEqual({ $param: 'p' });
+  });
+  it('reads a stored layout as an object, also one that does not read (the engine names the fault on a run)', () => {
+    expect(printFromSettings({ paper: 'B5' })).toEqual({ paper: 'B5' });
+    expect(printFromSettings(undefined)).toBeNull();
   });
 });

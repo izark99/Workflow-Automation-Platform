@@ -4,8 +4,8 @@ import { MAX_PARAMETER_KEY_LENGTH, PARAMETER_KEY, PARAMETER_TYPES, fitsParameter
 import type { FlowParameter, ParameterType } from './parameters';
 import { parsePrintSettings, PrintSettingsError } from '../output/print/settings';
 import { PRINT_TOKENS, printTokenProblems } from '../output/print/tokens';
-import { isBindable } from './bindable';
-import { containsBindingKey, isParamBinding } from './bindings';
+import { isBindable, withBindingPlaceholders } from './bindable';
+import { BINDABLE_CONTAINERS, bindingObjectsIn, containsBindingKey, isParamBinding } from './bindings';
 import {
   BINDINGS_SCHEMA_VERSION,
   FLOW_SCHEMA_VERSION,
@@ -354,7 +354,8 @@ function checkPrintLayouts(schemaVersion: unknown, nodes: FlowNode[], parameters
     }
     let print: ReturnType<typeof parsePrintSettings>;
     try {
-      print = parsePrintSettings(node.settings.print);
+      // A field that holds a parameter is checked as the value it can take (the placeholder of the field): the value comes with a run.
+      print = parsePrintSettings(withBindingPlaceholders({ nodes: [{ type: node.type, settings: node.settings }] }).nodes[0]!.settings.print);
     } catch (e) {
       if (e instanceof PrintSettingsError) {
         errors.push({ code: 'invalid_print_layout', message: `Output step "${step}": ${e.message} Change it in the print layout of the step.`, nodeId: node.id });
@@ -380,19 +381,25 @@ function checkBindings(schemaVersion: unknown, nodes: FlowNode[], parameters: Fl
     const add = (id: EngineMessageId, params: MessageParams): void => {
       errors.push({ ...paramError(id, { step, ...params }), nodeId: node.id });
     };
+    // One binding: its shape, the version of the schema, that the setting takes a parameter, and that the parameter exists.
+    const check = (setting: string, value: unknown): void => {
+      if (!isParamBinding(value)) {
+        add('engine.bindShape', { setting });
+        return;
+      }
+      if (typeof schemaVersion !== 'number' || schemaVersion < BINDINGS_SCHEMA_VERSION) add('engine.bindNeedsV3', { setting });
+      if (!isBindable(node.type, setting)) {
+        add('engine.bindNotHere', { setting });
+        return;
+      }
+      if (!known.has(value.$param)) add('engine.bindUnknown', { setting, key: value.$param });
+    };
     for (const [setting, value] of Object.entries(node.settings)) {
-      if (isRecord(value) && '$param' in value) {
-        if (!isParamBinding(value)) {
-          add('engine.bindShape', { setting });
-          continue;
-        }
-        if (typeof schemaVersion !== 'number' || schemaVersion < BINDINGS_SCHEMA_VERSION) add('engine.bindNeedsV3', { setting });
-        if (!isBindable(node.type, setting)) {
-          add('engine.bindNotHere', { setting });
-          continue;
-        }
-        if (!known.has(value.$param)) add('engine.bindUnknown', { setting, key: value.$param });
-      } else if (containsBindingKey(value)) add('engine.bindNotHere', { setting });
+      if (BINDABLE_CONTAINERS.includes(setting) && node.type === 'output' && isRecord(value)) {
+        // The fields of the print layout take a parameter one by one: each `$param` object is checked at its own path.
+        for (const b of bindingObjectsIn(value, setting)) check(b.path, b.value);
+      } else if (isRecord(value) && '$param' in value) check(setting, value);
+      else if (containsBindingKey(value)) add('engine.bindNotHere', { setting });
     }
   }
 }

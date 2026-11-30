@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FlowDefinition, FlowNode } from '../../engine/flow/types';
 import type { ParameterValue } from '../../engine/flow/parameters';
+import type { ParameterValues } from '../../engine/flow/parameter-values';
 import { parametersUsedBy } from '../../engine/flow/parameters-used';
 import type { FileSource } from '../../engine/input/load';
 import { checkFileSize } from '../../engine/size-guard';
@@ -8,7 +9,11 @@ import { EngineError } from '../../engine/types';
 import type { RefTable } from '../../engine/versions';
 import { Button, Chip, Icon, ChipGroup, DatePicker, EmptyState, ErrorState, InfoTip, QuietWarning, SkeletonTable, PreviewTable } from '../components';
 import { bindableSetting } from '../../engine/flow/bindable';
+import { getAt } from '../../engine/flow/bindings';
 import { parametersOf } from '../../engine/flow/parameters';
+import type { FlowParameter } from '../../engine/flow/parameters';
+import { resolveBindings } from '../../engine/flow/resolve-bindings';
+import { resolveParameterValues } from '../../engine/flow/parameter-values';
 import { AnalysisPanel } from './analyze/analysis-panel';
 import { ParameterControl } from './parameter-control/parameter-control';
 import { stepBindingResults } from './parameter-control/parameter-control-logic';
@@ -63,7 +68,6 @@ export function StepPreview({ flowName, definition, step, files, onFile, refTabl
   const [report, setReport] = useState<ReportState>({ status: 'idle' });
   const [printLarge, setPrintLarge] = useState(false);
   const target = previewTarget(definition, step, handle);
-  const print = printOf(step);
 
   // Leaving the step or the tab cancels a running preview and forgets its rows.
   useEffect(() => () => abort.current?.abort(), []);
@@ -80,6 +84,8 @@ export function StepPreview({ flowName, definition, step, files, onFile, refTabl
   // What each setting of this step that uses a parameter gets from the test values: the value, or the reason it cannot be used.
   const bound = stepBindingResults(step, parametersOf(definition), values);
   const key = previewKey(target.definition, target.nodeId, target.handle, date) + JSON.stringify(values);
+  // The layout with the test values put in the fields that hold a parameter (SPEC 13.3): the preview draws what a run with these values writes.
+  const print = printOf(step, parametersOf(definition), values);
 
   const run = async (part: PreviewPart = 'first', limit?: number): Promise<void> => {
     abort.current?.abort();
@@ -142,7 +148,7 @@ export function StepPreview({ flowName, definition, step, files, onFile, refTabl
               field={settingLabel(step.type, b.setting)}
               setting={bindableSetting(step.type, b.setting)!}
               parameters={parametersOf(definition)}
-              value={step.settings[b.setting]}
+              value={getAt(step.settings, b.setting)}
               readOnly
               viewOnly
               onBind={() => undefined}
@@ -240,11 +246,15 @@ export function StepPreview({ flowName, definition, step, files, onFile, refTabl
   );
 }
 
-/** The print layout of an Output step that writes xlsx and has the layout on, or null. */
-function printOf(step: FlowNode): PrintSettings | null {
+/**
+ * The print layout of an Output step that writes xlsx and has the layout on, with the values of the parameters in the fields that are bound, or
+ * null: no layout, csv, the switch off, or a value that cannot be used (the Test tab names that under the bound settings).
+ */
+function printOf(step: FlowNode, parameters: readonly FlowParameter[], values: ParameterValues): PrintSettings | null {
   if (step.type !== 'output' || step.settings.format === 'csv' || step.settings.print === undefined) return null;
   try {
-    const p = parsePrintSettings(step.settings.print);
+    const resolved = resolveBindings({ schemaVersion: 5, nodes: [step], edges: [] }, resolveParameterValues(parameters, values)).nodes[0]!.settings;
+    const p = parsePrintSettings(resolved.print);
     return p.enabled ? p : null;
   } catch {
     return null;
