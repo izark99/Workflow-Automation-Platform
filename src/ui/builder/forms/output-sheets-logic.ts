@@ -3,12 +3,14 @@
 //
 // A card stores its source (`stepId:handle`). The connections into the step are always `in1`, `in2`, ... in the order of the cards, so these
 // functions write the cards and then write the connections from them: the two cannot disagree after one of these operations.
-import { MAX_SHEETS } from '../../../engine/nodes/output';
+import { withBindingPlaceholders } from '../../../engine/flow/bindable';
+import { validateFlow } from '../../../engine/flow/validate';
+import { MAX_SHEETS, checkOutputNodes } from '../../../engine/nodes/output';
 import { defaultSheetName } from '../../../engine/output/sheet-names';
 import { withSheetsVersion } from '../../../engine/flow/steps-version';
 import type { FlowDefinition, FlowEdge } from '../../../engine/flow/types';
 import { isParamBinding } from '../../../engine/flow/bindings';
-import { translate } from '../../i18n';
+import { errorText, translate } from '../../i18n';
 import { edgeId, outputHandlesOf, reaches, resolvedEdges, updateSettings } from '../graph';
 
 /** One sheet as the form shows it. */
@@ -271,4 +273,18 @@ export function oldShapeSettings(def: FlowDefinition, id: string): Record<string
   if (c.columns) s.columns = c.columns;
   if (c.numberLikeText.length > 0) s.numberLikeText = c.numberLikeText;
   return s;
+}
+
+/** What is wrong with the sheets of one Output step, as sentences for the screen: the engine's checks of names, connections and sources (SPEC 17.2 item 6). */
+export function sheetProblems(definition: FlowDefinition, stepId: string): string[] {
+  const problems: string[] = [];
+  try {
+    checkOutputNodes(withBindingPlaceholders(definition));
+  } catch (e) {
+    const text = errorText(e);
+    if (text.includes(`"${stepId}"`)) problems.push(text);
+  }
+  const checked = validateFlow(definition);
+  if (!checked.ok) for (const e of checked.errors) if (e.nodeId === stepId && (e.code === 'invalid_sheets' || e.messageId?.startsWith('engine.sheet'))) problems.push(errorText(e));
+  return problems;
 }

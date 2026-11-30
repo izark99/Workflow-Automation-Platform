@@ -1,13 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { withBindingPlaceholders } from '../../../engine/flow/bindable';
-import { checkOutputNodes } from '../../../engine/nodes/output';
-import { validateFlow } from '../../../engine/flow/validate';
 import { Button, Checkbox, Dropdown, ErrorState, Field, Icon } from '../../components';
-import { errorText, useT } from '../../i18n';
+import { useT } from '../../i18n';
 import { Bind } from '../parameter-control/bind';
 import { sourceOptions } from '../graph';
 import { ColumnList, LoadColumnsBar, SectionLabel } from './column-pickers';
-import { addSheet, changeSource, moveSheet, removeSheet, setSheet, sheetCards } from './output-sheets-logic';
+import { addSheet, changeSource, moveSheet, removeSheet, setSheet, sheetCards, sheetProblems } from './output-sheets-logic';
 import type { SheetCard, SheetNote, SheetsResult } from './output-sheets-logic';
 import { validateSheetName } from './output-logic';
 import { PrintGroup } from './print-group';
@@ -188,16 +185,7 @@ export function SheetsGroup(form: FormProps) {
     } else setMessage(r.reason);
   };
 
-  // The problems of the step: the engine's own sentences about its sheets (names, connections, sources), shown at once.
-  const problems: string[] = [];
-  try {
-    checkOutputNodes(withBindingPlaceholders(definition));
-  } catch (e) {
-    const text = errorText(e);
-    if (text.includes(`"${step.id}"`)) problems.push(text);
-  }
-  const checked = validateFlow(definition);
-  if (!checked.ok) for (const e of checked.errors) if (e.nodeId === step.id && (e.code === 'invalid_sheets' || e.messageId?.startsWith('engine.sheet'))) problems.push(errorText(e));
+  const problems = sheetProblems(definition, step.id);
 
   const addOptions = sourceOptions(definition, step.id).filter((o) => o.value !== '');
   return (

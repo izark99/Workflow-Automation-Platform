@@ -7,6 +7,8 @@ import styles from './tabs.module.css';
 export interface TabItem {
   id: string;
   label: string;
+  /** The label is a text of the user (a sheet name), which is never translated. */
+  userContent?: boolean;
 }
 
 export interface TabsProps {
@@ -49,7 +51,7 @@ export function Tabs({ label, tabs, selected, onSelect, children }: TabsProps) {
             onClick={() => onSelect(t.id)}
             onKeyDown={(e) => onKey(e, i)}
           >
-            {t.label}
+            {t.userContent ? <span data-user-content>{t.label}</span> : t.label}
           </button>
         ))}
       </div>

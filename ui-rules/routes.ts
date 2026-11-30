@@ -83,7 +83,7 @@ function sheetsRoute(name: string, sheets: Record<string, unknown>[], opts: { fo
       await page.locator('.react-flow__node').last().click();
       const panel = page.getByRole('complementary', { name: 'Step settings' });
       await panel.getByRole('tab').nth((opts.tab ?? 'configure') === 'configure' ? 1 : 2).click();
-      await panel.getByRole('tabpanel').waitFor();
+      await panel.getByRole('tabpanel').first().waitFor();
     },
   };
 }
@@ -890,6 +890,21 @@ export const ROUTES: RuleRoute[] = [
     { source: 'f:nomatch', name: 'Rest' },
   ], { parameters: [{ key: 'title', label: 'Title', type: 'text', required: false, help: 'A title.' }] }),
   sheetsRoute('Sheets: the format csv with two sheets', [{ source: 'f:match', name: 'Over 8' }, { source: 'f:nomatch', name: 'Rest' }], { format: 'csv' }),
+  // The sheet tabs of the Test tab (SPEC 17.2 item 8): before a preview, and after one on the second sheet, which has no layout.
+  sheetsRoute('Sheets: the tabs of the Test tab', [{ source: 'f:match', name: 'Over 8', print: PREVIEW_PRINT }, { source: 'f:nomatch', name: 'Rest' }], { tab: 'test' }),
+  (() => {
+    const base = sheetsRoute('Sheets: the tabs of the Test tab after a preview', [{ source: 'f:match', name: 'Over 8', print: PREVIEW_PRINT }, { source: 'f:nomatch', name: 'Rest' }], { tab: 'test' });
+    return {
+      ...base,
+      prepare: async (page: Page) => {
+        await base.prepare?.(page);
+        const panel = page.getByRole('complementary', { name: 'Step settings' });
+        await panel.locator('input[type=file]').setInputFiles({ name: 'rows.csv', mimeType: 'text/csv', buffer: Buffer.from('hours\n5\n9\n12\n') });
+        await panel.locator('div[style*="flex-wrap"] > button').first().click();
+        await panel.locator('[class*=pages] [role=img]').first().waitFor({ timeout: 60_000 });
+      },
+    };
+  })(),
   // The print preview of the Test tab (SPEC 16.1 item 8): no rows yet, one page, first and last page, the large dialog, a table with no rows.
   { ...stepRoute('Output: print preview, no rows yet', 'output', { file: 'Result', format: 'xlsx', sheet: 'Rows', print: PREVIEW_PRINT }, 'test') },
   printPreviewRoute('Output: print preview, one page', 20, false),
