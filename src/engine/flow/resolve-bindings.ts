@@ -1,7 +1,7 @@
 import { coded } from '../types';
 import { bindableSetting } from './bindable';
 import type { BindableSetting } from './bindable';
-import { isParamBinding } from './bindings';
+import { bindingPaths, deleteAt, getAt, isParamBinding, setAt } from './bindings';
 import type { ResolvedParameters } from './parameter-values';
 import type { ParameterValue } from './parameters';
 import type { FlowDefinition, FlowNode } from './types';
@@ -37,24 +37,24 @@ function checkValue(node: FlowNode, setting: BindableSetting, key: string, param
 export function resolveBindings(definition: FlowDefinition, parameters: ResolvedParameters): FlowDefinition {
   let changed = false;
   const nodes = definition.nodes.map((node) => {
-    let settings: Record<string, unknown> | undefined;
-    for (const [name, value] of Object.entries(node.settings)) {
+    let settings = node.settings;
+    for (const name of bindingPaths(node.settings)) {
+      const value = getAt(node.settings, name);
       if (!isParamBinding(value)) continue;
       const step = node.label ?? node.id;
       const setting = bindableSetting(node.type, name);
       if (!setting) throw coded('invalid_settings', 'engine.bindNotHere', { step, setting: name }, node.id);
       const param = parameters[value.$param];
       if (!param) throw coded('invalid_settings', 'engine.bindUnknown', { step, setting: name, key: value.$param }, node.id);
-      settings ??= { ...node.settings };
       if (param.value === null) {
         if (!setting.optional) throw coded('invalid_settings', 'engine.bindBlank', { step, setting: name, key: value.$param }, node.id);
-        delete settings[name];
+        settings = deleteAt(settings, name);
         continue;
       }
       checkValue(node, setting, value.$param, param.type, param.value);
-      settings[name] = param.value;
+      settings = setAt(settings, name, param.value);
     }
-    if (!settings) return node;
+    if (settings === node.settings) return node;
     changed = true;
     return { ...node, settings };
   });

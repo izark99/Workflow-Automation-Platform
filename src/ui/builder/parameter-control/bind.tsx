@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { bindableSetting } from '../../../engine/flow/bindable';
 import type { FlowParameter } from '../../../engine/flow/parameters';
 import type { FlowNode } from '../../../engine/flow/types';
-import { bindSetting, unbindSetting } from './bindings-edit';
+import { bindSetting, unbindSetting, valueAt } from './bindings-edit';
 import { ParameterControl } from './parameter-control';
 
 /** What a form needs to offer the parameter control for the settings of its step. Given by the Configure tab. */
@@ -37,10 +37,10 @@ export function Bind({ name, label, children }: { name: string; label: string; c
       field={label}
       setting={setting}
       parameters={scope.parameters}
-      value={step.settings[name]}
+      value={valueAt(step.settings, name)}
       readOnly={scope.readOnly}
       onBind={(key) => {
-        scope.remember(memory, step.settings[name]);
+        scope.remember(memory, valueAt(step.settings, name));
         scope.apply(bindSetting(step.settings, name, key));
       }}
       onUnbind={() => scope.apply(unbindSetting(step.type, step.settings, name, scope.recall(memory)))}

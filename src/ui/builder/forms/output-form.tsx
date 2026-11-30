@@ -9,7 +9,7 @@ import { ColumnList, LoadColumnsBar } from './column-pickers';
 import { outputFromSettings, outputMissing, outputToSettings } from './output-logic';
 import type { OutputErrors, OutputFormat, OutputValues } from './output-logic';
 import { PrintGroup } from './print-group';
-import { hasPrintErrors, printErrors } from './print-logic';
+import { displayPrint, hasPrintErrors, printErrors } from './print-logic';
 import { SortRows } from './sort-rows';
 import type { FormProps } from './types';
 import { useSourceColumns } from './use-source-columns';
@@ -30,7 +30,8 @@ export function OutputForm(props: FormProps) {
     const r = outputToSettings(next, step.settings);
     setErrors(r.errors);
     // A layout with a text that is wrong is shown with its errors and is not saved; the saved layout stays as it was.
-    const printBad = next.print !== null && next.print.enabled && hasPrintErrors(printErrors(next.print, parameterKeys));
+    const shownPrint = displayPrint(next.print);
+    const printBad = shownPrint !== null && shownPrint.enabled && hasPrintErrors(printErrors(shownPrint, parameterKeys));
     if (r.settings && !printBad) onSettings(r.settings);
   };
 
@@ -43,7 +44,8 @@ export function OutputForm(props: FormProps) {
     if (message.includes(`"${step.id}"`)) clash = message;
   }
   // A fault of the print layout is shown under its field, so the engine's own sentence is not shown a second time.
-  if (v.print?.enabled && hasPrintErrors(printErrors(v.print, parameterKeys))) clash = null;
+  const shownNow = displayPrint(v.print);
+  if (shownNow?.enabled && hasPrintErrors(printErrors(shownNow, parameterKeys))) clash = null;
   const missing = outputMissing(v);
 
   return (

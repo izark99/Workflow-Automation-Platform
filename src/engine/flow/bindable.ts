@@ -1,6 +1,7 @@
 import { NO_MATCH } from '../nodes/lookup-join';
 import { FUNCTIONS as PIVOT_FUNCTIONS } from '../nodes/pivot';
-import { isParamBinding } from './bindings';
+import { PAPERS, ORIENTATIONS, MARGINS, ALIGNS, SIZES, DEFAULT_SIGNER_LINE } from '../output/print/settings';
+import { bindingPaths, deleteAt, setAt } from './bindings';
 import type { NodeType } from './types';
 
 // The settings of each step that can take a parameter (SPEC 13.3 item 2), and the short list of those that cannot.
@@ -72,7 +73,7 @@ export const NOT_BINDABLE_SETTINGS: Readonly<Record<NodeType, Readonly<Record<st
   pivot: { rowKeys: 'A list of columns of the data.', columnSource: 'A column of the data.', value: 'A column of the data.', columns: 'Where the new columns come from, with its own settings.' },
   unpivot: { keep: 'A list of columns of the data.', unpivot: 'A list of columns of the data.' },
   append: {},
-  output: { columns: 'A list of columns of the data.', numberLikeText: 'A list of columns of the data.', sort: 'The rows of a list.', print: 'The print layout is an object with its own settings; a parameter reaches it through the token {param:key} in a line (SPEC 16.1).' },
+  output: { columns: 'A list of columns of the data.', numberLikeText: 'A list of columns of the data.', sort: 'The rows of a list.', print: 'The print layout is an object: each of its fields takes a parameter (see `printBindable`), and a parameter also reaches a text through the token {param:key} (SPEC 16.1).' },
   sql: { sql: 'SQL. Read parameters from the table params.' },
   sort: { keys: 'The rows of a list: a column or a formula with a direction.' },
   dedupe: { columns: 'A list of columns of the data.' },
@@ -83,7 +84,54 @@ export const NOT_BINDABLE_SETTINGS: Readonly<Record<NodeType, Readonly<Record<st
   compare: { keys: 'The rows of a list: a key column of each input.', compare: 'A list of columns of the data.' },
 };
 
+const printFlag = (name: string, placeholder: boolean): BindableSetting => ({ name, type: 'boolean', optional: true, placeholder });
+const printChoice = (name: string, choices: readonly string[]): BindableSetting => choice(name, choices, true);
+
+/**
+ * The fields of the print layout of an Output step that can take a parameter (SPEC 16.1, 13.3): the switch, the page, the date line, and the
+ * text, alignment, bold and size of each header line and the title, line and name of each signer. A blank optional parameter leaves a field unset,
+ * which is its default. `print` itself is not a setting that takes a parameter: it is the object that holds these.
+ */
+export function printBindable(path: string): BindableSetting | undefined {
+  const parts = path.split('.');
+  if (parts[0] !== 'print') return undefined;
+  if (parts.length === 2) {
+    switch (parts[1]) {
+      case 'enabled': return printFlag(path, true);
+      case 'paper': return printChoice(path, PAPERS);
+      case 'orientation': return printChoice(path, ORIENTATIONS);
+      case 'margins': return printChoice(path, MARGINS);
+      case 'fitWidth':
+      case 'repeatHeader':
+      case 'pageNumbers': return printFlag(path, true);
+      case 'dateLine': return text(path, true, '');
+      default: return undefined;
+    }
+  }
+  if (parts.length === 4 && /^\d+$/.test(parts[2]!)) {
+    if (parts[1] === 'header') {
+      switch (parts[3]) {
+        case 'text': return text(path, true, '');
+        case 'align': return printChoice(path, ALIGNS);
+        case 'bold': return printFlag(path, false);
+        case 'size': return printChoice(path, SIZES);
+        default: return undefined;
+      }
+    }
+    if (parts[1] === 'signers') {
+      switch (parts[3]) {
+        case 'title':
+        case 'name': return text(path, true, '');
+        case 'line': return text(path, true, DEFAULT_SIGNER_LINE);
+        default: return undefined;
+      }
+    }
+  }
+  return undefined;
+}
+
 export function bindableSetting(type: NodeType, name: string): BindableSetting | undefined {
+  if (type === 'output' && name.startsWith('print.')) return printBindable(name);
   return BINDABLE_SETTINGS[type].find((s) => s.name === name);
 }
 
@@ -97,15 +145,13 @@ export const isBindable = (type: NodeType, name: string): boolean => bindableSet
 export function withBindingPlaceholders<T extends { nodes: { type: NodeType; settings: Record<string, unknown> }[] }>(definition: T): T {
   let changed = false;
   const nodes = definition.nodes.map((node) => {
-    let settings: Record<string, unknown> | undefined;
-    for (const [name, value] of Object.entries(node.settings)) {
-      if (!isParamBinding(value)) continue;
-      settings ??= { ...node.settings };
-      const setting = bindableSetting(node.type, name);
-      if (setting) settings[name] = setting.placeholder;
-      else delete settings[name];
+    const paths = bindingPaths(node.settings);
+    if (paths.length === 0) return node;
+    let settings = node.settings;
+    for (const path of paths) {
+      const setting = bindableSetting(node.type, path);
+      settings = setting ? setAt(settings, path, setting.placeholder) : deleteAt(settings, path);
     }
-    if (!settings) return node;
     changed = true;
     return { ...node, settings };
   });
