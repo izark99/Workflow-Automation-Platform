@@ -79,6 +79,32 @@ function printPreviewRoute(name: string, rows: number, large: boolean): RuleRout
   };
 }
 
+/**
+ * The large print preview in a state of the zoom bar (SPEC 17.1): the dialog opened on a table of `rows` rows, then the level set with the keys of the
+ * region (`+` or `-` until the level is `level`), and the page stepper moved to the last page when `last`.
+ */
+function zoomRoute(name: string, level: number | null, last = false, rows = 300): RuleRoute {
+  const base = printPreviewRoute(name, rows, true);
+  return {
+    ...base,
+    prepare: async (page) => {
+      await base.prepare?.(page);
+      const dialog = page.getByRole('dialog');
+      const region = dialog.getByRole('region', { name: 'Print preview' });
+      await region.focus();
+      if (level !== null) {
+        for (let i = 0; i < 12; i++) {
+          const now = Number(await region.getAttribute('data-zoom-level'));
+          if (now === level) break;
+          await page.keyboard.press(now < level ? '+' : '-');
+        }
+        await page.waitForFunction((l) => document.querySelector('[role=dialog] [data-zoom-level]')?.getAttribute('data-zoom-level') === String(l), level);
+      }
+      if (last) await dialog.locator('button[data-page="last"]').click();
+    },
+  };
+}
+
 /** A draft reference table of 250 rows, so the editable grid and its pager can be checked. */
 const seedBigDraft = async (page: Page): Promise<void> => {
   const s = seedSnapshot();
@@ -810,6 +836,14 @@ export const ROUTES: RuleRoute[] = [
   printPreviewRoute('Output: print preview, first and last page', 300, false),
   printPreviewRoute('Output: print preview, the large dialog', 300, true),
   printPreviewRoute('Output: print preview, no rows', 0, false),
+  // The zoom bar of the large dialog (SPEC 17.1) in each state: Fit width, 100 %, a large level that pans, the two limits, the first and the last page.
+  zoomRoute('Print zoom: Fit width, first page', null),
+  zoomRoute('Print zoom: 100 %', 100),
+  zoomRoute('Print zoom: 300 %, the page pans', 300),
+  zoomRoute('Print zoom: 400 %, zoom in disabled', 400),
+  zoomRoute('Print zoom: 25 %, zoom out disabled', 25),
+  zoomRoute('Print zoom: the last page, next disabled', 100, true),
+  zoomRoute('Print zoom: one page only', null, false, 20),
   // The canvas with the cards of all seven new steps (the icons, the names of the handles), and the step list with its seven groups.
   { path: '/flows/flow-all-steps/versions/1', name: '/flows/flow-all-steps/versions/1 (the cards of the new steps)', sidebar: false, before: seedAllSteps, prepare: async (page) => { await page.locator('.react-flow__node').nth(8).waitFor(); } },
   { path: '/flows/flow-all-steps/run', name: '/flows/flow-all-steps/run (a flow of the new steps)', sidebar: true, busy: true, before: seedAllSteps },

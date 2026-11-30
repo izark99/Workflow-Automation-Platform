@@ -413,10 +413,10 @@ These are the places where the build differs from the text above; each is record
 
 ## Print preview zoom (Phase 10)
 
-- The large dialog of the print preview (the wide dialog of Phase 8) has a zoom bar above the page: a "Zoom out" and a "Zoom in" icon button (32 px), the level as a secondary button (32 px) that opens the list "Fit width", "Fit page", 50 %, 75 %, 100 %, 125 %, 150 %, 200 %, 300 %, 400 %, and on the right the page stepper: "First", "Previous", the text "Page n of N", "Next", "Last" (icon buttons with labels and tooltips). The bar is one row at 1280 px; in the narrow case the stepper goes to a second row.
-- The page area is one focusable scroll region named "Print preview pages". The page is centred when it is smaller than the area and scrolls when it is larger; the cursor is a hand while a larger page can be dragged. The page keeps its shadow (`shadow-sm`) and the white paper (D144).
+- The large dialog of the print preview (the wide dialog of Phase 8) has a zoom bar above the page: a "Zoom out" and a "Zoom in" icon button (32 px), the level as a secondary button (32 px) that opens the list "Fit width", "Fit page", 50 %, 75 %, 100 %, 125 %, 150 %, 200 %, 300 %, 400 %, and on the right the page stepper: "First", "Previous page", the text "Page n of N", "Next page", "Last" (the first and last are text buttons, the others icon buttons with a name). A "Fit" button after "Zoom in" sets Fit page. The bar is one row at 1280 px; in the narrow case the stepper goes to a second row.
+- The page area is one focusable scroll region named "Print preview". The page is centred when it is smaller than the area and scrolls when it is larger; the cursor is a hand while a larger page can be dragged. The page keeps its shadow (`shadow-sm`) and the white paper (D144).
 - Keys on the region: `+`, `-`, `0`, Ctrl and wheel, PageUp, PageDown, Home, End, and the arrows. A polite live region says "Zoom 150 %" and "Page 3 of 12". At 25 % and 400 % the matching button is disabled.
-- The two page boxes of the Test tab are buttons that open the dialog on their page (they keep the label "First page" and "Last page" and add "Open large").
+- A click on a page box of the Test tab (the cursor is a zoom-in cursor) opens the dialog on that page. The box is a drawing, not a button (a button over it would break the button sizes); the keyboard way is the "Open the print preview large" button, which opens on page 1.
 
 ## Sheets of an Output step (Phase 10)
 

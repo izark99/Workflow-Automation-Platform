@@ -108,6 +108,7 @@ export function PrintZoomView({ paper, pageCount, initialPage = 0, renderPage, l
   const goTo = (n: number): void => {
     const next = Math.min(Math.max(0, n), pageCount - 1);
     setPage(next);
+    if (next !== page) setAnnounce(t('builder.printPreview.pageLabel', { n: next + 1, total: pageCount }));
     const el = regionRef.current;
     if (el) {
       el.scrollTop = 0;
