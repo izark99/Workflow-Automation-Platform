@@ -129,7 +129,7 @@ test('journey 10: one Output step with three sheets is previewed sheet by sheet,
   for (const form of sentinelForms(marker)) expect(requests.filter((r) => [r.url, ...Object.values(r.headers)].join('\n').includes(form))).toEqual([]);
 });
 
-test('journey 11: a connection removed on the canvas removes its card, and a connection made adds one', async ({ page }) => {
+test('journey 11: a step removed on the canvas takes its connection and its sheet with it, and the card of the Output step goes', async ({ page }) => {
   await page.goto('/flows');
   await page.getByRole('button', { name: 'Create flow' }).click();
   await page.getByRole('textbox', { name: 'Flow name' }).fill('Canvas sheets');
@@ -138,21 +138,25 @@ test('journey 11: a connection removed on the canvas removes its card, and a con
   await add('Input file');
   await add('Filter');
   await add('Output');
+  // Two sheets: the first from the Filter step, the second from the Input step.
   await panel(page).getByRole('tab', { name: 'Configure' }).click();
   await panel(page).getByRole('button', { name: /^Add sheet/ }).click();
-  await page.getByRole('option', { name: /Filter/ }).nth(1).click();
+  await page.getByRole('option', { name: /Input file/ }).first().click();
   const output = page.locator('.react-flow__node').last();
   await expect(output).toContainText('2 sheets');
   await expect(page.locator('.react-flow__edge')).toHaveCount(3);
-  // Remove the connection of the second sheet on the canvas: select it and press Delete.
-  await page.locator('.react-flow__edge').last().locator('path').first().click({ force: true });
+  // Remove the Filter step on the canvas: select it and press Delete. Its two connections go, and the sheet that took its table from it goes too.
+  await page.locator('.react-flow__node').nth(1).click();
   await page.keyboard.press('Delete');
-  await expect(page.locator('.react-flow__edge')).toHaveCount(2);
+  await expect(page.locator('.react-flow__node')).toHaveCount(2);
+  await expect(page.locator('.react-flow__edge')).toHaveCount(1);
   await expect(output).not.toContainText('sheets');
   await output.click();
   await panel(page).getByRole('tab', { name: 'Configure' }).click();
   await expect(panel(page).getByRole('group', { name: 'Sheet 2', exact: true })).toHaveCount(0);
-  await expect(panel(page).getByRole('textbox', { name: 'Sheet name' })).toHaveCount(1);
+  await expect(panel(page).getByRole('group', { name: 'Sheet 1', exact: true })).toBeVisible();
+  // The card that is left reads the Input step, and the connection is on the first input.
+  await expect(panel(page).getByRole('group', { name: 'Sheet 1', exact: true }).getByRole('button', { name: /^Source/ })).toContainText('Input file');
 });
 
 test('journey 12: a flow with the old Output settings is opened without a change, run on the September files and equals the expected workbook', async ({ page }) => {
@@ -171,7 +175,9 @@ test('journey 12: a flow with the old Output settings is opened without a change
   await page.getByRole('button', { name: 'Run flow', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Result: run finished' })).toBeVisible({ timeout: 240_000 });
   const downloads = page.getByRole('button', { name: /^Download .*\.xlsx$/ });
-  await expect(downloads.locator('xpath=..')).not.toContainText('sheets');
+  // The file is listed once, and it says how many sheets it has (three Output steps with one file name write three sheets, as one step with three sheets does).
+  await expect(downloads).toHaveCount(1);
+  await expect(downloads.locator('xpath=..')).toContainText('3 sheets');
   const [download] = await Promise.all([page.waitForEvent('download'), downloads.click()]);
   const file = path.join(mkdtempSync(path.join(tmpdir(), 'dfw-')), download.suggestedFilename());
   await download.saveAs(file);

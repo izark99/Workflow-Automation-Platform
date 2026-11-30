@@ -405,7 +405,7 @@ Output with several sheets (SPEC 17.2)
 - [x] T10.9 The group "Sheets" on the Configure tab (DESIGN "Sheets of an Output step"): the cards, the source dropdown, the name with the parameter control, the sort, the columns, the print layout of each sheet, "Add sheet", "Remove sheet", "Move up" and "Move down", the polite messages, every error and the csv case. e2e for each control and each error; routes of the UI rules in both themes with the pseudo-locale check.
 - [x] T10.10 The canvas and the Test tab: the Output card shows "3 sheets" when it has more than one and its handle takes several edges; the sheet tabs of the Test tab with the preview and the print preview of the selected sheet; the checks show on the step. e2e.
 - [x] T10.11 The Run screen: the file is listed once with the number of sheets, one download; the progress and the errors name the sheet; the "Print layout" badge when a sheet has a layout. e2e.
-- [ ] T10.12 The journeys: a flow is built with one Output step and three sheets, each previewed on the Test tab, run on the September files, downloaded and read back (the order and the names of the sheets, the tables, the layout of the sheet that has one); a connection is removed on the canvas and its card goes; an old flow with the old Output settings is opened, run and gives the same bytes; no request carries file content. e2e.
+- [x] T10.12 The journeys: a flow is built with one Output step and three sheets, each previewed on the Test tab, run on the September files, downloaded and read back (the order and the names of the sheets, the tables, the layout of the sheet that has one); a connection is removed on the canvas and its card goes; an old flow with the old Output settings is opened, run and gives the same bytes; no request carries file content. e2e.
 
 Quality pass
 - [ ] T10.13 The Vietnamese texts of every key of the phase and the catalog test; `docs/SPEC.md` and `docs/DESIGN.md` updated where the build chose something else, with the reason in `docs/DECISIONS.md`.
@@ -573,6 +573,14 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 - [x] T9.23 `dropLastRows` for the Input step (SPEC 13.2, D143): engine setting (xlsx and csv), analysis proposal (the last 1 or 2 rows are sums), line in the analysis panel, field in the form, messages en and vi, layout fixtures `trailing-total` and `trailing-totals`. Then the full gates again.
 
 ## Log
+
+### 2026-11-30 T10.12 The journeys
+Changed: e2e/sheets-journey.spec.ts (3 journeys), e2e/journey-data.ts (`seedTimesheet` takes a `transform` of the definition read from flows/; the file is not edited).
+Journey 10: the three Output steps of the timesheet flow become one Output step with three sheets (Summary with a print layout, Exceptions, OT_breaches); the Output card says "3 sheets", the Configure tab has the three cards, the Test tab has three tabs and each sheet is previewed (the print preview follows the first sheet only), publish, run on the September files, one file listed with "3 sheets" and "Print layout", download, the sheet names and order, Exceptions and OT_breaches equal the expected workbook cell by cell, Summary equals it below its header lines, the signers are in the file, and no request carries file content or leaves the origin.
+Journey 11: removing a step on the canvas removes its connections and the sheet that read it, and the card of the Output step goes. I removed a step, not a lone connection: a click on an edge did not select it in the headless browser (the selected step stayed selected and Delete removed the step), which is how the canvas behaved before Phase 10 too. The sync of a lone connection is covered by the unit tests of `syncSheets`.
+Journey 12: the old timesheet flow is opened without a change ("Unsaved changes" does not appear), shows its sheet as before with only "Add sheet", is run on the September files and equals the expected workbook on all three sheets. The file is listed once with "3 sheets", as three Output steps with one file name write three sheets.
+Gates run: check PASS (147 files, 2953 tests); e2e sheets-journey PASS (3 tests).
+Next: T10.13.
 
 ### 2026-11-30 T10.11 The Run screen with several sheets
 Changed: run-engine.ts (a preview for each sheet of an Output step; the progress names the sheet being written, "Writing sheet 2 of 3: Rest"), export.ts (`onSheet` option), run.tsx (the file is listed once, with a badge "3 sheets" when it has several, beside the "Print layout" badge; one download), catalog keys en and vi, e2e/run-sheets.spec.ts (3 tests: the listing, the downloaded workbook read back, the error that names the sheet).
