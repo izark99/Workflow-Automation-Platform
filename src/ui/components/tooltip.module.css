@@ -1,0 +1,64 @@
+/* Lucian UX/UI Prompt #437 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#437 */
+/* The tooltip of an icon button (design/harold-lucian/components/Tooltip, Lucian element 437): the label of the button in a small pill,
+   ink on the page colour (a ux-surface-3 pill in the dark theme), under the button. It shows after 400 ms of hover, at once when the
+   previous tooltip went away a moment ago (`data-tip-near`, set by the button) and at once on keyboard focus; Escape hides it. */
+.tip::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  left: 50%;
+  z-index: 30;
+  padding: 0 11px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  border-radius: 9px;
+  background: light-dark(var(--ux-ink), var(--ux-surface-3));
+  color: light-dark(var(--ux-surface), var(--ux-ink));
+  box-shadow: var(--shadow-lg);
+  font: 600 13px/20px var(--family-sans);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(-50%) translateY(6px) scale(0.6);
+  transform-origin: 50% 0;
+  pointer-events: none;
+  transition:
+    opacity 140ms var(--ux-ease),
+    transform 160ms var(--ux-ease);
+}
+
+.tip:hover::after {
+  opacity: 1;
+  transform: translateX(-50%);
+  transition:
+    opacity 160ms var(--ux-ease),
+    transform 500ms cubic-bezier(0.3, 1.6, 0.5, 1);
+  transition-delay: 400ms;
+}
+
+/* A neighbour: the person moves along a row of icon buttons. */
+.tip[data-tip-near]:hover::after {
+  transition-delay: 0ms;
+}
+
+/* On keyboard focus the tooltip shows at once. */
+.tip:focus-visible::after {
+  opacity: 1;
+  transform: translateX(-50%);
+  transition-delay: 0ms;
+}
+
+/* Escape hides it until the pointer or the focus leaves. */
+.tip[data-tooltip-off]::after {
+  opacity: 0;
+  transition-delay: 0ms;
+}
+
+/* Reduced motion: it shows and hides at once. */
+@media (prefers-reduced-motion: reduce) {
+  .tip::after,
+  .tip:hover::after,
+  .tip:focus-visible::after {
+    transition: none;
+  }
+}

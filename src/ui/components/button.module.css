@@ -269,43 +269,6 @@
   width: var(--control-sm);
 }
 
-/* The tooltip of an icon button: its label, after 400 ms of hover or on keyboard focus. */
-.icon::after {
-  content: attr(data-tooltip);
-  position: absolute;
-  top: calc(100% + var(--space-2));
-  left: 50%;
-  z-index: 30;
-  transform: translateX(-50%);
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--ux-line);
-  border-radius: var(--radius-sm);
-  background: var(--ux-surface);
-  box-shadow: var(--shadow-lg);
-  color: var(--ux-ink);
-  font: 500 12px/16px var(--family-sans);
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 120ms ease-out 0s;
-}
-
-.icon:hover::after {
-  opacity: 1;
-  transition-delay: 400ms;
-}
-
-/* On keyboard focus the tooltip shows at once. */
-.icon:focus-visible::after {
-  opacity: 1;
-}
-
-/* Escape hides it until the pointer or the focus leaves. */
-.icon[data-tooltip-off]::after {
-  opacity: 0;
-  transition-delay: 0s;
-}
-
 /* Reduced motion: every animation ends in its final state at once. */
 @media (prefers-reduced-motion: reduce) {
   .button,

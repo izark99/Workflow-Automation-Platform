@@ -220,7 +220,10 @@ describe('colours, radii, shadows and spacing come from the tokens', () => {
   it('no 20 px, 10 px or 40 px padding, margin or gap in a CSS module (the scale is 4, 8, 12, 16, 24, 32, 48, 64)', () => {
     const found: string[] = [];
     for (const f of appFiles(/\.css$/)) {
-      for (const m of readFileSync(f, 'utf8').matchAll(/(?:padding|margin|gap)[\w-]*:\s*([^;]+);/g)) {
+      const text = readFileSync(f, 'utf8');
+      // A file that holds a Lucian element keeps the sizes of the element (CLAUDE.md).
+      if (/^(\/\*|\/\/) Lucian UX\/UI Prompt #\d+ · MIT License/.test(text)) continue;
+      for (const m of text.matchAll(/(?:padding|margin|gap)[\w-]*:\s*([^;]+);/g)) {
         for (const n of m[1]!.matchAll(/(?<![\w.-])(\d+(?:\.\d+)?)px/g)) {
           if (![0, 1, 2, 4, 8, 12, 16, 24, 32, 48, 64].includes(Number(n[1]))) found.push(`${f.split('/src/')[1]}: ${m[0].trim()}`);
         }

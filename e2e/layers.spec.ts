@@ -26,7 +26,7 @@ test('Escape closes an info popover and nothing else, and a click opens it again
   await expect(tip).toHaveAttribute('aria-expanded', 'true');
 });
 
-test('the info popover is on surface-overlay with shadow-md and keeps the 24 px button and the polite live region', async ({ page }) => {
+test('the info popover is on ux-surface with shadow-lg and keeps the 24 px button and the polite live region', async ({ page }) => {
   await page.goto('/dev/components');
   const button = page.locator('button[data-infotip]').first();
   const box = (await button.boundingBox())!;

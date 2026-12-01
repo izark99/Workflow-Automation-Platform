@@ -3,7 +3,12 @@ import { useRef, useState } from 'react';
 import type { ButtonHTMLAttributes, KeyboardEvent, ReactNode, Ref } from 'react';
 import { Icon } from './icons';
 import { useButtonMorph } from './button-morph';
+import { tooltipDelay } from './tooltip-timing';
+import tooltip from './tooltip.module.css';
 import styles from './button.module.css';
+
+// When the last tooltip went away: the next one, within a moment, shows at once (Lucian element 437).
+let lastTipHiddenAt: number | null = null;
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 export type ButtonSize = 'md' | 'sm' | 'lg';
@@ -39,7 +44,7 @@ export function Button({ variant = 'secondary', size = 'md', busy = false, morph
   void _title;
   const small = size === 'sm';
   const morphing = morph && !icon;
-  const classes = [styles.button, styles[variant], small ? styles.sm : '', size === 'lg' ? styles.lg : '', block ? styles.block : '', icon ? styles.icon : '', morphing ? styles.morph : '', morphing && m.grow ? styles.grow : ''].filter(Boolean).join(' ');
+  const classes = [styles.button, styles[variant], small ? styles.sm : '', size === 'lg' ? styles.lg : '', block ? styles.block : '', icon ? `${styles.icon} ${tooltip.tip}` : '', morphing ? styles.morph : '', morphing && m.grow ? styles.grow : ''].filter(Boolean).join(' ');
   const label = props['aria-label'];
   // Escape hides the tooltip of an icon button while it shows (Harold: "Escape hides it"); the key is then used up.
   const [tipOff, setTipOff] = useState(false);
@@ -67,8 +72,13 @@ export function Button({ variant = 'secondary', size = 'md', busy = false, morph
       data-tooltip={icon ? label : undefined}
       data-tooltip-off={icon && tipOff ? '' : undefined}
       onKeyDown={onKeyDown}
+      onMouseEnter={(e) => {
+        props.onMouseEnter?.(e);
+        if (icon) e.currentTarget.toggleAttribute('data-tip-near', tooltipDelay(Date.now(), lastTipHiddenAt) === 0);
+      }}
       onMouseLeave={(e) => {
         props.onMouseLeave?.(e);
+        if (icon) lastTipHiddenAt = Date.now();
         setTipOff(false);
       }}
       onBlur={(e) => {
