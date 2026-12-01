@@ -126,14 +126,16 @@ describe.each(['light', 'dark'] as const)('Harold tokens, %s theme: parity with 
 
 /** The widths of the panels (layout, not design tokens). */
 const LAYOUT_NAME = /^--layout-(sidebar|step-list|settings)$/;
+/** The Lucian tokens and motion variables (Phase 11): src/ui/tokens-lucian.test.ts keeps them equal to the snapshot. */
+const LUCIAN_NAME = /^--ux-/;
 
 describe('Harold tokens: nothing in tokens.css claims to be a Harold token and is not', () => {
-  it('every custom property is a token of the snapshot or a --layout-* width', () => {
+  it('every custom property is a token of the snapshot, a --ux-* token of Phase 11 or a --layout-* width', () => {
     const known = new Set([...Object.keys(expectedHarold('light')), ...Object.keys(expectedHarold('dark'))]);
     const strays = new Set<string>();
     for (const b of blocks(css)) {
       for (const name of Object.keys(b.decls)) {
-        if (!known.has(name) && !LAYOUT_NAME.test(name)) strays.add(name);
+        if (!known.has(name) && !LAYOUT_NAME.test(name) && !LUCIAN_NAME.test(name)) strays.add(name);
       }
     }
     expect([...strays]).toEqual([]);
