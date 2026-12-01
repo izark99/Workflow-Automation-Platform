@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Wordmark } from './components/wordmark';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { Button, DatePicker, Dialog, Dropdown, ErrorState, Field, Icon, ToastProvider, useEscapeLayer, useToast } from './components';
 import type { IconName } from './components';
@@ -235,10 +236,7 @@ export function Shell() {
           </>
         ) : (
           <>
-            <div className={styles.brand}>
-              <span className={styles.mark} aria-hidden="true"><Icon name="workflow" size={16} /></span>
-              {t('app.brand')}
-            </div>
+            <Wordmark className={styles.brandGap}>{t('app.brand')}</Wordmark>
             <div className={styles.create}>
               <Button variant="primary" onClick={() => setCreating(true)}>
                 {t('nav.createFlow')}

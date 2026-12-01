@@ -86,7 +86,7 @@ describe('fonts', () => {
   });
 
   it('are loaded from @fontsource, in the weights and subsets of Phase 7, and from no host', () => {
-    for (const w of [400, 500, 600, 700]) {
+    for (const w of [400, 500, 600, 700, 800]) {
       for (const subset of ['latin', 'vietnamese']) expect(globalCss).toContain(`@fontsource/be-vietnam-pro/${subset}-${w}.css`);
     }
     for (const w of [400, 500]) expect(globalCss).toContain(`@fontsource/jetbrains-mono/latin-${w}.css`);

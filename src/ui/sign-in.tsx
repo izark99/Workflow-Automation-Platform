@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Wordmark } from './components/wordmark';
 import { AuthError, signInProblem, type AuthService } from '../store/auth';
 import { Button, Card, ErrorState, Field, Icon, InfoTip } from './components';
 import { useT, errorText } from './i18n';
@@ -42,10 +43,7 @@ export function SignInScreen({ auth, ended, idleHours }: { auth: AuthService; en
         <ThemeSwitch width={140} />
       </div>
       <div className={styles.card}>
-        <div className={styles.brand}>
-          <span className={styles.mark} aria-hidden="true"><Icon name="workflow" size={16} /></span>
-          {t('app.brand')}
-        </div>
+        <Wordmark>{t('app.brand')}</Wordmark>
         <Card>
           <form
             className={styles.form}

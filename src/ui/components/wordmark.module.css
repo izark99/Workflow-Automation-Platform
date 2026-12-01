@@ -1,0 +1,18 @@
+/* The wordmark (docs/DESIGN.md, "Wordmark"): the name in sans 800 beside a cyan disc. */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 28px;
+  padding: 0 var(--space-1);
+  font: 800 18px/28px var(--family-sans);
+  color: var(--ux-ink);
+}
+
+.mark {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-full);
+  background: var(--ux-accent);
+}

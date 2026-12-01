@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Wordmark } from './components/wordmark';
 import { Button, Card, ErrorState, Field, Icon, InfoTip } from './components';
 import { errorText, useT } from './i18n';
 import { LanguageSwitch } from './language-switch';
@@ -63,10 +64,7 @@ export function ChangePasswordScreen({ onSave, onSignOut }: { onSave: (password:
         <ThemeSwitch width={140} />
       </div>
       <div className={styles.card}>
-        <div className={styles.brand}>
-          <span className={styles.mark} aria-hidden="true"><Icon name="workflow" size={16} /></span>
-          {t('app.brand')}
-        </div>
+        <Wordmark>{t('app.brand')}</Wordmark>
         <Card>
           <div className={styles.form}>
             <div className={styles.titleRow}>
@@ -94,10 +92,7 @@ export function LockedScreen({ onSignOut }: { onSignOut: () => void }) {
         <ThemeSwitch width={140} />
       </div>
       <div className={styles.card}>
-        <div className={styles.brand}>
-          <span className={styles.mark} aria-hidden="true"><Icon name="workflow" size={16} /></span>
-          {t('app.brand')}
-        </div>
+        <Wordmark>{t('app.brand')}</Wordmark>
         <Card>
           <div className={styles.form}>
             <h1 className={styles.title}>{t('signIn.locked.title')}</h1>

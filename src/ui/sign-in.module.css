@@ -24,25 +24,6 @@
   gap: var(--space-5);
 }
 
-.mark {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--radius-sm);
-  background: var(--primary);
-  color: var(--on-primary);
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 18px;
-  font-weight: 700;
-}
-
 .title {
   margin: 0;
   font: 600 28px/38px var(--family-sans);

@@ -25,16 +25,22 @@ for (const url of ['/flows', '/reference-tables', '/admin']) {
   });
 }
 
-test('the app has its icon: a favicon without a request, and the icon in the brand of the sidebar, the sign-in and the password screens', async ({ page }) => {
+test('the app has its icon: a favicon without a request, and the wordmark of the sidebar', async ({ page }) => {
   const requests: string[] = [];
   page.on('request', (r) => requests.push(r.url()));
   await page.goto('/flows');
   const href = await page.locator('link[rel="icon"]').getAttribute('href');
   expect(href).toMatch(/^data:image\/svg\+xml,/);
   expect(requests.filter((u) => /favicon/.test(u))).toEqual([]);
+  // The wordmark of Harold Lucian (T11.5): the name in sans 800 beside a cyan disc, no logo mark.
   const brand = page.getByRole('navigation', { name: 'Main' }).locator('[class*="_brand_"]');
-  await expect(brand.locator('svg')).toHaveCount(1);
-  expect(await brand.locator('svg').evaluate((el) => getComputedStyle(el).color)).toBe('rgb(255, 255, 255)');
+  await expect(brand.locator('svg')).toHaveCount(0);
+  const look = await brand.evaluate((el) => {
+    const disc = el.querySelector('span')!;
+    const d = getComputedStyle(disc);
+    return { weight: getComputedStyle(el).fontWeight, disc: d.backgroundColor, radius: d.borderTopLeftRadius, w: d.width, h: d.height };
+  });
+  expect(look).toEqual({ weight: '800', disc: 'rgb(11, 106, 132)', radius: '999px', w: '20px', h: '20px' });
 });
 
 test('the sidebar is as high as the window and fixed to it on a long page: Sign out and the footer stay in view', async ({ page }) => {

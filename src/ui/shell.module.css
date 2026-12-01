@@ -38,26 +38,8 @@
 }
 
 
-/* The wordmark: the app name in sans 700 next to a radius-sm blue square (design/harold/README.md, "Iconography"). */
-.brand {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  height: 28px;
-  padding: 0 var(--space-1);
+.brandGap {
   margin-bottom: var(--space-4);
-  font: 700 18px/28px var(--family-sans);
-}
-
-.mark {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--radius-sm);
-  background: var(--primary);
-  color: var(--on-primary);
 }
 
 .create {
