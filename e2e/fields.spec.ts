@@ -40,7 +40,8 @@ test('a checkbox is an 18 px box with a 1.5 px border-strong outline, filled pri
   // 1.5 px is drawn as 1 px at a device pixel ratio of 1.
   expect(['1px', '1.5px']).toContain(before.border);
   await first.click();
-  // The colours change over 120 ms: wait for the transitions to end instead of a fixed time (a loaded machine drew the box part
+  await page.mouse.move(0, 0); // off the box: a hovered box has the darker outline
+  // The colours change over 200 ms: wait for the transitions to end instead of a fixed time (a loaded machine drew the box part
   // of the way, "rgba(16, 31, 56, 0.57)", in a full run of the gates).
   await first.evaluate((el) => Promise.all(Array.from(el.querySelectorAll('span')).flatMap((s) => s.getAnimations().map((a) => a.finished))).then(() => undefined));
   await page.waitForTimeout(50);
@@ -100,4 +101,28 @@ test('with reduced motion the box does not shake', async ({ page }) => {
   const hours = page.getByRole('textbox', { name: 'Hours without activity' });
   await hours.fill('0');
   expect(await hours.locator('..').evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+});
+
+// T11.7a2: the checkbox bounces as its check draws, and the thumb of a switch stretches while it is pressed (Lucian #433).
+test('a checked box bounces once and draws its check; the thumb of a switch stretches while it is pressed', async ({ page }) => {
+  await page.goto('/dev/components');
+  const box = page.getByRole('checkbox').first();
+  if ((await box.getAttribute('aria-checked')) === 'true') {
+    // A box that is checked when the page opens does not bounce.
+    expect(await box.locator('span').first().evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+    await box.click();
+  }
+  await box.click();
+  await expect(box).toHaveAttribute('aria-checked', 'true');
+  const look = await box.locator('span').first().evaluate((el) => ({ animation: getComputedStyle(el).animationName, duration: getComputedStyle(el).animationDuration, dash: getComputedStyle(el.querySelector('path')!).strokeDasharray }));
+  expect(look.animation).toMatch(/bounce/);
+  expect(look.duration).toBe('0.5s');
+  expect(look.dash).not.toBe('none');
+  const sw = page.getByRole('switch');
+  const b = (await sw.boundingBox())!;
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down();
+  await expect.poll(() => sw.evaluate((el) => getComputedStyle(el, '::after').width)).toBe('25px');
+  await page.mouse.up();
+  await expect.poll(() => sw.evaluate((el) => getComputedStyle(el, '::after').width)).toBe('18px');
 });

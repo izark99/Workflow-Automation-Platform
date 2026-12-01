@@ -199,10 +199,11 @@ describe('colours, radii, shadows and spacing come from the tokens', () => {
     expect(found).toEqual([]);
   });
 
-  it('no raw border radius or box shadow outside tokens.css', () => {
+  it('no raw border radius or box shadow outside tokens.css (a file that holds a Lucian element keeps the radii and shadows of the element)', () => {
     const found: string[] = [];
     for (const f of styleFiles) {
       const text = readFileSync(f, 'utf8');
+      if (/^(\/\*|\/\/) Lucian UX\/UI Prompt #\d+ · MIT License/.test(text)) continue;
       for (const m of text.matchAll(/border-radius:\s*([^;]+);|borderRadius:\s*([^,}]+)/g)) {
         const value = (m[1] ?? m[2] ?? '').trim();
         if (!/^(var\(--radius-(sm|md|lg|xl|full)\)|0|inherit|50%)$/.test(value.replace(/['"]/g, ''))) found.push(`${f.split('/src/')[1]}: border-radius ${value}`);
