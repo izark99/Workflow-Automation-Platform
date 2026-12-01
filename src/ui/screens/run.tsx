@@ -3,7 +3,7 @@ import type { ParameterValue } from '../../engine/flow/parameters';
 import { parametersOf } from '../../engine/flow/parameters';
 import { ParameterInputs, PendingParametersNote } from '../parameter-inputs';
 import { initialValues, parameterValueErrors } from '../parameter-logic';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { EngineError } from '../../engine/types';
 import type { Cell } from '../../engine/types';
@@ -204,7 +204,7 @@ export function RunScreen() {
           </div>
           <PendingParametersNote parameters={parameters} errors={valueErrors} action="run" />
           <div className={styles.actions}>
-            <Button busy={running} disabled={!prepared?.ok || missing.length > 0 || Object.keys(valueErrors).length > 0 || bindingProblem} onClick={() => void run()}>
+            <Button morph failed={state.status === 'error' || state.status === 'cancelled'} busy={running} disabled={!prepared?.ok || missing.length > 0 || Object.keys(valueErrors).length > 0 || bindingProblem} onClick={() => void run()}>
               {running ? t('run.running') : state.status === 'idle' ? t('run.run') : t('run.runAgain')}
             </Button>
             {running ? (
@@ -233,6 +233,26 @@ export function RunScreen() {
     <ScreenFrame breadcrumb={crumb} title={t('run.title')} subtitle={t('run.subtitle')}>
       {body}
     </ScreenFrame>
+  );
+}
+
+/** A download is instant, so its morph is the short flash of the button: a circle with the spinner, then the check, then the button (no state of the run changes). */
+function DownloadButton({ onDownload, children }: { onDownload: () => void; children: React.ReactNode }) {
+  const [busy, setBusy] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  return (
+    <Button
+      morph
+      busy={busy}
+      onClick={() => {
+        onDownload();
+        setBusy(true);
+        timer.current = window.setTimeout(() => setBusy(false), 600);
+      }}
+    >
+      {children}
+    </Button>
   );
 }
 
@@ -273,7 +293,7 @@ function Result({ outcome, tab, onTab }: { outcome: RunOutcome; tab: string; onT
         <div className={styles.downloads}>
           {outcome.files.map((f) => (
             <span key={f.name} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-              <Button onClick={() => download(f.name, f.mimeType, f.bytes)}>{t('run.download', { name: f.name })}</Button>
+              <DownloadButton onDownload={() => download(f.name, f.mimeType, f.bytes)}>{t('run.download', { name: f.name })}</DownloadButton>
               {f.sheets.length > 1 ? <Badge>{t('run.sheetsCount', { n: f.sheets.length })}</Badge> : null}
               {f.printed ? <Badge>{t('run.printLayout')}</Badge> : null}
             </span>

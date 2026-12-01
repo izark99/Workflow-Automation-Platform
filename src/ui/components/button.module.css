@@ -44,6 +44,13 @@
   font-size: 13px;
 }
 
+.lg {
+  --morph-size: var(--control-lg);
+  height: var(--control-lg);
+  padding: 0 var(--space-5);
+  font-size: 15px;
+}
+
 .primary {
   background: var(--ux-accent);
   color: var(--ux-accent-ink);

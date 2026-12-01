@@ -47,7 +47,7 @@ export function NewPasswordForm({ onSave, submitLabel }: { onSave: (password: st
       <Field label={t('signIn.change.new')} hint={t('signIn.change.newHint')} secret autoFocus autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
       <Field label={t('signIn.change.confirm')} secret autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
       {problem ? <ErrorState what={t('signIn.change.failed')} next={problem} /> : null}
-      <Button variant="primary" type="submit" busy={busy} block>
+      <Button variant="primary" size="lg" type="submit" busy={busy} block>
         {submitLabel}
       </Button>
     </form>
@@ -58,7 +58,7 @@ export function NewPasswordForm({ onSave, submitLabel }: { onSave: (password: st
 export function ChangePasswordScreen({ onSave, onSignOut }: { onSave: (password: string) => Promise<void>; onSignOut: () => void }) {
   const t = useT();
   return (
-    <main className={styles.page}>
+    <main className={styles.page} data-auth-screen>
       <div className={styles.prefs}>
         <LanguageSwitch width={140} />
         <ThemeSwitch width={140} />
@@ -86,7 +86,7 @@ export function ChangePasswordScreen({ onSave, onSignOut }: { onSave: (password:
 export function LockedScreen({ onSignOut }: { onSignOut: () => void }) {
   const t = useT();
   return (
-    <main className={styles.page}>
+    <main className={styles.page} data-auth-screen>
       <div className={styles.prefs}>
         <LanguageSwitch width={140} />
         <ThemeSwitch width={140} />
@@ -97,7 +97,7 @@ export function LockedScreen({ onSignOut }: { onSignOut: () => void }) {
           <div className={styles.form}>
             <h1 className={styles.title}>{t('signIn.locked.title')}</h1>
             <ErrorState what={t('signIn.locked.what')} next={t('signIn.locked.text')} />
-            <Button variant="primary" onClick={onSignOut}>
+            <Button variant="primary" size="lg" onClick={onSignOut}>
               {t('nav.signOut')}
             </Button>
           </div>

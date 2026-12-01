@@ -33,7 +33,7 @@ export function PublishDialog({ versionNo, text, dirty, busy, error, warnings = 
       actions={
         <>
           <Button onClick={onCancel}>{t('builder.cancel')}</Button>
-          <Button variant="primary" busy={busy} onClick={onConfirm}>
+          <Button variant="primary" morph failed={error !== null} busy={busy} onClick={onConfirm}>
             {t('builder.publish')}
           </Button>
         </>

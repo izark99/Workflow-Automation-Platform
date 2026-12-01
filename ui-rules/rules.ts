@@ -10,8 +10,9 @@ export const FIRST_BLOCK_Y = 88;
 export const ROW_HEIGHT = 45;
 export const DENSE_ROW_HEIGHT = 37;
 /** Harold: 40 (md) and 32 (sm), and the 24 px info button (checked apart). */
-// 24 (a small icon target), 32, 40 and 48 (T11.6a: the Lucian sizes; T11.6b leaves 48 to the two sign-in routes only).
-export const BUTTON_HEIGHTS = [24, 32, 40, 48];
+// 24 (a small icon target), 32 and 40; 48 only for the buttons of the sign-in and change-password screens (Harold Lucian, T11.6b).
+export const BUTTON_HEIGHTS = [24, 32, 40];
+export const AUTH_BUTTON_HEIGHT = 48;
 
 export type Rule = (page: Page) => Promise<string[]>;
 
@@ -21,7 +22,7 @@ export async function settleAnimations(page: Page): Promise<void> {
 }
 
 export const buttonHeights: Rule = async (page) =>
-  page.evaluate((allowed) => {
+  page.evaluate(([allowed, auth]) => {
     const bad: string[] = [];
     for (const el of document.querySelectorAll('button')) {
       const r = el.getBoundingClientRect();
@@ -36,12 +37,14 @@ export const buttonHeights: Rule = async (page) =>
         if (r.width !== 40 || r.height !== 24) bad.push(`switch "${el.getAttribute('aria-label') ?? ''}" is ${r.width} x ${r.height} px; it must be 40 x 24`);
         continue;
       }
-      if (!allowed.includes(Math.round(r.height * 10) / 10)) {
-        bad.push(`button "${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim()}" is ${r.height} px high; allowed: ${allowed.join(', ')}`);
+      const height = Math.round(r.height * 10) / 10;
+      if (height === auth && el.closest('[data-auth-screen]')) continue;
+      if (!allowed.includes(height)) {
+        bad.push(`button "${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim()}" is ${r.height} px high; allowed: ${allowed.join(', ')} (${auth} only on the sign-in screens)`);
       }
     }
     return bad;
-  }, BUTTON_HEIGHTS);
+  }, [BUTTON_HEIGHTS, AUTH_BUTTON_HEIGHT] as const);
 
 /**
  * SPEC 11.2: explanations live behind an info button. A visible element whose CSS class is named "hint" is an explanation

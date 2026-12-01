@@ -6,11 +6,11 @@ import { useButtonMorph } from './button-morph';
 import styles from './button.module.css';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
-export type ButtonSize = 'md' | 'sm';
+export type ButtonSize = 'md' | 'sm' | 'lg';
 
 interface BaseProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'style'> {
   variant?: ButtonVariant;
-  /** md is 40 px and sm is 32 px. No other height exists. */
+  /** md is 40 px and sm is 32 px; lg is 48 px and is only for the buttons of the sign-in and change-password screens. */
   size?: ButtonSize;
   /** Shows a spinner over the label and sets aria-busy. The width does not change, and the button does not react to clicks while busy. */
   busy?: boolean;
@@ -39,7 +39,7 @@ export function Button({ variant = 'secondary', size = 'md', busy = false, morph
   void _title;
   const small = size === 'sm';
   const morphing = morph && !icon;
-  const classes = [styles.button, styles[variant], small ? styles.sm : '', block ? styles.block : '', icon ? styles.icon : '', morphing ? styles.morph : '', morphing && m.grow ? styles.grow : ''].filter(Boolean).join(' ');
+  const classes = [styles.button, styles[variant], small ? styles.sm : '', size === 'lg' ? styles.lg : '', block ? styles.block : '', icon ? styles.icon : '', morphing ? styles.morph : '', morphing && m.grow ? styles.grow : ''].filter(Boolean).join(' ');
   const label = props['aria-label'];
   // Escape hides the tooltip of an icon button while it shows (Harold: "Escape hides it"); the key is then used up.
   const [tipOff, setTipOff] = useState(false);

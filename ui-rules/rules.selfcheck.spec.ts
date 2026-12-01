@@ -11,6 +11,22 @@ test('hint paragraphs: a visible element with a hint class fails, a note and a h
   expect(await noHintParagraphs(page)).toEqual([]);
 });
 
+test('button heights: 24, 32 and 40 pass; 48 passes only on a sign-in screen; 36 and 44 fail', async ({ page }) => {
+  const b = (h: number) => `<button style="height:${h}px;padding:0 8px;border:0">x</button>`;
+  await page.setContent(bad(b(24) + b(32) + b(40)));
+  expect(await buttonHeights(page)).toEqual([]);
+  await page.setContent(bad(b(36)));
+  expect((await buttonHeights(page)).length).toBe(1);
+  await page.setContent(bad(b(44)));
+  expect((await buttonHeights(page)).length).toBe(1);
+  await page.setContent(bad(b(48)));
+  expect((await buttonHeights(page)).length).toBe(1);
+  await page.setContent(bad(`<main data-auth-screen>${b(48)}</main>`));
+  expect(await buttonHeights(page)).toEqual([]);
+  await page.setContent(bad(`<main data-auth-screen>${b(44)}</main>`));
+  expect((await buttonHeights(page)).length).toBe(1);
+});
+
 test('info button: 24 x 24 px passes, 26 x 26 and 24 x 36 fail', async ({ page }) => {
   await page.setContent(bad('<button data-infotip style="width:24px;height:24px;padding:0;border:0">i</button>'));
   expect(await buttonHeights(page)).toEqual([]);
@@ -174,10 +190,10 @@ test('no stripe: a card with a thick border on one side fails; a card with a bor
   expect(await noStripe(page)).toEqual([]);
 });
 
-test('font sizes: 11, 17 and 20 px fail; 12, 14, 15 and 28 px pass', async ({ page }) => {
-  await page.setContent(bad('<p style="font-size:11px">a</p><p style="font-size:17px">b</p><p style="font-size:20px">c</p>'));
+test('font sizes: 11, 17 and 19 px fail; 12, 14, 15, 20 and 28 px pass', async ({ page }) => {
+  await page.setContent(bad('<p style="font-size:11px">a</p><p style="font-size:17px">b</p><p style="font-size:19px">c</p>'));
   expect((await fontSizes(page)).length).toBe(3);
-  await page.setContent(bad('<p style="font-size:12px">a</p><p style="font-size:14px">b</p><p style="font-size:15px">c</p><p style="font-size:28px">d</p>'));
+  await page.setContent(bad('<p style="font-size:12px">a</p><p style="font-size:14px">b</p><p style="font-size:15px">c</p><p style="font-size:20px">e</p><p style="font-size:28px">d</p>'));
   expect(await fontSizes(page)).toEqual([]);
 });
 
