@@ -24,5 +24,5 @@ test('the versions screen shows the state of each version as a badge with an ico
   if ('In effect' in states) expect(states['In effect']).toBe('rgb(21, 122, 59)');
   if ('Draft' in states) expect(states['Draft']).toBe('rgb(79, 70, 229)');
   const segment = await page.locator('main [class*="segment"]').first().evaluate((el) => ({ radius: getComputedStyle(el).borderTopLeftRadius, h: el.getBoundingClientRect().height }));
-  expect(segment).toEqual({ radius: '14px', h: 64 });
+  expect(segment).toEqual({ radius: '12px', h: 64 });
 });

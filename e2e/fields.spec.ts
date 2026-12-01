@@ -9,7 +9,7 @@ test('a text field is a 40 px box on the inset tint with a border-strong outline
     const cs = getComputedStyle(el);
     return { height: el.getBoundingClientRect().height, border: cs.borderTopWidth, color: cs.borderTopColor, bg: cs.backgroundColor, radius: cs.borderTopLeftRadius };
   });
-  expect(idle).toEqual({ height: 40, border: '1px', color: 'rgb(110, 106, 120)', bg: 'rgb(245, 243, 239)', radius: '14px' });
+  expect(idle).toEqual({ height: 40, border: '1px', color: 'rgb(110, 106, 120)', bg: 'rgb(245, 243, 239)', radius: '12px' });
   await input.focus();
   await expect.poll(() => control.evaluate((el) => getComputedStyle(el).borderTopColor)).toBe('rgb(11, 106, 132)');
   expect(await control.evaluate((el) => getComputedStyle(el).boxShadow)).toContain('rgb(11, 106, 132) 0px 0px 0px 1px');

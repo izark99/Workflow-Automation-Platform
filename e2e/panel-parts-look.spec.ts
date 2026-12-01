@@ -15,7 +15,7 @@ test('a bound field is a row: the chip is 40 px on primary-soft, and the link bu
   const chip = bound.locator('[class*="_chip_"]').first();
   await expect(chip).toBeVisible();
   const look = await chip.evaluate((el) => ({ h: el.getBoundingClientRect().height, bg: getComputedStyle(el).backgroundColor, color: getComputedStyle(el).color, radius: getComputedStyle(el).borderTopLeftRadius }));
-  expect(look).toEqual({ h: 40, bg: 'rgba(11, 106, 132, 0.12)', color: 'rgb(11, 106, 132)', radius: '14px' });
+  expect(look).toEqual({ h: 40, bg: 'rgba(11, 106, 132, 0.12)', color: 'rgb(11, 106, 132)', radius: '12px' });
   const fixed = page.locator('[data-demo="pcFixed"]');
   const box = await fixed.getByRole('textbox').locator('..').boundingBox();
   const link = await fixed.locator('button[aria-haspopup="listbox"]').boundingBox();

@@ -459,7 +459,8 @@ Components (each: component test first, then the UI rules for the routes that sh
 
 Shell
 - [x] T11.10a The sidebar (#417, 240 px, the 64 px rail on a spring) and `NavItem` (40 px, the active item on `ux-accent-soft` with a pill that springs from item to item), in their own `sidebar.module.css` with the license line. (Split from T11.10.)
-- [ ] T11.10b The shell, part 2: the account menu in the footer (#408), the page header, the content up to 1200 px with `space-7` margins, the sign-in and change-password screens (48 px buttons). Measure the new y of the title and of the first block and record `TITLE_Y`, `FIRST_BLOCK_Y`, `ROW_HEIGHT` and the sidebar width in `ui-rules/rules.ts` and in `docs/DECISIONS.md`; the rules and the numbers change in this commit.
+- [ ] T11.10b The spacing and radius tokens take the Lucian values (`--space-5` 22 px, `--space-8` 72 px, `--radius-md` 12 px, `--radius-xl` 28 px; the D150 deferrals of T11.9a and T11.10 are lifted, the radii were overdue). Measure the new y of the title and of the first block and record `TITLE_Y`, `FIRST_BLOCK_Y`, `ROW_HEIGHT` and the sidebar width in `ui-rules/rules.ts` and in `docs/DECISIONS.md`; the rules and the numbers change in this commit.
+- [] T11.10c The shell, part 3: the account menu in the footer (#408 look: the avatar button of the rail and its popover; the open footer keeps its visible controls, D156), the page header (`ux-surface`, the Lucian h1, the breadcrumb row), the content up to 1200 px with `space-7` margins.
 
 Screens (each: restyle, the e2e of the screen unchanged, the routes of the screen in light at 1280 and 1440 px and in dark at 1440 px)
 - [ ] T11.11 Flows and Versions: the list, the filter chips, the version cards and rows, the status badges, the dialogs (create, delete, restore, new version, clash).

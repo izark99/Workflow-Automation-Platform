@@ -9,7 +9,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  height: var(--space-8);
+  height: var(--layout-header); /* 64 px: the header bar of the builder (it was var(--space-8) while that was 64 px) */
   padding: 0 var(--space-5);
   background: var(--surface-overlay);
   box-shadow: inset 0 -1px 0 var(--border);

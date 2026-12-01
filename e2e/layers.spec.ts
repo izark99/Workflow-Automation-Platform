@@ -39,7 +39,7 @@ test('the info popover is on ux-surface with shadow-lg and keeps the 24 px butto
     return { bg: cs.backgroundColor, radius: cs.borderTopLeftRadius, shadow: cs.boxShadow };
   });
   expect(look.bg).toBe('rgb(255, 255, 255)');
-  expect(look.radius).toBe('14px');
+  expect(look.radius).toBe('12px');
   expect(look.shadow).toContain('rgba(16, 42, 52, 0.3) 0px 24px 60px -20px');
 });
 

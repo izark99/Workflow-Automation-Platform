@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 // T7.9a: the Harold display components (light theme values).
-test('a card is solid: a white fill, no backdrop blur, no border, shadow-sm, radius-lg and 24 px padding', async ({ page }) => {
+test('a card is solid: a white fill, no backdrop blur, no border, shadow-sm, radius-lg and 22 px padding', async ({ page }) => {
   await page.goto('/dev/components');
   const card = page.locator('section').first();
   const look = await card.evaluate((el) => {
@@ -11,7 +11,7 @@ test('a card is solid: a white fill, no backdrop blur, no border, shadow-sm, rad
   expect(look.bg).toBe('rgb(255, 255, 255)');
   expect(look.blur).toBe('none');
   expect(look.radius).toBe('22px');
-  expect(look.pad).toBe('24px');
+  expect(look.pad).toBe('22px');
   expect(look.border).toBe('0px'); // the hairline is in shadow-sm
   expect(look.stripeLeft).toBe('0px'); // no coloured stripe on one side
   expect(look.shadow).toContain('rgba(16, 42, 52, 0.3) 0px 20px 40px -26px');
@@ -45,7 +45,7 @@ test('the empty state has its icon in a 48 px tile, the error is an alert with a
   expect(tile).toEqual({ w: 48, h: 48, bg: 'rgb(245, 243, 239)' }); // ux-surface-2
   const alert = page.getByRole('alert').filter({ has: page.locator('b') }).first();
   const look = await alert.evaluate((el) => ({ border: getComputedStyle(el).borderTopColor, radius: getComputedStyle(el).borderTopLeftRadius, icons: el.querySelectorAll('svg').length }));
-  expect(look).toEqual({ border: 'rgb(196, 39, 68)', radius: '14px', icons: 1 });
+  expect(look).toEqual({ border: 'rgb(196, 39, 68)', radius: '12px', icons: 1 });
 });
 
 test('the skeleton is a final layout of blocks with a 1.25 s sheen, and with reduced motion the blocks are at rest', async ({ page }) => {

@@ -92,7 +92,7 @@ test.describe('sidebar rail', () => {
     await expect.poll(async () => (await nav.boundingBox())?.width).toBe(64);
     expect(await h1()).toBe(23);
     const first = async () => (await page.locator('[data-first-block]').first().boundingBox())!.y;
-    expect(await first()).toBe(88);
+    expect(await first()).toBe(86);
     await page.reload();
     await expect.poll(async () => (await page.getByRole('navigation', { name: 'Main' }).boundingBox())?.width).toBe(64);
     await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: 'Expand sidebar' })).toHaveAttribute('aria-expanded', 'false');

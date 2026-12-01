@@ -82,8 +82,8 @@ test('a toast is on ux-surface with shadow-lg at the bottom right, enters in 500
   expect(look.radius).toBe('16px');
   expect(look.shadow).toContain('rgba(16, 42, 52, 0.3) 0px 24px 60px -20px');
   expect(look.enter).toBe('0.5s');
-  expect(Math.round(look.right)).toBeGreaterThanOrEqual(24);
-  expect(Math.round(look.bottom)).toBeGreaterThanOrEqual(24);
+  expect(Math.round(look.right)).toBeGreaterThanOrEqual(22); // space-5
+  expect(Math.round(look.bottom)).toBeGreaterThanOrEqual(22);
   await page.getByRole('button', { name: /^Dismiss/ }).first().click();
   await expect(toast).toHaveAttribute('data-closing', 'true');
   expect(await toast.evaluate((el) => getComputedStyle(el).transitionDuration)).toContain('0.17s');

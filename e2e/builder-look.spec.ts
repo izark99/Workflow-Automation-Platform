@@ -12,7 +12,7 @@ test('a step card is 240 x 56 px on surface-overlay with radius-md; the selected
     return { w: r.width, h: r.height, bg: cs.backgroundColor, radius: cs.borderTopLeftRadius, border: cs.borderTopWidth };
   });
   expect(look.bg).toBe('rgb(255, 255, 255)');
-  expect(look.radius).toBe('14px');
+  expect(look.radius).toBe('12px');
   expect(look.border).toBe('1px');
   await card.click();
   const selected = await inner.evaluate((el) => ({ w: el.getBoundingClientRect().width, h: el.getBoundingClientRect().height, ring: getComputedStyle(el).boxShadow }));

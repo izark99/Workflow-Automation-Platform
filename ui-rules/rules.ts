@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test';
 // against design/screens/*.html with getBoundingClientRect: title y 23, first block y 88 from Phase 7 (63 and 123 before), table row 57, buttons 40/36.
 // Phase 7 (T7.10): the 64 px page header (3 px, a 20 px breadcrumb line, the 38 px title) and 24 px (space-5) to the first block.
 export const TITLE_Y = 23;
-export const FIRST_BLOCK_Y = 88;
+export const FIRST_BLOCK_Y = 86; // the 64 px header and a space-5 of 22 px (Harold Lucian, D156); it was 88 with the 24 px of Phase 7
 /** Harold: rows of 44 px plus a 1 px divider; dense rows (a grid where the same data is edited) of 36 px plus 1. */
 export const ROW_HEIGHT = 45;
 export const DENSE_ROW_HEIGHT = 37;

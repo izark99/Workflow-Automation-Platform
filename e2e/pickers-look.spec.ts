@@ -12,7 +12,7 @@ test('the dropdown trigger is a 40 px box on the inset tint, and the chevron tur
     const cs = getComputedStyle(el);
     return { h: el.getBoundingClientRect().height, bg: cs.backgroundColor, border: cs.borderTopColor, radius: cs.borderTopLeftRadius };
   });
-  expect(box).toEqual({ h: 40, bg: 'rgb(245, 243, 239)', border: 'rgb(110, 106, 120)', radius: '14px' });
+  expect(box).toEqual({ h: 40, bg: 'rgb(245, 243, 239)', border: 'rgb(110, 106, 120)', radius: '12px' });
   const chevron = () => trigger.locator('svg').evaluate((el) => getComputedStyle(el).transform);
   expect(await chevron()).toBe('none');
   await trigger.click();
@@ -29,7 +29,7 @@ test('the list is on ux-surface with shadow-lg, opens in 450 ms and closes in 12
     return { bg: cs.backgroundColor, radius: cs.borderTopLeftRadius, shadow: cs.boxShadow, name: cs.animationName, duration: cs.animationDuration };
   });
   expect(look.bg).toBe('rgb(255, 255, 255)');
-  expect(look.radius).toBe('14px');
+  expect(look.radius).toBe('12px');
   expect(look.shadow).toContain('rgba(16, 42, 52, 0.3) 0px 24px 60px -20px');
   expect(look.duration).toBe('0.45s');
   const selected = list.getByRole('option', { selected: true });
