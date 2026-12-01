@@ -97,45 +97,16 @@
 
 :root,
 :root[data-theme='light'] {
-  --scene-100: #e6edf7;
-  --scene-200: #f7faff;
-  --scene-glow-blue: rgba(47,111,232,0.12);
-  --scene-glow-warm: rgba(255,150,90,0.12);
-  --surface-100: var(--scene-100);
-  --surface-200: rgba(255,255,255,0.72);
-  --surface-300: rgba(15,26,43,0.05);
-  --surface-overlay: rgba(255,255,255,0.95);
-  --border: rgba(15,26,43,0.10);
-  --border-strong: rgba(15,26,43,0.55);
-  --neutral-fill: rgba(15,26,43,0.08);
-  --neutral-fill-hover: rgba(15,26,43,0.12);
-  --ink: #0f1a2b;
-  --ink-muted: #465468;
-  --primary: #1d5fd1;
-  --primary-hover: #164bb0;
-  --primary-text: #1a56c0;
-  --primary-soft: rgba(47,111,232,0.14);
-  --on-primary: #ffffff;
-  --accent: #9e3f0c;
-  --accent-soft: rgba(158,63,12,0.10);
-  --on-accent: #ffffff;
-  --success: #17683a;
-  --warning: #7a4f00;
-  --danger: #b3261e;
-  --on-danger: #ffffff;
-  --info: #1a559a;
-  --scrim: rgba(15,26,43,0.35);
-  --thumb: #ffffff;
-  --chart-1: #1d5fd1;
-  --chart-2: var(--accent);
-  --chart-3: #0f8f84;
-  --chart-4: #6a5acd;
-  --chart-5: #7b8aa0;
   --shadow-sm: 0 2px 8px rgba(15,26,43,0.08), inset 0 1px 0 rgba(255,255,255,0.85);
   --shadow-md: 0 12px 32px rgba(15,26,43,0.14), inset 0 1px 0 rgba(255,255,255,0.9);
   --shadow-lg: 0 24px 64px rgba(15,26,43,0.22), inset 0 1px 0 rgba(255,255,255,0.95);
 
   /* Harold Lucian, light */
+  --chart-1: var(--ux-accent);
+  --chart-2: #B87A0C;
+  --chart-3: #4F46E5;
+  --chart-4: #BE185D;
+  --chart-5: #B8B3AA;
   --ux-page: #F4F2EE;
   --ux-surface: #FFFFFF;
   --ux-surface-2: #F5F3EF;
@@ -159,45 +130,16 @@
 }
 
 :root[data-theme='dark'] {
-  --scene-100: #0a111d;
-  --scene-200: #14233d;
-  --scene-glow-blue: rgba(61,131,255,0.22);
-  --scene-glow-warm: rgba(255,150,90,0.10);
-  --surface-100: var(--scene-100);
-  --surface-200: rgba(22,31,48,0.78);
-  --surface-300: rgba(255,255,255,0.07);
-  --surface-overlay: rgba(24,34,54,0.95);
-  --border: rgba(255,255,255,0.14);
-  --border-strong: rgba(255,255,255,0.55);
-  --neutral-fill: rgba(255,255,255,0.12);
-  --neutral-fill-hover: rgba(255,255,255,0.18);
-  --ink: #f4f7fc;
-  --ink-muted: #c3cee0;
-  --primary: #2f6fe8;
-  --primary-hover: #2560d0;
-  --primary-text: #8cc4ff;
-  --primary-soft: rgba(76,141,255,0.18);
-  --on-primary: #ffffff;
-  --accent: #ffae82;
-  --accent-soft: rgba(255,174,130,0.16);
-  --on-accent: #1a0e08;
-  --success: #7ee0a6;
-  --warning: #f2c94c;
-  --danger: #ffb0a9;
-  --on-danger: #1a0a09;
-  --info: #9cc9ff;
-  --scrim: rgba(4,9,18,0.6);
-  --thumb: #ffffff;
-  --chart-1: #4d94ff;
-  --chart-2: var(--accent);
-  --chart-3: #5ed0c4;
-  --chart-4: #a79bff;
-  --chart-5: #8191a8;
   --shadow-sm: 0 2px 8px rgba(0,0,0,0.30), inset 0 1px 0 rgba(255,255,255,0.10);
   --shadow-md: 0 12px 32px rgba(0,0,0,0.40), inset 0 1px 0 rgba(255,255,255,0.12);
   --shadow-lg: 0 24px 64px rgba(0,0,0,0.50), inset 0 1px 0 rgba(255,255,255,0.14);
 
   /* Harold Lucian, dark */
+  --chart-1: var(--ux-accent);
+  --chart-2: #FFC56B;
+  --chart-3: #A5B4FC;
+  --chart-4: #F9A8D4;
+  --chart-5: #5A5B68;
   --ux-page: #07080D;
   --ux-surface: #13141C;
   --ux-surface-2: #1A1B25;
@@ -218,4 +160,38 @@
   --ux-glass-line: rgba(255,255,255,.18);
   --ux-shadow: rgba(0,0,0,.45);
   --ux-shadow-strong: rgba(0,0,0,.72);
+}
+
+/* Aliases of the names of Harold Spatial (Phase 7) for the Harold Lucian tokens (docs/DESIGN.md, "Mapping of the names of Phase 7").
+   They are theme-independent because the --ux-* tokens they point to change with the theme. T11.17 removes them with their last use. */
+:root {
+  --scene-100: var(--ux-page);
+  --scene-200: var(--ux-page);
+  --scene-glow-blue: transparent;
+  --scene-glow-warm: transparent;
+  --surface-100: var(--ux-page);
+  --surface-200: var(--ux-surface);
+  --surface-300: var(--ux-surface-2);
+  --surface-overlay: var(--ux-surface);
+  --border: var(--ux-line);
+  --border-strong: var(--ux-ink-3);
+  --neutral-fill: var(--ux-surface-3);
+  --neutral-fill-hover: color-mix(in srgb, var(--ux-ink) 6%, var(--ux-surface-3));
+  --ink: var(--ux-ink);
+  --ink-muted: var(--ux-ink-2);
+  --primary: var(--ux-accent);
+  --primary-hover: color-mix(in srgb, var(--ux-ink) 14%, var(--ux-accent));
+  --primary-text: var(--ux-accent);
+  --primary-soft: var(--ux-accent-soft);
+  --on-primary: var(--ux-accent-ink);
+  --accent: var(--ux-accent-2);
+  --accent-soft: color-mix(in srgb, var(--ux-accent-2) 14%, transparent);
+  --on-accent: var(--ux-accent-ink);
+  --success: var(--ux-mint);
+  --warning: var(--ux-warn);
+  --danger: var(--ux-danger);
+  --on-danger: var(--ux-accent-ink);
+  --info: var(--ux-accent-2);
+  --scrim: var(--ux-shadow-strong);
+  --thumb: #ffffff;
 }

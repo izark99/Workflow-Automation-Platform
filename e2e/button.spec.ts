@@ -25,9 +25,9 @@ test('a button has no border, md is 40 px and sm is 32 px, and the variants have
   }
   // Light theme: primary is #1d5fd1; secondary is a translucent neutral fill; danger is #b3261e.
   const bg = (variant: string) => Object.entries(info).find(([k]) => k.startsWith(`${variant}-`))?.[1].bg;
-  expect(bg('primary')).toBe('rgb(29, 95, 209)');
-  expect(bg('secondary')).toBe('rgba(15, 26, 43, 0.08)');
-  expect(bg('danger')).toBe('rgb(179, 38, 30)');
+  expect(bg('primary')).toBe('rgb(11, 106, 132)');
+  expect(bg('secondary')).toBe('rgb(234, 231, 225)');
+  expect(bg('danger')).toBe('rgb(196, 39, 68)');
 });
 
 test('loading keeps the width of the button and sets aria-busy', async ({ page }) => {

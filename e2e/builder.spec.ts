@@ -105,7 +105,7 @@ test('clicking a card selects it with a 2 px primary-text ring; Backspace delete
   // The ring is a 2 px shadow (D111), so the card keeps its size when it is selected.
   const ring = await target.locator('div').first().evaluate((el) => getComputedStyle(el).boxShadow);
   expect(ring).toContain('0px 0px 0px 2px');
-  expect(ring).toContain('rgb(26, 86, 192)');
+  expect(ring).toContain('rgb(11, 106, 132)');
   await page.keyboard.press('Backspace');
   await expect(cards(page)).toHaveCount(1);
   await expect(page.locator('.react-flow__edge')).toHaveCount(0);

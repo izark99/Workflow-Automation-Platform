@@ -18,7 +18,7 @@ test('a table has a sticky 40 px header on surface-overlay, rows of 44 px plus a
       divider: getComputedStyle(td).borderBottomWidth,
     };
   });
-  expect(look).toEqual({ head: 41, headBg: 'rgba(255, 255, 255, 0.95)', sticky: 'sticky', headSize: '13px', row: 45, divider: '1px' });
+  expect(look).toEqual({ head: 41, headBg: 'rgb(255, 255, 255)', sticky: 'sticky', headSize: '13px', row: 45, divider: '1px' });
 });
 
 test('a long table that scrolls keeps its header in view', async ({ page }) => {

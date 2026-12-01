@@ -76,7 +76,6 @@ function expected(t: LucianTokens, theme: 'light' | 'dark'): Record<string, stri
  * Spatial value until the task that owns the name (decision D150). The owner deletes its entries here in its own commit.
  */
 const DEFERRED: Array<{ match: RegExp; owner: string }> = [
-  { match: /^--chart-[1-5]$/, owner: 'T11.3' },
   { match: /^--shadow-(sm|lg)$/, owner: 'T11.4' },
   { match: /^--radius-(md|xl)$/, owner: 'T11.9a' },
   { match: /^--space-(5|8)$/, owner: 'T11.10' },
@@ -135,5 +134,37 @@ describe('deferrals are owned by a task of Phase 11', () => {
   it('lists each owner once per pattern and no pattern matches nothing', () => {
     const names = [...Object.keys(expected(lucian, 'light'))];
     for (const d of DEFERRED) expect(names.filter((n) => d.match.test(n)).length, `${d.owner} ${d.match}`).toBeGreaterThan(0);
+  });
+});
+
+// The names of Harold Spatial that the code still reads are aliases of the Lucian tokens (docs/DESIGN.md, "Mapping of the names of
+// Phase 7"). T11.17 removes them with their last use.
+describe('the Spatial colour names are aliases of Lucian tokens (T11.3b)', () => {
+  const plain: Record<string, string> = {};
+  for (const b of blocks(css)) if (b.selectors.includes(':root') && b.selectors.length === 1) Object.assign(plain, b.decls);
+  const light = allTokens('light');
+
+  it('each Spatial colour name is defined once, in plain :root, and points at a --ux-* token (or is transparent / white)', () => {
+    const names = spatial.color.tokens.map((t) => t.name).filter((n) => !/^chart-/.test(n));
+    const bad = names.filter((n) => !(`--${n}` in plain) || !/(--ux-|^transparent$|^#ffffff$)/.test(plain[`--${n}`]!));
+    expect(bad).toEqual([]);
+  });
+
+  it('no Spatial colour name is declared again inside a theme block', () => {
+    const names = new Set(spatial.color.tokens.map((t) => `--${t.name}`));
+    const themed = blocks(css)
+      .filter((b) => b.selectors.some((x) => x.includes('data-theme')))
+      .flatMap((b) => Object.keys(b.decls))
+      .filter((n) => names.has(n) && !/^--chart-/.test(n));
+    expect(themed).toEqual([]);
+  });
+
+  it('there is no scene: no gradient and no glow in the page', () => {
+    expect(plain['--scene-glow-blue']).toBe('transparent');
+    expect(plain['--scene-glow-warm']).toBe('transparent');
+    expect(light['--scene-100']).toBe('var(--ux-page)');
+    const global = readFileSync(new URL('./global.css', import.meta.url), 'utf8');
+    expect(global).not.toMatch(/gradient\(|body::before/);
+    expect(global).toContain('background-color: var(--ux-page)');
   });
 });

@@ -38,7 +38,7 @@ test('the info popover is on surface-overlay with shadow-md and keeps the 24 px 
     const cs = getComputedStyle(el);
     return { bg: cs.backgroundColor, radius: cs.borderTopLeftRadius, shadow: cs.boxShadow };
   });
-  expect(look.bg).toBe('rgba(255, 255, 255, 0.95)');
+  expect(look.bg).toBe('rgb(255, 255, 255)');
   expect(look.radius).toBe('14px');
   expect(look.shadow).toContain('rgba(15, 26, 43, 0.14) 0px 12px 32px');
 });

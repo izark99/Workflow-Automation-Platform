@@ -9,10 +9,10 @@ test('a text field is a 40 px box on the inset tint with a border-strong outline
     const cs = getComputedStyle(el);
     return { height: el.getBoundingClientRect().height, border: cs.borderTopWidth, color: cs.borderTopColor, bg: cs.backgroundColor, radius: cs.borderTopLeftRadius };
   });
-  expect(idle).toEqual({ height: 40, border: '1px', color: 'rgba(15, 26, 43, 0.55)', bg: 'rgba(15, 26, 43, 0.05)', radius: '14px' });
+  expect(idle).toEqual({ height: 40, border: '1px', color: 'rgb(110, 106, 120)', bg: 'rgb(245, 243, 239)', radius: '14px' });
   await input.focus();
-  await expect.poll(() => control.evaluate((el) => getComputedStyle(el).borderTopColor)).toBe('rgb(26, 86, 192)');
-  expect(await control.evaluate((el) => getComputedStyle(el).boxShadow)).toContain('rgb(26, 86, 192) 0px 0px 0px 1px');
+  await expect.poll(() => control.evaluate((el) => getComputedStyle(el).borderTopColor)).toBe('rgb(11, 106, 132)');
+  expect(await control.evaluate((el) => getComputedStyle(el).boxShadow)).toContain('rgb(11, 106, 132) 0px 0px 0px 1px');
   expect(await input.evaluate((el) => getComputedStyle(el).fontSize)).toBe('15px');
 });
 
@@ -22,7 +22,7 @@ test('an error has an icon, the words and aria-invalid, and the box turns danger
   await expect(name).toHaveAttribute('aria-invalid', 'true');
   const alert = page.getByRole('alert').filter({ has: page.locator('svg') });
   await expect(alert.first()).toBeVisible();
-  expect(await name.locator('..').evaluate((el) => getComputedStyle(el).borderTopColor)).toBe('rgb(179, 38, 30)');
+  expect(await name.locator('..').evaluate((el) => getComputedStyle(el).borderTopColor)).toBe('rgb(196, 39, 68)');
 });
 
 test('a checkbox is an 18 px box with a 1.5 px border-strong outline, filled primary when checked; disabled is 40 % opacity', async ({ page }) => {
@@ -47,8 +47,8 @@ test('a checkbox is an 18 px box with a 1.5 px border-strong outline, filled pri
   const after = await style();
   const filled = checkedBefore ? before : after;
   const empty = checkedBefore ? after : before;
-  expect(filled.bg).toBe('rgb(29, 95, 209)');
-  expect(empty.color).toBe('rgba(15, 26, 43, 0.55)');
+  expect(filled.bg).toBe('rgb(11, 106, 132)');
+  expect(empty.color).toBe('rgb(110, 106, 120)');
   const disabled = boxes.filter({ hasText: 'Not available' });
   expect(await disabled.evaluate((el) => getComputedStyle(el).opacity)).toBe('0.4');
 });

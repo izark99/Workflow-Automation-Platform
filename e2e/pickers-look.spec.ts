@@ -12,7 +12,7 @@ test('the dropdown trigger is a 40 px box on the inset tint, and the chevron tur
     const cs = getComputedStyle(el);
     return { h: el.getBoundingClientRect().height, bg: cs.backgroundColor, border: cs.borderTopColor, radius: cs.borderTopLeftRadius };
   });
-  expect(box).toEqual({ h: 40, bg: 'rgba(15, 26, 43, 0.05)', border: 'rgba(15, 26, 43, 0.55)', radius: '14px' });
+  expect(box).toEqual({ h: 40, bg: 'rgb(245, 243, 239)', border: 'rgb(110, 106, 120)', radius: '14px' });
   const chevron = () => trigger.locator('svg').evaluate((el) => getComputedStyle(el).transform);
   expect(await chevron()).toBe('none');
   await trigger.click();
@@ -28,12 +28,12 @@ test('the list is on surface-overlay with shadow-md, opens in 200 ms and closes 
     const cs = getComputedStyle(el);
     return { bg: cs.backgroundColor, radius: cs.borderTopLeftRadius, shadow: cs.boxShadow, name: cs.animationName, duration: cs.animationDuration };
   });
-  expect(look.bg).toBe('rgba(255, 255, 255, 0.95)');
+  expect(look.bg).toBe('rgb(255, 255, 255)');
   expect(look.radius).toBe('14px');
   expect(look.shadow).toContain('rgba(15, 26, 43, 0.14) 0px 12px 32px');
   expect(look.duration).toBe('0.2s');
   const selected = list.getByRole('option', { selected: true });
-  expect(await selected.evaluate((el) => getComputedStyle(el).color)).toBe('rgb(26, 86, 192)');
+  expect(await selected.evaluate((el) => getComputedStyle(el).color)).toBe('rgb(11, 106, 132)');
   const placement = await selected.evaluate((el) => {
     const svg = el.querySelector('svg')!;
     const s = svg.getBoundingClientRect();
@@ -59,8 +59,8 @@ test('the date picker keeps 30 Sep 2026 and the Monday start; the selected day i
   const selected = dialog.locator('button[aria-pressed="true"]');
   await expect(selected).toHaveCount(1);
   const fill = await selected.evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, color: getComputedStyle(el).color, h: (el as HTMLElement).offsetHeight }));
-  expect(fill).toEqual({ bg: 'rgb(29, 95, 209)', color: 'rgb(255, 255, 255)', h: 32 });
-  expect(await dialog.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgba(255, 255, 255, 0.95)');
+  expect(fill).toEqual({ bg: 'rgb(11, 106, 132)', color: 'rgb(255, 255, 255)', h: 32 });
+  expect(await dialog.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(255, 255, 255)');
   const weekdays = await dialog.locator('[aria-hidden="true"]').allTextContents();
   expect(weekdays.slice(0, 7).join('')).toMatch(/^Mo|^M/);
   // Today has a ring when it is on the shown month (the page shows September 2026, so move to the current month).

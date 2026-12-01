@@ -46,8 +46,8 @@ test('operating system dark, app Light: the canvas background, dots, edges and a
   expect(c.scheme).toBe('light');
   // The canvas is transparent: the page draws the scene behind it. Dots and edges are Harold `border` and `ink-muted`.
   expect(c.background).toBe('rgba(0, 0, 0, 0)');
-  expect(c.dots).toBe('rgba(15, 26, 43, 0.1)');
-  expect(c.edge).toBe('rgb(70, 84, 104)');
+  expect(c.dots).toBe('rgba(22, 21, 27, 0.09)');
+  expect(c.edge).toBe('rgb(87, 83, 95)');
   expect(c.attribution).not.toBe('rgba(150, 150, 150, 0.25)');
 });
 
@@ -58,8 +58,8 @@ test('operating system light, app Dark: the canvas is dark', async ({ page }) =>
   const c = await colours(page);
   expect(c.scheme).toBe('dark');
   expect(c.background).toBe('rgba(0, 0, 0, 0)');
-  expect(c.dots).toBe('rgba(255, 255, 255, 0.14)');
-  expect(c.edge).toBe('rgb(195, 206, 224)');
+  expect(c.dots).toBe('rgba(255, 255, 255, 0.08)');
+  expect(c.edge).toBe('rgba(244, 240, 232, 0.68)');
 });
 
 test('after fit to screen no step card sits under the control bar, on load and after the Fit button', async ({ page }) => {

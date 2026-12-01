@@ -28,11 +28,11 @@ test('the dialog is on surface-overlay with radius-xl and shadow-lg, over a blur
       title: getComputedStyle(el.querySelector('span')!).fontSize,
     };
   });
-  expect(look.bg).toBe('rgba(255, 255, 255, 0.95)');
+  expect(look.bg).toBe('rgb(255, 255, 255)');
   expect(look.radius).toBe('32px');
   expect(look.shadow).toContain('rgba(15, 26, 43, 0.22) 0px 24px 64px');
   expect(look.enter).toBe('0.26s');
-  expect(look.scrim).toBe('rgba(15, 26, 43, 0.35)');
+  expect(look.scrim).toBe('rgba(16, 42, 52, 0.3)');
   expect(look.blur).toBe('blur(12px)');
   expect(look.title).toBe('18px');
   // The footer is separated by a hairline, and the confirming button is the last one.
@@ -78,7 +78,7 @@ test('a toast is on surface-overlay with shadow-lg at the bottom right, enters i
     const r = el.getBoundingClientRect();
     return { bg: cs.backgroundColor, radius: cs.borderTopLeftRadius, shadow: cs.boxShadow, enter: cs.animationDuration, right: window.innerWidth - r.right, bottom: window.innerHeight - r.bottom };
   });
-  expect(look.bg).toBe('rgba(255, 255, 255, 0.95)');
+  expect(look.bg).toBe('rgb(255, 255, 255)');
   expect(look.radius).toBe('14px');
   expect(look.shadow).toContain('rgba(15, 26, 43, 0.22) 0px 24px 64px');
   expect(look.enter).toBe('0.26s');
