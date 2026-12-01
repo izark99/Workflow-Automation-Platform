@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 // T7.9b: the Harold table (light theme values).
-test('a table has a sticky 40 px header on surface-overlay, rows of 44 px plus a divider, and numbers in tabular figures', async ({ page }) => {
+test('a table has a sticky 40 px header on ux-surface-2, rows of 44 px plus a divider, and numbers in tabular figures', async ({ page }) => {
   await page.goto('/flows');
   const table = page.getByRole('table').first();
   await expect(table.locator('tbody tr').first()).toBeVisible();
@@ -18,7 +18,7 @@ test('a table has a sticky 40 px header on surface-overlay, rows of 44 px plus a
       divider: getComputedStyle(td).borderBottomWidth,
     };
   });
-  expect(look).toEqual({ head: 41, headBg: 'rgb(255, 255, 255)', sticky: 'sticky', headSize: '13px', row: 45, divider: '1px' });
+  expect(look).toEqual({ head: 41, headBg: 'rgb(245, 243, 239)', sticky: 'sticky', headSize: '13px', row: 45, divider: '1px' });
 });
 
 test('a long table that scrolls keeps its header in view', async ({ page }) => {
@@ -40,4 +40,14 @@ test('the grid of a reference table uses dense rows of 36 px plus the divider, a
   expect(Math.round((await row.boundingBox())!.height)).toBe(37);
   const numeric = row.locator('td').nth(2);
   expect(await numeric.evaluate((el) => getComputedStyle(el).fontVariantNumeric)).toContain('tabular-nums');
+});
+
+// T11.9b: a row under the pointer is on ux-surface-3, and the heights are unchanged (44 px and a 1 px divider; dense 36 and 1).
+test('a row under the pointer is on ux-surface-2, and the other rows are not', async ({ page }) => {
+  await page.goto('/flows');
+  const rows = page.getByRole('table', { name: 'Flows' }).locator('tbody tr');
+  await rows.nth(1).hover();
+  await expect.poll(() => rows.nth(1).locator('td').first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(245, 243, 239)');
+  expect(await rows.nth(2).locator('td').first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+  expect(Math.round((await rows.nth(1).boundingBox())!.height)).toBe(45);
 });

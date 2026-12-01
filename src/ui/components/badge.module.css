@@ -1,5 +1,5 @@
 /* Badge (design/harold-lucian DESIGN "Components"): a word in a capsule; a status also carries an icon, and its meaning is in the word.
-   A status has its colour on a 10 % tint of it. Draft is ux-accent-2. */
+   A status has its colour as text and a ring of it. Draft is ux-accent-2. */
 .badge {
   display: inline-flex;
   align-items: center;
@@ -29,18 +29,23 @@
   color: var(--ux-accent-2);
 }
 
+/* A status has its colour as text and a thin ring of it, no tint: a tint under 12 px text is below 4.5:1 on a row that the pointer is
+   on (ux-warn on ux-surface-2 is 4.7 to 1 with no tint at all, 4.1 with one). */
 .success {
-  background: color-mix(in srgb, var(--ux-mint) 10%, transparent);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ux-mint) 35%, transparent);
   color: var(--ux-mint);
 }
 
 .warning {
-  background: color-mix(in srgb, var(--ux-warn) 10%, transparent);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ux-warn) 35%, transparent);
   color: var(--ux-warn);
 }
 
 .danger {
-  background: color-mix(in srgb, var(--ux-danger) 10%, transparent);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ux-danger) 35%, transparent);
   color: var(--ux-danger);
 }
 

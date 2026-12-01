@@ -37,10 +37,13 @@ describe('badge', () => {
     expect(b).toContain('border-radius: var(--radius-full)');
   });
 
-  it('a status tone has its colour and a tint of it; Draft (accent) is ux-accent-2', () => {
-    expect(rule(css, '.success')).toContain('var(--ux-mint)');
-    expect(rule(css, '.warning')).toContain('var(--ux-warn)');
-    expect(rule(css, '.danger')).toContain('var(--ux-danger)');
+  it('a status tone has its colour as text and a ring of it, with no tint (the tint fails 4.5:1 on a hovered row); Draft (accent) is ux-accent-2', () => {
+    for (const [name, token] of [['success', 'mint'], ['warning', 'warn'], ['danger', 'danger']] as const) {
+      const r = rule(css, `.${name}`);
+      expect(r).toContain(`color: var(--ux-${token})`);
+      expect(r).toContain(`inset 0 0 0 1px color-mix(in srgb, var(--ux-${token})`);
+      expect(r).toContain('background: transparent');
+    }
     expect(rule(css, '.accent')).toContain('var(--ux-accent-2)');
     expect(rule(css, '.soft')).toContain('var(--ux-accent-soft)');
   });
