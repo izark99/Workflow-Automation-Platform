@@ -44,6 +44,9 @@ function StepCardView({ data, selected }: NodeProps<StepCardNode>) {
           ) : (
             <span className={styles.cardSub}>{translate('builder.card.chooseTable')}</span>
           )
+        ) : step.type === 'output' && Array.isArray(step.settings.sheets) && step.settings.sheets.length > 1 ? (
+          // An Output step that writes several sheets says how many (SPEC 17.2 item 11).
+          <span className={styles.cardSub}>{translate('builder.card.sheets', { n: step.settings.sheets.length })}</span>
         ) : (
           <span className={styles.cardSub}>{STEP_CATALOG[step.type].label}</span>
         )}

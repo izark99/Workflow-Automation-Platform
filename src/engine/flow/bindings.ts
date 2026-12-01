@@ -25,8 +25,8 @@ export interface BindingRef {
   key: string;
 }
 
-/** The setting of a step that holds an object whose fields can take a parameter one by one (the print layout of an Output step, SPEC 16.1). */
-export const BINDABLE_CONTAINERS: readonly string[] = ['print'];
+/** The setting of a step that holds an object whose fields can take a parameter one by one (the print layout of an Output step, SPEC 16.1; the sheets of an Output step, SPEC 17.2). */
+export const BINDABLE_CONTAINERS: readonly string[] = ['print', 'sheets'];
 
 /** Every `$param` object inside a container, however deep, with its path (`print.header.0.text`). A list item is named by its position. */
 export function bindingObjectsIn(value: unknown, path: string): { path: string; value: unknown }[] {

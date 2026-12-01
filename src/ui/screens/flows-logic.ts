@@ -20,12 +20,15 @@ export function versionToOpen(flow: FlowRecord, today: string): FlowVersionRecor
 
 interface Node {
   type?: string;
+  settings?: { sheets?: unknown };
 }
 
 /** Steps and output sheets of a version, counted from the flow definition. */
 export function countSteps(definition: unknown): { steps: number; outputs: number } {
   const nodes = ((definition as { nodes?: Node[] } | null)?.nodes ?? []) as Node[];
-  return { steps: nodes.length, outputs: nodes.filter((n) => n.type === 'output').length };
+  // An Output step with `sheets` writes one sheet for each card (SPEC 17.2); with the old settings it writes one.
+  const outputs = nodes.filter((n) => n.type === 'output').reduce((total, n) => total + (Array.isArray(n.settings?.sheets) ? n.settings.sheets.length : 1), 0);
+  return { steps: nodes.length, outputs };
 }
 
 export function describeSteps(definition: unknown): Message {

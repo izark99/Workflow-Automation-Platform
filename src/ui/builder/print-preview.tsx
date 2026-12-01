@@ -10,6 +10,8 @@ import { resolvedTexts } from '../../engine/output/print/tokens';
 import type { TokenContext } from '../../engine/output/print/tokens';
 import type { Cell, Column } from '../../engine/types';
 import { Button, Dialog, Icon } from '../components';
+import { paperPixels } from './print-zoom';
+import { PrintZoomView } from './print-zoom-view';
 import './print-paper.css';
 import { useT } from '../i18n';
 import type { PreviewData } from './preview-runner';
@@ -29,7 +31,9 @@ export interface PrintPreviewProps {
   /** The settings or the files changed since the report was read. */
   stale: boolean;
   large: boolean;
-  onOpenLarge: () => void;
+  /** The page (0 based) that the large dialog opens on. */
+  largePage?: number;
+  onOpenLarge: (page: number) => void;
   onCloseLarge: () => void;
 }
 
@@ -73,15 +77,21 @@ interface SheetProps {
   print: PrintSettings;
   language: PrintLanguage;
   label: string;
+  /** A fixed scale (1 is the paper at 96 dpi), for the large dialog; without it the page fits the width of its box. */
+  scale?: number;
+  /** A click on the page opens the large dialog on it (the keyboard way is the "Open large" button). */
+  onOpen?: () => void;
 }
 
 /**
  * One page of the report drawn from the plan at its true size (a point is a CSS pixel), then fitted to its box. The scale, the margins, the
  * widths of the columns, the height of every row and the lines of every cell are the ones that the file states, so the drawing is the page.
  */
-function Sheet({ plan, page, columns, rows, numberLikeText, print, language, label }: SheetProps) {
+function Sheet({ plan, page, columns, rows, numberLikeText, print, language, label, scale, onOpen }: SheetProps) {
   const paper = plan.page;
-  const [ref, k] = useFit(paper.width);
+  const [ref, fitted] = useFit(paper.width);
+  const k = scale ?? fitted;
+  const boxSize: CSSProperties = scale === undefined ? { aspectRatio: String(paper.width / paper.height) } : { width: (paper.width * 96 * scale) / 72, height: (paper.height * 96 * scale) / 72 };
   const m = MARGIN_POINTS[print.margins];
   const widths = plan.columnWidths.map((w) => columnPoints(w));
   const x0 = widths.slice(0, page.columns.from).reduce((s, w) => s + w, 0);
@@ -131,7 +141,7 @@ function Sheet({ plan, page, columns, rows, numberLikeText, print, language, lab
   }
 
   return (
-    <div ref={ref} className={styles.box} role="img" aria-label={label} data-drawing="print-page" style={{ aspectRatio: String(paper.width / paper.height) }}>
+    <div ref={ref} className={styles.box} role="img" aria-label={label} data-drawing="print-page" data-scale={k} data-openable={onOpen ? 'true' : undefined} style={boxSize} onClick={onOpen}>
       <div className={styles.paper} aria-hidden="true" style={{ width: pt(paper.width), height: pt(paper.height), transform: `scale(${k})` }}>
         <div className={styles.area} style={{ left: pt(m.side), top: pt(m.topBottom), width: pt(plan.printable.width), height: pt(plan.printable.height) }}>
           <div className={styles.sheet} style={{ width: pt(allWidth), marginLeft: pt(-x0), transform: `scale(${plan.scale / 100})` }}>
@@ -161,7 +171,7 @@ function Sheet({ plan, page, columns, rows, numberLikeText, print, language, lab
 }
 
 /** The print preview of the Test tab (SPEC 16.1 item 8): the first page and the last page of the report as the file prints them. */
-export function PrintPreview({ stepName, sheetName, print, numberLikeText, tokens, language, report, stale, large, onOpenLarge, onCloseLarge }: PrintPreviewProps) {
+export function PrintPreview({ stepName, sheetName, print, numberLikeText, tokens, language, report, stale, large, largePage = 0, onOpenLarge, onCloseLarge }: PrintPreviewProps) {
   const t = useT();
   const printKey = JSON.stringify(print);
   const tokenKey = JSON.stringify(tokens);
@@ -180,19 +190,19 @@ export function PrintPreview({ stepName, sheetName, print, numberLikeText, token
     return { first: pages[0]!, last: pages.length > 1 ? pages.at(-1)! : null };
   };
   const pages = pagesOf();
-  const sheet = (page: PlannedPage): ReactNode =>
+  const sheet = (page: PlannedPage, index: number): ReactNode =>
     planned && report.status === 'ready' ? (
-      <Sheet plan={planned.plan} page={page} columns={report.data.columns} rows={report.data.rows} numberLikeText={planned.numberLike} print={planned.resolved} language={language} label={t('builder.printPreview.pageLabel', { n: page.number, total: planned.plan.pages.length })} />
+      <Sheet plan={planned.plan} page={page} columns={report.data.columns} rows={report.data.rows} numberLikeText={planned.numberLike} print={planned.resolved} language={language} label={t('builder.printPreview.pageLabel', { n: page.number, total: planned.plan.pages.length })} onOpen={() => onOpenLarge(index)} />
     ) : null;
   const body = pages ? (
     <div className={styles.pages}>
       <figure className={styles.figure}>
-        {sheet(pages.first)}
+        {sheet(pages.first, 0)}
         <figcaption>{t('builder.printPreview.first')}</figcaption>
       </figure>
       {pages.last ? (
         <figure className={styles.figure}>
-          {sheet(pages.last)}
+          {sheet(pages.last, planned ? planned.plan.pages.length - 1 : 0)}
           <figcaption>{t('builder.printPreview.last')}</figcaption>
         </figure>
       ) : null}
@@ -219,7 +229,7 @@ export function PrintPreview({ stepName, sheetName, print, numberLikeText, token
       <div className={styles.titleRow}>
         <strong>{t('builder.printPreview.title')}</strong>
         {pages ? (
-          <Button size="sm" icon data-open-large aria-label={t('builder.printPreview.openLarge')} onClick={onOpenLarge}>
+          <Button size="sm" icon data-open-large aria-label={t('builder.printPreview.openLarge')} onClick={() => onOpenLarge(0)}>
             <Icon name="maximize" />
           </Button>
         ) : null}
@@ -228,7 +238,18 @@ export function PrintPreview({ stepName, sheetName, print, numberLikeText, token
       {note}
       {large && pages ? (
         <Dialog wide title={t('builder.printPreview.popupTitle', { step: stepName })} onClose={onCloseLarge} actions={<Button onClick={onCloseLarge}>{t('builder.preview.close')}</Button>}>
-          <div className={styles.largePages} role="region" tabIndex={0} aria-label={t('builder.printPreview.title')}>{body}</div>
+          {planned && report.status === 'ready' ? (
+            <PrintZoomView
+              paper={paperPixels(planned.plan.page.width, planned.plan.page.height)}
+              pageCount={planned.plan.pages.length}
+              initialPage={largePage}
+              label={t('builder.printPreview.title')}
+              renderPage={(i, scale) => {
+                const pg = planned.plan.pages[i]!;
+                return <Sheet plan={planned.plan} page={pg} columns={report.data.columns} rows={report.data.rows} numberLikeText={planned.numberLike} print={planned.resolved} language={language} label={t('builder.printPreview.pageLabel', { n: pg.number, total: planned.plan.pages.length })} scale={scale} />;
+              }}
+            />
+          ) : null}
           {note}
         </Dialog>
       ) : null}

@@ -67,3 +67,10 @@ describe('filter and rights', () => {
     expect(canRunFlow(byId('flow-insurance'))).toBe(false);
   });
 });
+
+describe('countSteps for an Output step with sheets (UI audit P10, finding 1)', () => {
+  it('counts one output sheet for each card', () => {
+    const def = { nodes: [{ type: 'input_file' }, { type: 'output', settings: { sheet: 'One' } }, { type: 'output', settings: { sheets: [{}, {}, {}] } }] };
+    expect(countSteps(def)).toEqual({ steps: 3, outputs: 4 });
+  });
+});

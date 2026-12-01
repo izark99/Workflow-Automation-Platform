@@ -1,5 +1,5 @@
 import { useReportUnsaved } from '../session/unsaved';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { ParameterValue } from '../../engine/flow/parameters';
@@ -20,6 +20,8 @@ import { gapLine } from '../date-check';
 import { draftRangeProblem, newVersionProblem, suggestStart } from '../screens/versions-logic';
 import { canEditFlow, isDirty, publishBlockers, publishSummary, versionOptionLabel } from './version-logic';
 import { countRender } from './render-counter';
+import { syncOutputSheets } from './forms/output-sheets-logic';
+import { announceSheetNotes } from './forms/sheets-notes';
 import styles from './builder.module.css';
 
 
@@ -51,7 +53,13 @@ function Builder() {
   const [testDate, setTestDate] = useState(todayIso());
   const [testValues, setTestValues] = useState<Record<string, ParameterValue | undefined>>({});
   const version = flow.data?.versions.find((v) => v.versionNo === Number(versionNo));
-  const [definition, setDefinition] = useState<FlowDefinition>(emptyDefinition());
+  const [definition, setDefinitionRaw] = useState<FlowDefinition>(emptyDefinition());
+  // Every change of the definition keeps the sheet cards of the Output steps in step with their connections (SPEC 17.2 item 2); opening a version does not.
+  const setDefinition = useCallback((next: FlowDefinition): void => {
+    const synced = syncOutputSheets(next);
+    for (const n of synced.notes) announceSheetNotes(n.stepId, n.notes);
+    setDefinitionRaw(synced.definition);
+  }, []);
   const [selection, setSelection] = useState<Selection>({ nodes: [], edges: [] });
   const [message, setMessage] = useState<string | null>(null);
   const [addRequest, setAddRequest] = useState<{ type: NodeType; n: number } | null>(null);
@@ -68,7 +76,7 @@ function Builder() {
     const key = `${id}:${version.versionNo}`;
     if (loadedKey.current === key) return;
     loadedKey.current = key;
-    setDefinition(structuredClone(version.definition) as FlowDefinition);
+    setDefinitionRaw(structuredClone(version.definition) as FlowDefinition);
     setSelection({ nodes: [], edges: [] });
     setError(null);
   }, [id, version]);

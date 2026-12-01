@@ -19,8 +19,10 @@ export const BINDINGS_SCHEMA_VERSION = 3;
 export const STEPS_SCHEMA_VERSION = 4;
 /** The latest format: an Output step with a print layout makes a definition version 5 (SPEC 16.1). */
 export const PRINT_SCHEMA_VERSION = 5;
-export const FLOW_SCHEMA_VERSION = 5;
-export const SUPPORTED_SCHEMA_VERSIONS = [1, 2, 3, 4, 5] as const;
+/** Version 6: an Output step holds `sheets`, one card for each connection (SPEC 17.2). */
+export const SHEETS_SCHEMA_VERSION = 6;
+export const FLOW_SCHEMA_VERSION = 6;
+export const SUPPORTED_SCHEMA_VERSIONS = [1, 2, 3, 4, 5, 6] as const;
 
 /** A setting that takes its value from a parameter of the flow. */
 export interface ParamBinding {
@@ -129,7 +131,8 @@ export const NODE_PORTS: Readonly<Record<NodeType, NodePorts>> = {
   unpivot: { inputs: { kind: 'fixed', handles: [{ name: 'in', required: true }] }, outputs: ['out'] },
   pivot: { inputs: { kind: 'fixed', handles: [{ name: 'in', required: true }] }, outputs: ['out'] },
   append: { inputs: { kind: 'variadic', min: 2 }, outputs: ['out'] },
-  output: { inputs: { kind: 'fixed', handles: [{ name: 'in', required: true }] }, outputs: [] },
+  // Phase 10: one connection for each sheet (1 to 20), like Append. The old handle `in` is read as `in1` (see `normalInputHandle`).
+  output: { inputs: { kind: 'variadic', min: 1 }, outputs: [] },
   sql: { inputs: { kind: 'variadic', min: 1 }, outputs: ['out'] },
   sort: { inputs: { kind: 'fixed', handles: [{ name: 'in', required: true }] }, outputs: ['out'] },
   dedupe: { inputs: { kind: 'fixed', handles: [{ name: 'in', required: true }] }, outputs: ['kept', 'removed'] },
@@ -150,6 +153,11 @@ export const NODE_PORTS: Readonly<Record<NodeType, NodePorts>> = {
 };
 
 export const VARIADIC_HANDLE = /^in([1-9]\d*)$/;
+
+/** The input handle that a connection uses: the old handle `in` of an Output step is `in1` (SPEC 17.2 item 4). */
+export function normalInputHandle(type: NodeType, handle: string): string {
+  return type === 'output' && handle === 'in' ? 'in1' : handle;
+}
 
 /** JSON schema of the envelope (draft-07). Settings are checked per node type, not here. */
 export const flowJsonSchema = {

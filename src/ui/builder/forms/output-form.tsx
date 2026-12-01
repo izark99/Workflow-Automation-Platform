@@ -8,15 +8,71 @@ import { Bind } from '../parameter-control/bind';
 import { ColumnList, LoadColumnsBar } from './column-pickers';
 import { outputFromSettings, outputMissing, outputToSettings } from './output-logic';
 import type { OutputErrors, OutputFormat, OutputValues } from './output-logic';
+import { hasOldShape, oldShapeSettings } from './output-sheets-logic';
 import { PrintGroup } from './print-group';
+import { AddSheetMenu, SheetsGroup } from './sheets-group';
 import { displayPrint, hasPrintErrors, printErrors } from './print-logic';
 import { SortRows } from './sort-rows';
 import type { FormProps } from './types';
 import { useSourceColumns } from './use-source-columns';
 import styles from './column-pickers.module.css';
 
+/** An Output step with `sheets` (schemaVersion 6): the file and the format, then one card for each sheet (SPEC 17.2). */
+function OutputSheetsForm(props: FormProps) {
+  const t = useT();
+  const { step, definition, onSettings, readOnly } = props;
+  const [file, setFile] = useState(typeof step.settings.file === 'string' ? step.settings.file : 'Result');
+  const format: OutputFormat = step.settings.format === 'csv' ? 'csv' : 'xlsx';
+  return (
+    <div className={styles.rowCard} style={{ gap: 16, borderBottom: 0, padding: 0 }}>
+      <Bind name="file" label={t('builder.output.file')}>
+        <Field
+          label={t('builder.output.file')}
+          hint={t('builder.output.fileHint')}
+          value={file}
+          disabled={readOnly}
+          error={file.trim() === '' ? t('builder.output.error.fileEmpty') : undefined}
+          onChange={(e) => {
+            setFile(e.target.value);
+            if (e.target.value.trim() !== '') onSettings({ ...step.settings, file: e.target.value.trim() });
+          }}
+        />
+      </Bind>
+      <Bind name="format" label={t('builder.output.format')}>
+        <div>
+          <span className={styles.label}>{t('builder.output.format')}</span>
+          <Dropdown
+            label={t('builder.output.format')}
+            options={(['xlsx', 'csv'] as const).map((f) => ({ value: f, label: t(`builder.output.formats.${f}` as MessageKey) }))}
+            value={format}
+            disabled={readOnly}
+            width="100%"
+            onChange={(next) => {
+              // One sheet goes back to the settings of one sheet for a csv file; with several sheets the step keeps them and the checks say what to do.
+              const old = next === 'csv' ? oldShapeSettings(definition, step.id) : undefined;
+              onSettings({ ...(old ?? step.settings), format: next });
+            }}
+          />
+        </div>
+      </Bind>
+      {format === 'xlsx' ? (
+        <SheetsGroup {...props} />
+      ) : (
+        <p className={styles.note} role="status">
+          {t('builder.sheets.csv')}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** Output: the file, the sheet, which columns to write, how to sort, and which text columns are written as numbers. */
 export function OutputForm(props: FormProps) {
+  return hasOldShape(props.step.settings) ? <OutputSingleForm {...props} /> : <OutputSheetsForm {...props} />;
+}
+
+/** The Output form of the settings of one sheet at the top (every definition before Phase 10), with "Add sheet" to turn it into cards. */
+function OutputSingleForm(props: FormProps) {
   const t = useT();
   const { step, definition, onSettings, readOnly } = props;
   const [v, setV] = useState<OutputValues>(() => outputFromSettings(step.settings));
@@ -86,6 +142,7 @@ export function OutputForm(props: FormProps) {
           {t('common.numbered', { label: t('builder.output.stillMissing'), n: missing.join(' ') })}
         </p>
       ) : null}
+      {v.format === 'xlsx' ? <AddSheetMenu {...props} /> : null}
     </div>
   );
 }

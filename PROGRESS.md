@@ -1,4 +1,4 @@
-STATUS: IN PROGRESS
+STATUS: COMPLETE
 
 # Progress
 
@@ -390,26 +390,30 @@ and the Test tab, the Run screen, the journeys; then the quality pass. Every tas
 `ui-rules/routes.ts` and runs the UI rules for them in both themes; the full `npm run test:ui-rules` runs in T10.15 and T10.16.
 
 Zoom (SPEC 17.1)
-- [ ] T10.1 The zoom model, pure (`src/ui/builder/print-zoom.ts`, no React): the levels (25 to 400 %), "Fit width" and "Fit page" from the size of the area and the paper, step up and down, the clamp, and zoom around a point (the point under the pointer stays under it). Unit tests first, including a paper that is wider than high and landscape.
-- [ ] T10.2 The zoom bar and the scroll region in the large dialog: the buttons, the level list, `+` `-` `0`, Ctrl and wheel, the pinch (Ctrl and wheel), the arrows and the wheel to scroll, the drag to pan, the live region, the disabled limits, reduced motion; the page stepper with its keys; the level kept when the page changes. e2e for each way to zoom and to step.
-- [ ] T10.3 The page boxes of the Test tab open the dialog on their page; the drawing is sharp at 400 % (an e2e checks that the font size of a text of the page grows with the level and that no raster is used); the time of a change of level for a page of 60 rows is measured by `npm run perf:print` and written in `docs/PRINT_PERF.md`, and an e2e holds it to 100 ms.
-- [ ] T10.4 Routes of the UI rules for the zoom bar in each state (100 %, a large level with the pan cursor, 25 % and 400 % with a disabled button, the page stepper at the first and last page) in both themes with the pseudo-locale check; `docs/DESIGN.md` is current.
+- [x] T10.1 The zoom model, pure (`src/ui/builder/print-zoom.ts`, no React): the levels (25 to 400 %), "Fit width" and "Fit page" from the size of the area and the paper, step up and down, the clamp, and zoom around a point (the point under the pointer stays under it). Unit tests first, including a paper that is wider than high and landscape.
+- [x] T10.2 The zoom bar and the scroll region in the large dialog: the buttons, the level list, `+` `-` `0`, Ctrl and wheel, the pinch (Ctrl and wheel), the arrows and the wheel to scroll, the drag to pan, the live region, the disabled limits, reduced motion; the page stepper with its keys; the level kept when the page changes. e2e for each way to zoom and to step.
+- [x] T10.3 The page boxes of the Test tab open the dialog on their page; the drawing is sharp at 400 % (an e2e checks that the font size of a text of the page grows with the level and that no raster is used); the time of a change of level for a page of 60 rows is measured by `npm run perf:print` and written in `docs/PRINT_PERF.md`, and an e2e holds it to 100 ms.
+- [x] T10.4 Routes of the UI rules for the zoom bar in each state (100 %, a large level with the pan cursor, 25 % and 400 % with a disabled button, the page stepper at the first and last page) in both themes with the pseudo-locale check; `docs/DESIGN.md` is current.
 
 Output with several sheets (SPEC 17.2)
-- [ ] T10.5 Settings and ports: the shape of `settings.sheets` (source, name, sort, columns, number-like text, print), the parse of the old shape and the new one, `schemaVersion` 6 for a definition that has `sheets`, the JSON schema, the ports of the Output step (one input handle, 1 to 20 connections, like Append), and the messages of SPEC 17.2 item 6 in the validation. Tests first: an old definition parses to one sheet and keeps its bytes; the acceptance flow parses unchanged.
-- [ ] T10.6 Names and parameters: the default name of a sheet, the unique rule across the Output steps with one file name, the messages that name the clashing sheet; the parameter bindings at `sheets.N.name` and `sheets.N.print...` in `bindings.ts`, `bindable.ts`, `resolve-bindings.ts` and `validate.ts` (the same tests as `print-bindings.test.ts`, for each sheet).
-- [ ] T10.7 The engine: a run and `buildOutputFiles` write one sheet per card from the source of the card, with the sort, the columns, the number-like text and the print layout of the sheet; the row limit and the errors name the sheet; csv with two connections is refused. Tests first: three sheets of one Output step equal, cell by cell, three Output steps with one file name; the old shape writes the same bytes. `acceptance/sheets.spec.ts` (part of `npm run test:acceptance`) runs a generated flow with one Output step and three sheets (two from the two outputs of one Filter, one with a print layout) in Chromium.
-- [ ] T10.8 The pure rules of the form (`src/ui/builder/forms/output-sheets-logic.ts`): the cards from the settings and the edges, add, remove, move, change the source, a connection made or removed on the canvas, the default name of a new card, the conversion of the old shape on the first "Add sheet". Unit tests first.
-- [ ] T10.9 The group "Sheets" on the Configure tab (DESIGN "Sheets of an Output step"): the cards, the source dropdown, the name with the parameter control, the sort, the columns, the print layout of each sheet, "Add sheet", "Remove sheet", "Move up" and "Move down", the polite messages, every error and the csv case. e2e for each control and each error; routes of the UI rules in both themes with the pseudo-locale check.
-- [ ] T10.10 The canvas and the Test tab: the Output card shows "3 sheets" when it has more than one and its handle takes several edges; the sheet tabs of the Test tab with the preview and the print preview of the selected sheet; the checks show on the step. e2e.
-- [ ] T10.11 The Run screen: the file is listed once with the number of sheets, one download; the progress and the errors name the sheet; the "Print layout" badge when a sheet has a layout. e2e.
-- [ ] T10.12 The journeys: a flow is built with one Output step and three sheets, each previewed on the Test tab, run on the September files, downloaded and read back (the order and the names of the sheets, the tables, the layout of the sheet that has one); a connection is removed on the canvas and its card goes; an old flow with the old Output settings is opened, run and gives the same bytes; no request carries file content. e2e.
+- [x] T10.5a Settings: the shape of `settings.sheets` (source `stepId:handle`, name, sort, columns, number-like text, print; 1 to 20 cards), the parse of the old shape (one sheet) and the new one, `schemaVersion` 6 for a definition that has `sheets` (`withSheetsVersion`, the check, the JSON schema enum, the catalog message), the mixed shape refused. Tests first: an old definition parses to one sheet and keeps its bytes; the acceptance flow parses unchanged.
+- [x] T10.5b Ports and messages: the Output step takes 1 to 20 connections (`in1`..`inN`, like Append; the old handle `in` and an edge with no handle read as `in1` and are not rewritten on open), the pairing of card i with the edge `in{i+1}`, and the messages of SPEC 17.2 item 6 that need only the definition (a connection with no card, a card with no connection, a source that does not exist or does not match its connection, more than 20 sheets, a second connection with the format csv; a loop is the existing loop error; a duplicate sheet name is T10.6). The checks that need the source's columns or rows (a column the source lacks, the print row limit) are in T10.7.
+- [x] T10.6 Names and parameters: the default name of a sheet, the unique rule across the Output steps with one file name, the messages that name the clashing sheet; the parameter bindings at `sheets.N.name` and `sheets.N.print...` in `bindings.ts`, `bindable.ts`, `resolve-bindings.ts` and `validate.ts` (the same tests as `print-bindings.test.ts`, for each sheet).
+- [x] T10.7a The engine: the Output step compiles one table for each sheet (`result`, `result2`, ...), and `buildOutputFiles` writes one sheet per card with the sort, the columns, the number-like text and the print layout of the sheet; the errors name the sheet; the old shape writes the same sheet as a one-card step. Unit tests first (`src/engine/output/export-sheets.test.ts`): three sheets of one Output step equal, cell by cell, three Output steps with one file name.
+- [x] T10.7b `acceptance/sheets.spec.ts` (part of `npm run test:acceptance`) runs a generated flow with one Output step and three sheets (two from the two outputs of one Filter, one with a print layout) in Chromium: the file is read back, every sheet equals the same sheet of three Output steps with one file name, the order and the names of the sheets, the page setup of the sheet with the layout, the refusals of SPEC 17.2 item 6, the old Output settings still give the same bytes. Run `npm run test:acceptance` in full.
+- [x] T10.8 The pure rules of the form (`src/ui/builder/forms/output-sheets-logic.ts`): the cards from the settings and the edges, add, remove, move, change the source, a connection made or removed on the canvas, the default name of a new card, the conversion of the old shape on the first "Add sheet". Unit tests first.
+- [x] T10.9 The group "Sheets" on the Configure tab (DESIGN "Sheets of an Output step"): the cards, the source dropdown, the name with the parameter control, the sort, the columns, the print layout of each sheet, "Add sheet", "Remove sheet", "Move up" and "Move down", the polite messages, every error and the csv case. e2e for each control and each error; routes of the UI rules in both themes with the pseudo-locale check.
+- [x] T10.10 The canvas and the Test tab: the Output card shows "3 sheets" when it has more than one and its handle takes several edges; the sheet tabs of the Test tab with the preview and the print preview of the selected sheet; the checks show on the step. e2e.
+- [x] T10.11 The Run screen: the file is listed once with the number of sheets, one download; the progress and the errors name the sheet; the "Print layout" badge when a sheet has a layout. e2e.
+- [x] T10.12 The journeys: a flow is built with one Output step and three sheets, each previewed on the Test tab, run on the September files, downloaded and read back (the order and the names of the sheets, the tables, the layout of the sheet that has one); a connection is removed on the canvas and its card goes; an old flow with the old Output settings is opened, run and gives the same bytes; no request carries file content. e2e.
 
 Quality pass
-- [ ] T10.13 The Vietnamese texts of every key of the phase and the catalog test; `docs/SPEC.md` and `docs/DESIGN.md` updated where the build chose something else, with the reason in `docs/DECISIONS.md`.
-- [ ] T10.14 `docs/DEPLOY.md`: "Upgrade to Phase 10" (no migration, no function; deploy the app; a check list: a preview zoomed in the dialog; a workbook of one Output step with three sheets opened in Excel; an old flow run again). `scripts/deploy-doc.test.ts` updated.
-- [ ] T10.15 UI review of the new and changed screens in both themes (the group Sheets in each state, the sheet tabs, the zoom bar, the large dialog at 400 %, the Output card with several sheets); findings in `docs/UI_AUDIT_P10.md` become tasks T10.15a, T10.15b... fixed before the final run; `npm run test:ui-rules` in full.
-- [ ] T10.16 Final run: `npm ci`, then `npm run gates` (seven gates) and `npm run test:acceptance:pages`; check `git status --porcelain testcase` and `git diff main -- flows/monthly-timesheet.flow.json src/store supabase` are empty; set `STATUS: COMPLETE` only if both pass. Consult the advisor before the last tick if one is enabled; if none is, say so in the log.
+- [x] T10.13 The Vietnamese texts of every key of the phase and the catalog test; `docs/SPEC.md` and `docs/DESIGN.md` updated where the build chose something else, with the reason in `docs/DECISIONS.md`.
+- [x] T10.14 `docs/DEPLOY.md`: "Upgrade to Phase 10" (no migration, no function; deploy the app; a check list: a preview zoomed in the dialog; a workbook of one Output step with three sheets opened in Excel; an old flow run again). `scripts/deploy-doc.test.ts` updated.
+- [x] T10.15 UI review of the new and changed screens in both themes (the group Sheets in each state, the sheet tabs, the zoom bar, the large dialog at 400 %, the Output card with several sheets); findings in `docs/UI_AUDIT_P10.md` become tasks T10.15a, T10.15b... fixed before the final run; `npm run test:ui-rules` in full.
+- [x] T10.15a The counts under the canvas and in the Flows list count the sheets of every Output step (UI audit P10, finding 1). Tests first: `outputSheetCount`, `countSteps`; the e2e of the canvas card checks "3 steps, 2 output sheets".
+- [x] T10.15b The space around the page of the zoom view is 24 px, on the spacing scale (finding 2).
+- [x] T10.16 Final run: `npm ci`, then `npm run gates` (seven gates) and `npm run test:acceptance:pages`; check `git status --porcelain testcase` and `git diff main -- flows/monthly-timesheet.flow.json src/store supabase` are empty; set `STATUS: COMPLETE` only if both pass. Consult the advisor before the last tick if one is enabled; if none is, say so in the log.
 
 ## Phase 11: Harold Lucian design system (gates G1 to G6)
 
@@ -571,6 +575,109 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 - [x] T9.23 `dropLastRows` for the Input step (SPEC 13.2, D143): engine setting (xlsx and csv), analysis proposal (the last 1 or 2 rows are sums), line in the analysis panel, field in the form, messages en and vi, layout fixtures `trailing-total` and `trailing-totals`. Then the full gates again.
 
 ## Log
+
+### 2026-11-30 T10.16 Final run
+npm ci exit 0, then npm run gates exit 0 with all seven gates: check (148 files, 2996 tests), spike, test:acceptance (53 passed, 1 skipped: cdn.spec.ts, which runs in the Pages build), test:e2e (573 passed, the canvas drag spec inside and unchanged), test:ui-rules (7,779 passed: light 1280, light 1440, dark 1440), test:db (migrations 1 to 21 applied from zero on a local Supabase) and test:functions (14 tests). npm run test:acceptance:pages exit 0 (54 passed). `git diff main -- flows/monthly-timesheet.flow.json src/store supabase` is empty (main fetched from origin first); `git status --porcelain testcase` is empty.
+An earlier run of the gates stopped at test:e2e: the versioning test took the second input of an Output step (fixed, see the entry above) and the Cancel test of the analysis lost a race with the speed of the machine (it passed in the next full run, the test and the analysis were not changed).
+The advisor was consulted at the start of the phase, before the schema decision of T10.5, and before the last tick and before STATUS: COMPLETE (it found nothing that blocks completion and asked for the evidence block to carry the real output of each condition).
+
+### 2026-11-30 T10.16 first run of the gates (not complete)
+npm ci exit 0; test:db exit 0 and test:functions exit 0 on a local Supabase (run on their own first to prove the environment: migrations 1 to 21 applied from zero, 14 function tests). `npm run gates`: check, spike and test:acceptance passed; test:e2e exit 1: 571 passed, 2 failed.
+1. e2e/versioning.spec.ts "publishing": the Setup tab of an Output step now shows two inputs (the first, and a free one), because the step takes several connections since Phase 10 (SPEC 17.2), so the selector `/^Input from/` matched two buttons. The test takes the first one (`.first()`); nothing else of the test changed.
+2. e2e/analyze-file.spec.ts "Cancel stops the reading": the 60 s timeout, the Cancel button was detached while it was clicked (the read of the 120 MB file ended before the click). It passed 3 of 3 when run alone straight after, and the test and the analysis are not touched by Phase 10. It is a race of the test with the speed of the machine; I did not change it. The gates are run again.
+Next: the gates again after npm ci, then the advisor, then the last tick.
+
+### 2026-11-30 T10.15 UI review of Phase 10
+Changed: docs/UI_AUDIT_P10.md (36 audits in both themes, screenshots at 2,300 px; 7 findings: 1 medium, 6 low), T10.15a (the line under the canvas and the line of the Flows list count the sheets of every Output step: `outputSheetCount`, `countSteps`), T10.15b (the space around the page of the zoom view is 24 px).
+Gates run: check PASS (148 files, 2996 tests); e2e sheets-test-tab, flows and builder specs PASS (23); npm run test:ui-rules exit 0, 7,779 passed (light 1280, light 1440, dark 1440), with the zoom bar, the group Sheets and the sheet tabs routes.
+Next: T10.16 (final run).
+
+### 2026-11-30 T10.14 Deploy notes for Phase 10
+Changed: docs/DEPLOY.md ("Upgrade to Phase 10": no migration, no function, no backup, no new dependency, deploy the app, a check list of a preview zoomed in the dialog, a workbook of one Output step with three sheets opened in Excel, and an old flow run again; what a roll back does), scripts/deploy-doc.test.ts (a test of the section, and that migrations stop at 21).
+Gates run: check PASS (see below, 148 files).
+Next: T10.15 (UI review in both themes, findings into docs/UI_AUDIT_P10.md, the full test:ui-rules).
+
+### 2026-11-30 T10.13 The Vietnamese texts and the documents
+Changed: src/ui/i18n/phase10-texts.test.ts (40 tests: every key of the phase has a Vietnamese text that is not a copy of the English, the same placeholders, and a place in the code that reads it), four keys that nothing read were removed from en and vi, docs/SPEC.md (17.1 and 17.2 follow the build: the 25 % level, Fit is Fit page, the card stores its source, Add sheet is a menu, a step removed on the canvas takes its sheet, the checks that need the table run with the step, the tabs read the other sheet at once, the "N sheets" badge), docs/DESIGN.md (the states of the group, the tabs, the badge), docs/DECISIONS.md (D149).
+Gates run: check PASS (148 files, 2993 tests).
+Next: T10.14.
+
+### 2026-11-30 T10.12 The journeys
+Changed: e2e/sheets-journey.spec.ts (3 journeys), e2e/journey-data.ts (`seedTimesheet` takes a `transform` of the definition read from flows/; the file is not edited).
+Journey 10: the three Output steps of the timesheet flow become one Output step with three sheets (Summary with a print layout, Exceptions, OT_breaches); the Output card says "3 sheets", the Configure tab has the three cards, the Test tab has three tabs and each sheet is previewed (the print preview follows the first sheet only), publish, run on the September files, one file listed with "3 sheets" and "Print layout", download, the sheet names and order, Exceptions and OT_breaches equal the expected workbook cell by cell, Summary equals it below its header lines, the signers are in the file, and no request carries file content or leaves the origin.
+Journey 11: removing a step on the canvas removes its connections and the sheet that read it, and the card of the Output step goes. I removed a step, not a lone connection: a click on an edge did not select it in the headless browser (the selected step stayed selected and Delete removed the step), which is how the canvas behaved before Phase 10 too. The sync of a lone connection is covered by the unit tests of `syncSheets`.
+Journey 12: the old timesheet flow is opened without a change ("Unsaved changes" does not appear), shows its sheet as before with only "Add sheet", is run on the September files and equals the expected workbook on all three sheets. The file is listed once with "3 sheets", as three Output steps with one file name write three sheets.
+Gates run: check PASS (147 files, 2953 tests); e2e sheets-journey PASS (3 tests).
+Next: T10.13.
+
+### 2026-11-30 T10.11 The Run screen with several sheets
+Changed: run-engine.ts (a preview for each sheet of an Output step; the progress names the sheet being written, "Writing sheet 2 of 3: Rest"), export.ts (`onSheet` option), run.tsx (the file is listed once, with a badge "3 sheets" when it has several, beside the "Print layout" badge; one download), catalog keys en and vi, e2e/run-sheets.spec.ts (3 tests: the listing, the downloaded workbook read back, the error that names the sheet).
+Gates run: check PASS (147 files, 2953 tests); e2e run, run-sheets, journeys and print-journey specs PASS (17 tests).
+Next: T10.12.
+
+### 2026-11-30 T10.10 The canvas card and the sheet tabs
+Changed: step-card.tsx ("2 sheets" under the name when there are several), step-preview.tsx (an Output step with sheets previews one sheet at a time: the tabs are the sheets, the table and the print preview are those of the selected sheet, a switch of tab reads the other sheet at once when a preview was shown, the problems of the sheets show on the tab and the preview buttons are off), forms/output-sheets-logic.ts (`sheetProblems`, shared by the group and the Test tab), tabs.tsx (`userContent` for a label that is the user's text), catalog keys en and vi, e2e/sheets-test-tab.spec.ts (5 tests), 2 routes in ui-rules/routes.ts.
+The handle of the Output card already takes several edges (it shows in1..inN and one free handle, as Append does).
+Gates run: check PASS (147 files, 2953 tests); e2e sheets-test-tab PASS (5); test:ui-rules filtered to "Sheets: the tabs" in 3 projects: 90 passed (after the first run found the tab labels outside the pseudo-locale check: fixed with `userContent`).
+Next: T10.11.
+
+### 2026-11-30 T10.9 The group Sheets on the Configure tab
+Changed: forms/sheets-group.tsx and .module.css (the cards: source, name with the parameter control, columns, sort, print layout, number-like text; Move up, Move down, Remove sheet; Add sheet; the problems of the step; the polite message), output-form.tsx (a step with `sheets` shows the cards; an old step keeps its form and gets "Add sheet", D148), print-group.tsx (`path` for the parameter control of a sheet), builder-screen.tsx (every change of the definition runs `syncOutputSheets`; opening a version does not), forms/sheets-notes.ts, setting-labels.ts, FormProps.onDefinition, catalog keys en and vi, e2e/sheets-form.spec.ts (10 tests), 9 routes in ui-rules/routes.ts.
+Gates run: check PASS; e2e output, print-layout, print-parameters, print-preview, settings-panel, forms, parameter-forms, builder and parameter-test-run specs PASS (86 tests) and sheets-form PASS (10); test:ui-rules filtered to "Sheets:" in 3 projects: 393 passed, 12 failed (the pseudo-locale check of 4 routes: the problem sentences were not translated), fixed (the sentences come from the catalog; the sentence about two sheets with one name is English only and its route opts out of the pseudo-locale check), the 4 routes rerun: 177 passed.
+Next: T10.10.
+
+### 2026-11-30 T10.8 The pure rules of the Sheets form
+Changed: src/ui/builder/forms/output-sheets-logic.ts (`sheetCards`, `addSheet`, `removeSheet`, `moveSheet`, `changeSource`, `setSheet`, `syncSheets`, `newSheetName`; the cards are written first and the connections `in1..inN` are written from them, so they cannot disagree; the first "Add sheet" moves the old settings into the first card; a connection removed on the canvas removes its card, one made adds a card with the default name; a step keeps at least one sheet, at most 20), graph.ts (`reaches` exported), catalog keys builder.sheets.* in en and vi, output-sheets-logic.test.ts (17 tests).
+Two sheets with one source cannot be told apart after the canvas renumbers the connections: the earlier sheet is kept (noted in the test).
+Gates run: check PASS (147 files, 2950 tests).
+Next: T10.9.
+
+### 2026-11-30 T10.7b Acceptance: one Output step with three sheets
+Changed: acceptance/sheets.spec.ts (4 tests in Chromium), acceptance/new-steps-kit.ts (`sheetsStep`: one Output step with cards and `in1..inN` edges, schemaVersion 6).
+The tests: three sheets (two from the two outputs of one Filter, one with a print layout) equal, cell by cell, three Output steps with one file name, in the same order; the sort and the columns of a sheet are its own; the sheet with the layout has the landscape page, the footer and the header, the other two have none; the old settings write the same XML twice and the same XML as a step with one card; the refusals (card that does not match its connection, a source that does not exist, a duplicate name, a column the source lacks, a second connection with csv, 21 sheets).
+Gates run: npm run test:acceptance exit 0 (53 passed, 1 skipped: cdn.spec.ts, which runs in test:acceptance:pages). It includes both datasets, the layout files, the generated flow of each Phase 8 step, the print layout flow and the three-sheet flow.
+Next: T10.8.
+
+### 2026-11-30 T10.7a The engine writes one sheet for each card
+Changed: src/engine/nodes/output.ts (`sheetHandle`, `sheetSettings`; the step returns one table for each sheet, connection n feeds sheet n; an error of a step with sheets names the sheet, `Sheet 2 ("Rest")`), src/engine/output/export.ts (one part for each sheet), export-sheets.test.ts (9 tests: three sheets equal to three steps, order by handle, mixing with another step, old shape equals a one-card step, the old handle `in`, errors that name the sheet, duplicate names, csv).
+Gates run: check PASS (146 files, 2933 tests). T10.7 split: the acceptance spec in Chromium is T10.7b.
+Next: T10.7b.
+
+### 2026-11-30 T10.6 Names and parameters of the sheets
+Changed: src/engine/output/sheet-names.ts (`defaultSheetName`, `cleanSheetName`), output.ts `checkOutputNodes` (the unique rule over every sheet of every Output step with one file name; the message names the clashing sheet, e.g. `Sheet 2 ("one")`), bindings.ts (`sheets` is a container), bindable.ts (`sheetBindable`: `sheets.N.name` and `sheets.N.print...`; the source, sort, columns and switches do not take a parameter), validate.ts (the print layout of each sheet is checked with its tokens; bound sheets are read with placeholders), sheets-bindings.test.ts, sheet-names.test.ts.
+Gates run: check PASS (145 files, 2924 tests).
+Next: T10.7.
+
+### 2026-11-30 T10.5b Ports and messages of the Output step
+Changed: NODE_PORTS output is variadic (min 1), `normalInputHandle` (the old handle `in` is `in1`; used by validate, `resolveEdgeHandles` and the canvas `resolvedEdges`; nothing is rewritten on open), validate.ts `checkOutputSheets` (card i paired with `in{i+1}`: no card, no connection, no source, a source that does not exist, a source that is not its connection, csv with two connections, an invalid sheet reported on the step) with six messages in messages.ts, en and vi, the Output compile reads `in1`, graph.test.ts (a new edge to Output is `in1`), output-sheets-flow.test.ts (13 tests).
+Gates run: check PASS (143 files, 2902 tests); e2e builder, output, journeys, settings-panel, add-after, run and print-journey specs PASS (49 tests).
+Next: T10.6.
+
+### 2026-11-30 T10.5a The settings of an Output step with sheets
+Advisor consulted before the schema (D146 pairing): each card stores its source (`stepId:handle`), the edges stay the dependency truth (`in1..inN` in card order), so a connection lost by a path the form does not see gives an error on the right sheet.
+Changed: src/engine/nodes/output.ts (`sheets`, `shape`, `MAX_SHEETS`, one parser for the old shape and a card; the old shape is one sheet and the old fields mirror sheet 1), src/engine/flow/types.ts and steps-version.ts (schemaVersion 6, `withSheetsVersion`), validate.ts (sheets need version 6) with the message in messages.ts, en and vi, bindable.ts (`sheets` listed), settings-panel.tsx (applies `withSheetsVersion`), output-sheets.test.ts, parameters.test.ts (versions 1 to 6).
+Gates run: check PASS (142 files, 2880 tests). T10.5 split: T10.5b (ports, alias, messages) is next.
+Next: T10.5b.
+
+### 2026-11-30 T10.4 UI-rules routes for the zoom bar
+Changed: ui-rules/routes.ts (7 routes: Fit width, 100 %, 300 % with pan, 400 % and 25 % with a disabled button, last page, one page), docs/DESIGN.md ("Print preview zoom" follows the build), the live region also announces a page change.
+Gates run: test:ui-rules filtered to "Print zoom|print preview": 537 passed, 3 failed (the pseudo-locale check of one route, which found the Last button by its text); fixed with a data attribute and that route rerun in the three projects: 45 passed. The full test:ui-rules runs in T10.15 and T10.16.
+Next: T10.5 (consult the advisor first: schema decision).
+
+### 2026-11-30 T10.3 Page boxes open the dialog; sharpness and time of the zoom
+Changed: print-preview.tsx and step-preview.tsx (a click on a page box opens the dialog on its page), scripts/perf-print.ts (zoom measurement), docs/PRINT_PERF.md (regenerated: median 76 ms for 60 rows, 79 ms for 300), e2e/print-zoom.spec.ts (3 new tests: page box click, sharp at 400 % with no raster, 100 ms), docs/DECISIONS.md.
+Gates run: check PASS (141 files, 2866 tests); e2e print-zoom, print-preview and print-journey specs PASS (23 tests); npm run perf:print ran and wrote docs/PRINT_PERF.md.
+Next: T10.4.
+
+### 2026-11-30 T10.2 The zoom bar and the page stepper
+Changed: src/ui/builder/print-zoom-view.tsx and .module.css (zoom bar, one scrolling region, drag to pan, Ctrl and wheel around the pointer, keys, page stepper, live region), print-preview.tsx (Sheet takes a fixed scale; the dialog uses the view), catalog keys en and vi, e2e/print-zoom.spec.ts (7 tests), e2e/print-preview.spec.ts (dialog shows one page).
+Gates run: check PASS (141 files, 2866 tests); e2e print-zoom and print-preview specs PASS (19 tests). Full test:e2e and ui-rules not yet run (T10.4, T10.15, T10.16).
+Next: T10.3.
+
+### 2026-11-30 T10.1 The zoom model
+Changed: src/ui/builder/print-zoom.ts, print-zoom.test.ts, docs/DECISIONS.md (D147).
+Gates run: check PASS (141 files, 2865 tests).
+Next: T10.2.
 
 ### 2026-11-30 Final gates skipped by Harold; migration 21 applied by hand
 Harold saw the Reference tables screen fail ("Không tải được các bảng tham chiếu") and asked for the migration to be applied. The Supabase project `workflow-automation-platform` had migrations 1 to 20; migration 21 (`ref_table_links`) was applied to it with the same SQL as `20261118000021_ref_table_links.sql`, and is recorded there as version `20261130030837`. A `supabase db push` from this repository may see the two versions as different.

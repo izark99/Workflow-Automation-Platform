@@ -1,3 +1,5 @@
+import { parseOutputSettings } from '../nodes/output';
+import { EngineError } from '../types';
 import { engineText } from '../messages';
 import type { EngineMessageId, MessageParams } from '../messages';
 import { MAX_PARAMETER_KEY_LENGTH, PARAMETER_KEY, PARAMETER_TYPES, fitsParameterType } from './parameters';
@@ -9,6 +11,7 @@ import { BINDABLE_CONTAINERS, bindingObjectsIn, containsBindingKey, isParamBindi
 import {
   BINDINGS_SCHEMA_VERSION,
   FLOW_SCHEMA_VERSION,
+  SHEETS_SCHEMA_VERSION,
   NEW_STEP_TYPES,
   PRINT_SCHEMA_VERSION,
   STEPS_SCHEMA_VERSION,
@@ -16,6 +19,7 @@ import {
   NODE_PORTS,
   NODE_TYPES,
   VARIADIC_HANDLE,
+  normalInputHandle,
   type FlowDefinition,
   type FlowEdge,
   type FlowEdgeResolved,
@@ -34,7 +38,8 @@ export type FlowErrorCode =
   | 'input_connected_twice'
   | 'cycle'
   | 'invalid_parameters'
-  | 'invalid_print_layout';
+  | 'invalid_print_layout'
+  | 'invalid_sheets';
 
 export interface FlowError {
   code: FlowErrorCode;
@@ -64,7 +69,7 @@ function defaultTargetHandle(type: NodeType): string | undefined {
 
 function isInputHandle(type: NodeType, handle: string): boolean {
   const names = inputHandleNames(type);
-  return names === 'variadic' ? VARIADIC_HANDLE.test(handle) : names.includes(handle);
+  return names === 'variadic' ? VARIADIC_HANDLE.test(normalInputHandle(type, handle)) : names.includes(handle);
 }
 
 /** Checks the envelope, the node types, the edges, the required inputs and cycles. */
@@ -134,6 +139,7 @@ export function validateFlow(input: unknown): FlowValidation {
   checkBindings(input.schemaVersion, nodes, parameters, errors);
   checkStepVersions(input.schemaVersion, nodes, errors);
   checkPrintLayouts(input.schemaVersion, nodes, parameters, errors);
+  checkSheetsVersion(input.schemaVersion, nodes, errors);
 
   const validEdges: FlowEdge[] = [];
   input.edges.forEach((raw: unknown, index: number) => {
@@ -199,7 +205,7 @@ export function validateFlow(input: unknown): FlowValidation {
   for (const e of validEdges) {
     const target = byId.get(e.target);
     if (!target) continue;
-    const handle = e.targetHandle ?? defaultTargetHandle(target.type) ?? '';
+    const handle = normalInputHandle(target.type, e.targetHandle ?? defaultTargetHandle(target.type) ?? '');
     const handles = connected.get(target.id) ?? new Map<string, number>();
     handles.set(handle, (handles.get(handle) ?? 0) + 1);
     connected.set(target.id, handles);
@@ -240,6 +246,8 @@ export function validateFlow(input: unknown): FlowValidation {
       }
     }
   }
+
+  checkOutputSheets(nodes, validEdges, byId, errors);
 
   const cycle = findCycle(nodes, validEdges);
   if (cycle) {
@@ -300,7 +308,7 @@ export function resolveEdgeHandles(flow: FlowDefinition): FlowEdgeResolved[] {
       source: e.source,
       sourceHandle: e.sourceHandle ?? (source ? NODE_PORTS[source.type].outputs[0] : undefined) ?? 'out',
       target: e.target,
-      targetHandle: e.targetHandle ?? (target ? defaultTargetHandle(target.type) : undefined) ?? 'in',
+      targetHandle: target ? normalInputHandle(target.type, e.targetHandle ?? defaultTargetHandle(target.type) ?? 'in') : (e.targetHandle ?? 'in'),
     };
   });
 }
@@ -342,33 +350,110 @@ function checkStepVersions(schemaVersion: unknown, nodes: FlowNode[], errors: Fl
   }
 }
 
-/** A print layout needs schemaVersion 5, and its tokens and parameters must exist (SPEC 16.1 item 4). */
+/**
+ * The sheets of an Output step against its connections (SPEC 17.2 item 6): each card is paired with the connection on the input of its place
+ * (card 1 with in1, card 2 with in2, ...). Only what the definition shows is checked here; a column that the source lacks, and the row limit
+ * of a print layout, need the table and are checked when it is read.
+ */
+function checkOutputSheets(nodes: FlowNode[], edges: FlowEdge[], byId: Map<string, FlowNode>, errors: FlowError[]): void {
+  for (const node of nodes) {
+    if (node.type !== 'output') continue;
+    const step = node.label ?? node.id;
+    const add = (id: EngineMessageId, params: MessageParams): void => {
+      errors.push({ ...paramError(id, { step, ...params }), nodeId: node.id });
+    };
+    const into = new Map<number, FlowEdge>();
+    for (const e of edges) {
+      if (e.target !== node.id) continue;
+      const n = Number(VARIADIC_HANDLE.exec(normalInputHandle('output', e.targetHandle ?? 'in1'))?.[1] ?? 0);
+      if (n > 0) into.set(n, e);
+    }
+    const outputOf = (e: FlowEdge): string => e.sourceHandle ?? NODE_PORTS[byId.get(e.source)?.type ?? 'input_file'].outputs[0] ?? 'out';
+    let parsed: ReturnType<typeof parseOutputSettings>;
+    try {
+      // A field that holds a parameter is read as the value it can take: the value comes with a run.
+      parsed = parseOutputSettings(withBindingPlaceholders({ nodes: [{ type: node.type, settings: node.settings }] }).nodes[0]!.settings, node.id);
+    } catch (e) {
+      // The old shape is checked when it runs, as before; a message about `sheets` is shown on the step at once.
+      if (e instanceof EngineError && node.settings.sheets !== undefined) errors.push({ code: 'invalid_sheets', message: e.message, nodeId: node.id });
+      continue;
+    }
+    if (parsed.format === 'csv' && into.size > 1) {
+      add('engine.sheetCsvTwo', { n: into.size });
+      continue;
+    }
+    parsed.sheets.forEach((sheet, i) => {
+      const n = i + 1;
+      const edge = into.get(n);
+      const name = sheet.name ?? step;
+      if (parsed.shape === 'sheets') {
+        if (!edge && into.size > 0) add('engine.sheetNoConnection', { n, name });
+        const source = sheet.source ?? '';
+        if (source === '') {
+          add('engine.sheetNoSource', { n, name });
+          return;
+        }
+        const cut = source.lastIndexOf(':');
+        const from = byId.get(source.slice(0, cut));
+        if (!from || !NODE_PORTS[from.type].outputs.includes(source.slice(cut + 1))) {
+          add('engine.sheetSourceMissing', { n, name, source });
+          return;
+        }
+        if (edge && `${edge.source}:${outputOf(edge)}` !== source) add('engine.sheetSourceMismatch', { n, name, source, actual: `${edge.source}:${outputOf(edge)}` });
+      }
+    });
+    for (const [n, edge] of into) {
+      if (n > parsed.sheets.length) add('engine.sheetNoCard', { from: edge.source, output: outputOf(edge) });
+    }
+  }
+}
+
+/** An Output step with `sheets` needs schemaVersion 6 (SPEC 17.2 item 4). */
+function checkSheetsVersion(schemaVersion: unknown, nodes: FlowNode[], errors: FlowError[]): void {
+  if (typeof schemaVersion === 'number' && schemaVersion >= SHEETS_SCHEMA_VERSION) return;
+  for (const node of nodes) {
+    if (node.type === 'output' && node.settings.sheets !== undefined) errors.push({ ...paramError('engine.sheetsNeedV6', { step: node.label ?? node.id }), nodeId: node.id });
+  }
+}
+
+/** A print layout needs schemaVersion 5, and its tokens and parameters must exist (SPEC 16.1 item 4). Each sheet of an Output step has its own layout (SPEC 17.2). */
 function checkPrintLayouts(schemaVersion: unknown, nodes: FlowNode[], parameters: FlowParameter[], errors: FlowError[]): void {
   const keys = parameters.map((p) => p.key);
   for (const node of nodes) {
-    if (node.type !== 'output' || node.settings.print === undefined) continue;
-    const step = node.label ?? node.id;
-    if (typeof schemaVersion !== 'number' || schemaVersion < PRINT_SCHEMA_VERSION) {
-      errors.push({ ...paramError('engine.printNeedsV5', { step }), nodeId: node.id });
-      continue;
+    if (node.type !== 'output') continue;
+    const name = node.label ?? node.id;
+    // The layouts of the step: one at the top of the settings (the old shape), or one for each sheet that has one. A layout that holds a
+    // parameter is checked as the value it can take (the placeholder of the field): the value comes with a run.
+    const settings = withBindingPlaceholders({ nodes: [{ type: node.type, settings: node.settings }] }).nodes[0]!.settings;
+    const layouts: { raw: unknown; step: string }[] = [];
+    if (settings.print !== undefined) layouts.push({ raw: settings.print, step: name });
+    if (Array.isArray(settings.sheets)) {
+      (settings.sheets as unknown[]).forEach((card, i) => {
+        if (isRecord(card) && card.print !== undefined) layouts.push({ raw: card.print, step: `${name}, sheet ${i + 1}` });
+      });
     }
-    let print: ReturnType<typeof parsePrintSettings>;
-    try {
-      // A field that holds a parameter is checked as the value it can take (the placeholder of the field): the value comes with a run.
-      print = parsePrintSettings(withBindingPlaceholders({ nodes: [{ type: node.type, settings: node.settings }] }).nodes[0]!.settings.print);
-    } catch (e) {
-      if (e instanceof PrintSettingsError) {
-        errors.push({ code: 'invalid_print_layout', message: `Output step "${step}": ${e.message} Change it in the print layout of the step.`, nodeId: node.id });
+    for (const { raw, step } of layouts) {
+      if (step === name && (typeof schemaVersion !== 'number' || schemaVersion < PRINT_SCHEMA_VERSION)) {
+        errors.push({ ...paramError('engine.printNeedsV5', { step }), nodeId: node.id });
         continue;
       }
-      throw e;
-    }
-    for (const problem of printTokenProblems(print, keys)) {
-      errors.push(
-        problem.kind === 'param'
-          ? { ...paramError('engine.printParam', { step, token: problem.token, where: problem.where, key: problem.key ?? '' }), nodeId: node.id }
-          : { ...paramError('engine.printToken', { step, token: problem.token, where: problem.where, tokens: [...PRINT_TOKENS, 'param:key'].map((t) => `{${t}}`).join(' ') }), nodeId: node.id },
-      );
+      let print: ReturnType<typeof parsePrintSettings>;
+      try {
+        print = parsePrintSettings(raw);
+      } catch (e) {
+        if (e instanceof PrintSettingsError) {
+          errors.push({ code: 'invalid_print_layout', message: `Output step "${step}": ${e.message} Change it in the print layout of the step.`, nodeId: node.id });
+          continue;
+        }
+        throw e;
+      }
+      for (const problem of printTokenProblems(print, keys)) {
+        errors.push(
+          problem.kind === 'param'
+            ? { ...paramError('engine.printParam', { step, token: problem.token, where: problem.where, key: problem.key ?? '' }), nodeId: node.id }
+            : { ...paramError('engine.printToken', { step, token: problem.token, where: problem.where, tokens: [...PRINT_TOKENS, 'param:key'].map((t) => `{${t}}`).join(' ') }), nodeId: node.id },
+        );
+      }
     }
   }
 }
@@ -395,7 +480,7 @@ function checkBindings(schemaVersion: unknown, nodes: FlowNode[], parameters: Fl
       if (!known.has(value.$param)) add('engine.bindUnknown', { setting, key: value.$param });
     };
     for (const [setting, value] of Object.entries(node.settings)) {
-      if (BINDABLE_CONTAINERS.includes(setting) && node.type === 'output' && isRecord(value)) {
+      if (BINDABLE_CONTAINERS.includes(setting) && node.type === 'output' && (isRecord(value) || Array.isArray(value))) {
         // The fields of the print layout take a parameter one by one: each `$param` object is checked at its own path.
         for (const b of bindingObjectsIn(value, setting)) check(b.path, b.value);
       } else if (isRecord(value) && '$param' in value) check(setting, value);

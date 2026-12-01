@@ -7,16 +7,27 @@ the app (`buildPrintWorkbook`, with ExcelJS) in headless Chromium, on a producti
 every cell, a bold header row on a fill, two header lines, the page set to fit one page wide, a repeated header row, no gridlines, the signature
 block with its page-break check, and the footer. The time is from the first row to the buffer of the file (the load of ExcelJS is
 not in it). The memory is the largest used JS heap seen while writing (sampled every 20 ms). The first load of the ExcelJS file took
-72 ms on this machine.
+55 ms on this machine.
 
 | Rows | Time (s) | Peak JS heap (MB) | File |
 | --- | --- | --- | --- |
-| 5,000 | 0.6 | 56 | 0.3 MB |
-| 20,000 | 1.5 | 185 | 1.1 MB |
-| 50,000 | 4.4 | 414 | 2.8 MB |
+| 5,000 | 0.5 | 56 | 0.3 MB |
+| 20,000 | 1.7 | 184 | 1.1 MB |
+| 50,000 | 4.1 | 409 | 2.8 MB |
 
 The row limit of a print layout is 20,000 (SPEC 16.1 item 7) unless the time or the memory above is too high for a person who waits for the
 file on a normal office computer; the numbers of 20,000 rows are the ones to read.
+
+## Zoom of the print preview
+
+A change of level of the large print preview (SPEC 17.1 item 5), on a production build of the app in headless Chromium at 1440 x 900: the time from the click on
+"Zoom in" or "Zoom out" to the end of the first frame after it (the next animation frame, then a task), 20 changes for each size (the median and the largest). The page is drawn again at the new scale, as
+vector text and boxes (no raster). The budget is 100 ms or less for a page of up to 60 rows; `e2e/print-zoom.spec.ts` holds it.
+
+| Rows | Pages | Median (ms) | Largest (ms) |
+| --- | --- | --- | --- |
+| 60 | 2 | 76 | 84 |
+| 300 | 7 | 79 | 89 |
 
 ## The size of the build
 
@@ -25,7 +36,7 @@ The largest JavaScript files of the build of this probe:
 
 - `exceljs.min-DqPyZ1yt.js`: 908 KB
 - `duckdb-browser-mvp.worker-BEKIasyR.js`: 820 KB
-- `acceptance-C09zmuCj.js`: 803 KB
+- `acceptance-DFX5jpW-.js`: 805 KB
 - `duckdb-browser-eh.worker-CwdVMcbT.js`: 755 KB
 
 The ExcelJS file: `exceljs.min-DqPyZ1yt.js` 908 KB.

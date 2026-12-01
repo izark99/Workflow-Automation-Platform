@@ -39,6 +39,11 @@ export interface Generated {
   inputs: string[];
   /** The Output steps: the sheet name, the node and handle that feed it. */
   outputs: { sheet: string; from: string; handle?: string; /** The print layout of the sheet (SPEC 16.1). Needs schemaVersion 5. */ print?: unknown }[];
+  /**
+   * One Output step with several sheets (SPEC 17.2): one card and one connection (`in1`, `in2`, ...) for each entry. `source` overrides the
+   * source of the card, to test a card that does not match its connection. With `format: 'csv'` the step has no cards and the connections only.
+   */
+  sheetsStep?: { file?: string; format?: 'xlsx' | 'csv'; sheets: { from: string; handle?: string; name: string; source?: string; print?: unknown; sort?: unknown[]; columns?: string[]; numberLikeText?: string[] }[] };
   /** The parameters of the flow, and their values for this run. */
   parameters?: unknown[];
   parameterValues?: Record<string, unknown>;
@@ -52,11 +57,36 @@ export async function runGenerated(page: Page, g: Generated): Promise<RunReply> 
     ...g.inputs.map((key) => ({ id: `in_${key}`, type: 'input_file', settings: { key, headerRow: 1 } })),
     ...g.nodes,
     ...g.outputs.map((o) => ({ id: `out_${o.sheet}`, type: 'output', settings: { file: 'Result', format: 'xlsx', sheet: o.sheet, ...(o.print ? { print: o.print } : {}) } })),
+    ...(g.sheetsStep
+      ? [
+          {
+            id: 'out_sheets',
+            type: 'output',
+            settings:
+              g.sheetsStep.format === 'csv'
+                ? { file: g.sheetsStep.file ?? 'Result', format: 'csv' }
+                : {
+                    file: g.sheetsStep.file ?? 'Result',
+                    format: 'xlsx',
+                    sheets: g.sheetsStep.sheets.map(({ from, handle, name, source, print, sort, columns, numberLikeText }) => ({
+                      source: source ?? `${from}:${handle ?? 'out'}`,
+                      name,
+                      ...(print ? { print } : {}),
+                      ...(sort ? { sort } : {}),
+                      ...(columns ? { columns } : {}),
+                      ...(numberLikeText ? { numberLikeText } : {}),
+                    })),
+                  },
+          },
+        ]
+      : []),
   ];
-  const edges = [...g.edges, ...g.outputs.map((o) => ({ source: o.from, ...(o.handle ? { sourceHandle: o.handle } : {}), target: `out_${o.sheet}` }))];
+  const edges = [...g.edges, ...g.outputs.map((o) => ({ source: o.from, ...(o.handle ? { sourceHandle: o.handle } : {}), target: `out_${o.sheet}` })),
+    ...(g.sheetsStep ? g.sheetsStep.sheets.map((sh, i) => ({ source: sh.from, ...(sh.handle ? { sourceHandle: sh.handle } : {}), target: 'out_sheets', targetHandle: `in${i + 1}` })) : []),
+  ];
   const files: Record<string, { name: string; base64: string }> = {};
   for (const [key, f] of Object.entries(g.files)) files[key] = { name: f.name, base64: Buffer.from(f.text).toString('base64') };
-  const flow = { schemaVersion: g.outputs.some((o) => o.print) ? 5 : 4, ...(g.parameters ? { parameters: g.parameters } : {}), nodes, edges };
+  const flow = { schemaVersion: g.sheetsStep && g.sheetsStep.format !== 'csv' ? 6 : g.outputs.some((o) => o.print) ? 5 : 4, ...(g.parameters ? { parameters: g.parameters } : {}), nodes, edges };
   return page.evaluate((a) => window.runDataset(a), { flow, effectiveDate: '2026-09-30', files, ...(g.parameterValues ? { parameterValues: g.parameterValues } : {}) } as never);
 }
 

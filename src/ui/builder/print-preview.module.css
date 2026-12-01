@@ -118,3 +118,7 @@
   line-height: 15pt;
   color: var(--paper-ink);
 }
+
+.box[data-openable='true'] {
+  cursor: zoom-in;
+}

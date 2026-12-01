@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { FlowDefinition, FlowNode } from '../../engine/flow/types';
 import { NODE_PORTS } from '../../engine/flow/types';
 import { withBindingsVersion } from '../../engine/flow/bindings';
-import { withPrintVersion } from '../../engine/flow/steps-version';
+import { withPrintVersion, withSheetsVersion } from '../../engine/flow/steps-version';
 import { parametersOf } from '../../engine/flow/parameters';
 import type { ParameterValue } from '../../engine/flow/parameters';
 import type { RefTable } from '../../engine/versions';
@@ -196,12 +196,12 @@ function ConfigureTab({ step, definition, onChange, readOnly, context }: { step:
   const lastFixed = useRef<Record<string, unknown>>({});
   // The form knows plain values only: it is shown a placeholder where a setting is bound, and the bindings are put back when
   // it saves. The first binding makes the definition schemaVersion 3 (SPEC 13.3).
-  const apply = (settings: Record<string, unknown>): void => onChange(withPrintVersion(withBindingsVersion(updateSettings(definition, step.id, settings))));
+  const apply = (settings: Record<string, unknown>): void => onChange(withSheetsVersion(withPrintVersion(withBindingsVersion(updateSettings(definition, step.id, settings)))));
   const shown = { ...step, settings: hiddenFromForm(step.type, step.settings) };
   const bound = boundNames(step.settings).join(',');
   return (
     <BindingScopeProvider value={{ step, parameters: parametersOf(definition), readOnly, apply, remember: (memory, value) => { lastFixed.current[memory] = value; }, recall: (memory) => lastFixed.current[memory] }}>
-      <Form key={`${step.id}|${bound}`} step={shown} definition={definition} readOnly={readOnly} context={context} onSettings={(settings) => apply(putBindingsBack(settings, step.settings))} />
+      <Form key={`${step.id}|${bound}`} step={shown} definition={definition} readOnly={readOnly} context={context} onSettings={(settings) => apply(putBindingsBack(settings, step.settings))} onDefinition={(d) => onChange(withSheetsVersion(d))} />
     </BindingScopeProvider>
   );
 }

@@ -9,6 +9,8 @@ import { build, preview } from 'vite';
 const PORT = 4180;
 const REPORT = 'docs/PRINT_PERF.md';
 const SIZES = [5000, 20000, 50000];
+const ZOOM_PORT = 4181;
+const ZOOM_ROWS = [60, 300];
 
 interface Row {
   rows: number;
@@ -16,6 +18,69 @@ interface Row {
   bytes: number;
   peakHeapMb: number;
   loadMs: number;
+}
+
+interface ZoomRow {
+  rows: number;
+  pages: number;
+  medianMs: number;
+  maxMs: number;
+}
+
+/** The time of a change of level of the large print preview (SPEC 17.1 item 5), on a production build of the app: click to the end of the first frame after it (the next animation frame, then a task). */
+async function measureZoom(): Promise<ZoomRow[]> {
+  process.env.VITE_SUPABASE_URL = '';
+  process.env.VITE_SUPABASE_ANON_KEY = '';
+  await build({ logLevel: 'warn', build: { outDir: 'dist-perf-zoom', emptyOutDir: true } });
+  const server = await preview({ build: { outDir: 'dist-perf-zoom' }, preview: { port: ZOOM_PORT, strictPort: true } });
+  const browser = await chromium.launch();
+  const out: ZoomRow[] = [];
+  try {
+    for (const rows of ZOOM_ROWS) {
+      const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+      await page.goto(`http://localhost:${ZOOM_PORT}/flows`);
+      await page.getByRole('button', { name: 'Create flow' }).click();
+      await page.getByRole('textbox', { name: 'Flow name' }).fill('Zoom measure');
+      await page.getByRole('textbox', { name: 'Flow name' }).press('Enter');
+      await page.getByRole('button', { name: 'Add step Input file' }).click();
+      await page.getByRole('button', { name: 'Add step Output' }).click();
+      const panel = page.getByRole('complementary', { name: 'Step settings' });
+      await panel.getByRole('tab', { name: 'Configure' }).click();
+      await panel.getByRole('switch', { name: 'Print layout' }).click();
+      await panel.getByRole('tab', { name: 'Test' }).click();
+      const csv = `name,hours\n${Array.from({ length: rows }, (_, i) => `Person ${i + 1},${(i % 8) + 1}`).join('\n')}\n`;
+      await panel.locator('input[type=file]').first().setInputFiles({ name: 'data.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+      await panel.getByRole('button', { name: 'Preview first rows' }).click();
+      await panel.getByRole('region', { name: 'Print preview' }).getByRole('img').first().waitFor({ timeout: 60_000 });
+      await panel.getByRole('button', { name: 'Open the print preview large' }).click();
+      const dialog = page.getByRole('dialog', { name: /Print preview of/ });
+      await dialog.waitFor();
+      const pages = Number(((await dialog.locator('[data-page-text]').textContent()) ?? '').split(' of ')[1]);
+      const times = await page.evaluate(async () => {
+        const find = (label: string) => document.querySelector(`[role=dialog] button[aria-label="${label}"]`) as HTMLButtonElement;
+        const frames = () => new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+        const all: number[] = [];
+        for (let i = 0; i < 12; i++) {
+          // The first two rounds warm the page up and are not counted.
+          for (const label of ['Zoom in', 'Zoom out']) {
+            const t0 = performance.now();
+            find(label).click();
+            await frames();
+            if (i >= 2) all.push(performance.now() - t0);
+          }
+        }
+        return all;
+      });
+      const sorted = [...times].sort((a, b) => a - b);
+      out.push({ rows, pages, medianMs: sorted[Math.floor(sorted.length / 2)] ?? 0, maxMs: sorted[sorted.length - 1] ?? 0 });
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+    await new Promise<void>((resolve) => server.httpServer.close(() => resolve()));
+    await rm('dist-perf-zoom', { recursive: true, force: true });
+  }
+  return out;
 }
 
 const kb = (n: number): string => `${(n / 1024).toFixed(0)} KB`;
@@ -47,6 +112,8 @@ async function main(): Promise<void> {
     await browser.close();
     await new Promise<void>((resolve) => server.httpServer.close(() => resolve()));
   }
+  const zoom = await measureZoom();
+  for (const z of zoom) console.log(`zoom, ${z.rows} rows: median ${z.medianMs.toFixed(0)} ms, max ${z.maxMs.toFixed(0)} ms`);
   const assets = await sizeOf('dist-perf-print/assets', /\.js$/);
   const excel = assets.filter((a) => /exceljs|excel/i.test(a.name));
   const biggest = [...assets].sort((a, b) => b.bytes - a.bytes).slice(0, 4);
@@ -68,6 +135,16 @@ ${table}
 
 The row limit of a print layout is 20,000 (SPEC 16.1 item 7) unless the time or the memory above is too high for a person who waits for the
 file on a normal office computer; the numbers of 20,000 rows are the ones to read.
+
+## Zoom of the print preview
+
+A change of level of the large print preview (SPEC 17.1 item 5), on a production build of the app in headless Chromium at 1440 x 900: the time from the click on
+"Zoom in" or "Zoom out" to the end of the first frame after it (the next animation frame, then a task), 20 changes for each size (the median and the largest). The page is drawn again at the new scale, as
+vector text and boxes (no raster). The budget is 100 ms or less for a page of up to 60 rows; \`e2e/print-zoom.spec.ts\` holds it.
+
+| Rows | Pages | Median (ms) | Largest (ms) |
+| --- | --- | --- | --- |
+${zoom.map((z) => `| ${z.rows} | ${z.pages} | ${z.medianMs.toFixed(0)} | ${z.maxMs.toFixed(0)} |`).join('\n')}
 
 ## The size of the build
 

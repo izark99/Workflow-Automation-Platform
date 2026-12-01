@@ -7,7 +7,7 @@ import type { FileSource } from '../../engine/input/load';
 import { checkFileSize } from '../../engine/size-guard';
 import { EngineError } from '../../engine/types';
 import type { RefTable } from '../../engine/versions';
-import { Button, Chip, Icon, ChipGroup, DatePicker, EmptyState, ErrorState, InfoTip, QuietWarning, SkeletonTable, PreviewTable } from '../components';
+import { Button, Chip, Icon, ChipGroup, DatePicker, EmptyState, ErrorState, InfoTip, QuietWarning, SkeletonTable, PreviewTable, Tabs } from '../components';
 import { bindableSetting } from '../../engine/flow/bindable';
 import { getAt } from '../../engine/flow/bindings';
 import { parametersOf } from '../../engine/flow/parameters';
@@ -18,6 +18,8 @@ import { AnalysisPanel } from './analyze/analysis-panel';
 import { ParameterControl } from './parameter-control/parameter-control';
 import { stepBindingResults } from './parameter-control/parameter-control-logic';
 import { settingLabel } from './parameter-control/setting-labels';
+import { parseOutputSettings, sheetHandle } from '../../engine/nodes/output';
+import { sheetProblems } from './forms/output-sheets-logic';
 import { MAX_PRINT_ROWS, parsePrintSettings } from '../../engine/output/print/settings';
 import type { PrintSettings } from '../../engine/output/print/settings';
 import { getLocale, useT, errorText } from '../i18n';
@@ -67,7 +69,13 @@ export function StepPreview({ flowName, definition, step, files, onFile, refTabl
   // The print preview (SPEC 16.1 item 8) draws the pages of the report, so it reads every row (up to the limit of a print layout) after the preview.
   const [report, setReport] = useState<ReportState>({ status: 'idle' });
   const [printLarge, setPrintLarge] = useState(false);
-  const target = previewTarget(definition, step, handle);
+  const [printPage, setPrintPage] = useState(0);
+  const baseTarget = previewTarget(definition, step, handle);
+  // An Output step with several sheets previews one sheet at a time: the tabs are the sheets, and the table and the print preview are those of the selected one.
+  const sheetList = baseTarget.kind === 'ready' ? sheetsOf(step, parametersOf(definition), initialValues(parametersUsedBy(baseTarget.definition), parameterValues)) : null;
+  const sheetIndex = sheetList ? Math.max(0, sheetList.findIndex((x) => x.handle === handle)) : 0;
+  const target = baseTarget.kind === 'ready' && sheetList ? { ...baseTarget, handle: sheetList[sheetIndex]!.handle, handles: sheetList.map((x) => x.handle) } : baseTarget;
+  const problems = step.type === 'output' && !Array.isArray(step.settings.sheets) ? [] : step.type === 'output' ? sheetProblems(definition, step.id) : [];
 
   // Leaving the step or the tab cancels a running preview and forgets its rows.
   useEffect(() => () => abort.current?.abort(), []);
@@ -80,14 +88,15 @@ export function StepPreview({ flowName, definition, step, files, onFile, refTabl
   const used = parametersUsedBy(target.definition);
   const values = initialValues(used, parameterValues);
   const valueErrors = parameterValueErrors(used, values);
-  const invalid = Object.keys(valueErrors).length > 0;
+  const invalid = Object.keys(valueErrors).length > 0 || problems.length > 0;
   // What each setting of this step that uses a parameter gets from the test values: the value, or the reason it cannot be used.
   const bound = stepBindingResults(step, parametersOf(definition), values);
   const key = previewKey(target.definition, target.nodeId, target.handle, date) + JSON.stringify(values);
   // The layout with the test values put in the fields that hold a parameter (SPEC 13.3): the preview draws what a run with these values writes.
-  const print = printOf(step, used, values);
+  const print = printOf(step, used, values, sheetList ? sheetIndex : undefined);
 
-  const run = async (part: PreviewPart = 'first', limit?: number): Promise<void> => {
+  const run = async (part: PreviewPart = 'first', limit?: number, handleOverride?: string): Promise<void> => {
+    const runHandle = handleOverride ?? target.handle;
     abort.current?.abort();
     const controller = new AbortController();
     abort.current = controller;
@@ -102,12 +111,14 @@ export function StepPreview({ flowName, definition, step, files, onFile, refTabl
         if (!guard.ok) throw new EngineError('file_too_large', t('engine.fileTooLarge', { fileName: f.name, size: megabytes(guard.sizeBytes), limit: megabytes(guard.limitBytes) }));
         sources[n.key] = asSource(f);
       }
-      const data = await runPreview({ definition: target.definition, nodeId: target.nodeId, handle: target.handle, files: sources, refTables, effectiveDate: date, parameterValues: values, part, ...(limit ? { limit } : {}), signal: controller.signal });
+      const data = await runPreview({ definition: target.definition, nodeId: target.nodeId, handle: runHandle, files: sources, refTables, effectiveDate: date, parameterValues: values, part, ...(limit ? { limit } : {}), signal: controller.signal });
       if (!controller.signal.aborted) setState({ status: 'ready', data, key });
-      if (print && !limit && !controller.signal.aborted) {
+      const index = handleOverride && sheetList ? Math.max(0, sheetList.findIndex((x) => x.handle === handleOverride)) : sheetIndex;
+      const printNow = printOf(step, used, values, sheetList ? index : undefined);
+      if (printNow && !limit && !controller.signal.aborted) {
         setReport({ status: 'loading' });
         try {
-          const all = await runPreview({ definition: target.definition, nodeId: target.nodeId, handle: target.handle, files: sources, refTables, effectiveDate: date, parameterValues: values, part: 'first', limit: MAX_PRINT_ROWS + 1, maxRows: MAX_PRINT_ROWS + 1, signal: controller.signal });
+          const all = await runPreview({ definition: target.definition, nodeId: target.nodeId, handle: runHandle, files: sources, refTables, effectiveDate: date, parameterValues: values, part: 'first', limit: MAX_PRINT_ROWS + 1, maxRows: MAX_PRINT_ROWS + 1, signal: controller.signal });
           if (!controller.signal.aborted) setReport({ status: 'ready', data: all });
         } catch (e) {
           if (!controller.signal.aborted) setReport({ status: 'error', message: errorText(e) });
@@ -122,6 +133,76 @@ export function StepPreview({ flowName, definition, step, files, onFile, refTabl
   const shown = state.status === 'ready' ? capRows(state.data, 100) : null;
   const { columns, rows } = shown ? previewTableData(shown) : { columns: [], rows: [] };
   const popupState: PopupState = state.status === 'ready' ? { status: 'ready', data: state.data, stale: state.key !== key } : state.status === 'error' ? { status: 'error', message: state.message } : state.status === 'loading' ? { status: 'loading' } : { status: 'idle' };
+
+  const selectSheet = (h: string): void => {
+    setHandle(h);
+    // The rows of another sheet are another run: a person who already previewed gets the new sheet at once.
+    if (state.status === 'ready') void run('first', undefined, h);
+  };
+
+  const tail = (
+    <>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <Button busy={state.status === 'loading'} disabled={missing.length > 0 || invalid} onClick={() => void run('first')}>
+          {state.status === 'loading' ? t('builder.preview.busy') : t('builder.preview.button')}
+        </Button>
+        <Button disabled={state.status === 'loading' || missing.length > 0 || invalid} onClick={() => void run('last')}>
+          {t('builder.preview.buttonLast')}
+        </Button>
+      </div>
+      {missing.length > 0 && state.status === 'idle' ? <EmptyState title={t('builder.preview.empty')} text={t('builder.preview.emptyText')} action={null} /> : null}
+      {state.status === 'loading' ? <SkeletonTable weights={[1, 1, 1]} rows={3} label={t('builder.preview.loading')} /> : null}
+      {state.status === 'error' ? <ErrorState what={t('builder.preview.failed')} next={state.message} /> : null}
+      {print ? (
+        <PrintPreview
+          stepName={step.label ?? step.id}
+          sheetName={sheetList ? sheetList[sheetIndex]!.name : typeof step.settings.sheet === 'string' ? step.settings.sheet : step.id}
+          print={print}
+          numberLikeText={sheetList ? sheetList[sheetIndex]!.numberLikeText : Array.isArray(step.settings.numberLikeText) ? (step.settings.numberLikeText as unknown[]).filter((x): x is string => typeof x === 'string') : []}
+          tokens={{ effectiveDate: date, runDate: new Date().toISOString().slice(0, 10), flow: flowName ?? definition.name ?? '', params: Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => [k, String(v)])) }}
+          language={getLocale() === 'vi' ? 'vi' : 'en'}
+          report={report}
+          stale={state.status === 'ready' && state.key !== key}
+          large={printLarge}
+          largePage={printPage}
+          onOpenLarge={(n) => {
+            setPrintPage(n);
+            setPrintLarge(true);
+          }}
+          onCloseLarge={() => setPrintLarge(false)}
+        />
+      ) : null}
+      {state.status === 'ready' ? (
+        <div className={styles.block}>
+          {state.key !== key ? <p className={styles.muted} role="status">{t('builder.preview.stale')}</p> : null}
+          <QuietWarning lines={state.data.warnings} />
+          <div className={styles.countRow}>
+          <span className={styles.muted}>{shown!.totalRows === 0 ? t('builder.preview.noRows') : (shown!.totalRows > shown!.rows.length ? (shown!.part === 'last' ? t('builder.preview.showingLast', { shown: shown!.rows.length.toLocaleString('en-US'), total: shown!.totalRows.toLocaleString('en-US'), from: shown!.fromRow.toLocaleString('en-US') }) : t('builder.preview.showing', { shown: shown!.rows.length.toLocaleString('en-US'), total: shown!.totalRows.toLocaleString('en-US') })) : t('builder.preview.rowCount', { total: shown!.totalRows, totalText: shown!.totalRows.toLocaleString('en-US') }))}</span>
+            <Button size="sm" icon aria-label={t('builder.preview.expand')} onClick={() => { popupLimit.current = 100; setPopup(true); }}>
+              <Icon name="maximize" />
+            </Button>
+          </div>
+          {state.data.rows.length > 0 ? (
+            <div className={styles.result}>
+              <PreviewTable label={t('builder.preview.table')} columns={columns} rows={rows} />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+      {popup ? (
+        <PreviewDialog
+          stepName={step.label ?? step.id}
+          state={popupState}
+          onClose={() => setPopup(false)}
+          onPart={(p) => void run(p, popupLimit.current)}
+          onShowMore={() => {
+            popupLimit.current = MAX_PREVIEW_ROWS;
+            void run(state.status === 'ready' ? state.data.part : 'first', MAX_PREVIEW_ROWS);
+          }}
+        />
+      ) : null}
+    </>
+  );
 
   return (
     <div className={styles.block} style={{ gap: 16 }}>
@@ -175,7 +256,10 @@ export function StepPreview({ flowName, definition, step, files, onFile, refTabl
           ))}
         </div>
       ) : null}
-      {target.handles.length > 1 ? (
+      {problems.map((p) => (
+        <ErrorState key={p} what={t('builder.sheets.problem')} next={p} />
+      ))}
+      {target.handles.length > 1 && !sheetList ? (
         <div className={styles.block}>
           <span className={styles.label}>{t('builder.preview.output')}</span>
           <ChipGroup label={t('builder.preview.output')}>
@@ -187,71 +271,37 @@ export function StepPreview({ flowName, definition, step, files, onFile, refTabl
           </ChipGroup>
         </div>
       ) : null}
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        <Button busy={state.status === 'loading'} disabled={missing.length > 0 || invalid} onClick={() => void run('first')}>
-          {state.status === 'loading' ? t('builder.preview.busy') : t('builder.preview.button')}
-        </Button>
-        <Button disabled={state.status === 'loading' || missing.length > 0 || invalid} onClick={() => void run('last')}>
-          {t('builder.preview.buttonLast')}
-        </Button>
-      </div>
-      {missing.length > 0 && state.status === 'idle' ? <EmptyState title={t('builder.preview.empty')} text={t('builder.preview.emptyText')} action={null} /> : null}
-      {state.status === 'loading' ? <SkeletonTable weights={[1, 1, 1]} rows={3} label={t('builder.preview.loading')} /> : null}
-      {state.status === 'error' ? <ErrorState what={t('builder.preview.failed')} next={state.message} /> : null}
-      {print ? (
-        <PrintPreview
-          stepName={step.label ?? step.id}
-          sheetName={typeof step.settings.sheet === 'string' ? step.settings.sheet : step.id}
-          print={print}
-          numberLikeText={Array.isArray(step.settings.numberLikeText) ? (step.settings.numberLikeText as unknown[]).filter((x): x is string => typeof x === 'string') : []}
-          tokens={{ effectiveDate: date, runDate: new Date().toISOString().slice(0, 10), flow: flowName ?? definition.name ?? '', params: Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => [k, String(v)])) }}
-          language={getLocale() === 'vi' ? 'vi' : 'en'}
-          report={report}
-          stale={state.status === 'ready' && state.key !== key}
-          large={printLarge}
-          onOpenLarge={() => setPrintLarge(true)}
-          onCloseLarge={() => setPrintLarge(false)}
-        />
-      ) : null}
-      {state.status === 'ready' ? (
-        <div className={styles.block}>
-          {state.key !== key ? <p className={styles.muted} role="status">{t('builder.preview.stale')}</p> : null}
-          <QuietWarning lines={state.data.warnings} />
-          <div className={styles.countRow}>
-          <span className={styles.muted}>{shown!.totalRows === 0 ? t('builder.preview.noRows') : (shown!.totalRows > shown!.rows.length ? (shown!.part === 'last' ? t('builder.preview.showingLast', { shown: shown!.rows.length.toLocaleString('en-US'), total: shown!.totalRows.toLocaleString('en-US'), from: shown!.fromRow.toLocaleString('en-US') }) : t('builder.preview.showing', { shown: shown!.rows.length.toLocaleString('en-US'), total: shown!.totalRows.toLocaleString('en-US') })) : t('builder.preview.rowCount', { total: shown!.totalRows, totalText: shown!.totalRows.toLocaleString('en-US') }))}</span>
-            <Button size="sm" icon aria-label={t('builder.preview.expand')} onClick={() => { popupLimit.current = 100; setPopup(true); }}>
-              <Icon name="maximize" />
-            </Button>
-          </div>
-          {state.data.rows.length > 0 ? (
-            <div className={styles.result}>
-              <PreviewTable label={t('builder.preview.table')} columns={columns} rows={rows} />
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-      {popup ? (
-        <PreviewDialog
-          stepName={step.label ?? step.id}
-          state={popupState}
-          onClose={() => setPopup(false)}
-          onPart={(p) => void run(p, popupLimit.current)}
-          onShowMore={() => {
-            popupLimit.current = MAX_PREVIEW_ROWS;
-            void run(state.status === 'ready' ? state.data.part : 'first', MAX_PREVIEW_ROWS);
-          }}
-        />
-      ) : null}
+      {sheetList && sheetList.length > 1 ? (
+        <Tabs label={t('builder.sheets.tabs')} tabs={sheetList.map((x) => ({ id: x.handle, label: x.name, userContent: true }))} selected={target.handle} onSelect={selectSheet}>
+          {tail}
+        </Tabs>
+      ) : (
+        tail
+      )}
     </div>
   );
 }
 
+/** The sheets of an Output step that has `sheets`, with the values of the parameters put in (a name or a text of the layout that holds one), or null. */
+function sheetsOf(step: FlowNode, parameters: readonly FlowParameter[], values: ParameterValues): { handle: string; name: string; print: PrintSettings | null; numberLikeText: string[] }[] | null {
+  if (step.type !== 'output' || !Array.isArray(step.settings.sheets) || step.settings.format === 'csv') return null;
+  try {
+    const resolved = resolveBindings({ schemaVersion: 6, nodes: [step], edges: [] }, resolveParameterValues(parameters, values)).nodes[0]!.settings;
+    return parseOutputSettings(resolved, step.id).sheets.map((sh, i) => ({ handle: sheetHandle(i), name: sh.name ?? '', print: sh.print?.enabled ? sh.print : null, numberLikeText: sh.numberLikeText }));
+  } catch {
+    return null;
+  }
+}
+
 /**
  * The print layout of an Output step that writes xlsx and has the layout on, with the values of the parameters in the fields that are bound, or
- * null: no layout, csv, the switch off, or a value that cannot be used (the Test tab names that under the bound settings).
+ * null: no layout, csv, the switch off, or a value that cannot be used (the Test tab names that under the bound settings). For a step with sheets
+ * it is the layout of the sheet at `sheet`.
  */
-function printOf(step: FlowNode, parameters: readonly FlowParameter[], values: ParameterValues): PrintSettings | null {
-  if (step.type !== 'output' || step.settings.format === 'csv' || step.settings.print === undefined) return null;
+function printOf(step: FlowNode, parameters: readonly FlowParameter[], values: ParameterValues, sheet?: number): PrintSettings | null {
+  if (step.type !== 'output' || step.settings.format === 'csv') return null;
+  if (sheet !== undefined) return sheetsOf(step, parameters, values)?.[sheet]?.print ?? null;
+  if (step.settings.print === undefined) return null;
   try {
     const resolved = resolveBindings({ schemaVersion: 5, nodes: [step], edges: [] }, resolveParameterValues(parameters, values)).nodes[0]!.settings;
     const p = parsePrintSettings(resolved.print);

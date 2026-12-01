@@ -1,4 +1,4 @@
-import { NEW_STEP_TYPES, PRINT_SCHEMA_VERSION, STEPS_SCHEMA_VERSION } from './types';
+import { NEW_STEP_TYPES, PRINT_SCHEMA_VERSION, SHEETS_SCHEMA_VERSION, STEPS_SCHEMA_VERSION } from './types';
 import type { FlowDefinition } from './types';
 
 /**
@@ -20,4 +20,14 @@ export function withPrintVersion(definition: FlowDefinition): FlowDefinition {
   if (definition.schemaVersion >= PRINT_SCHEMA_VERSION) return definition;
   if (!definition.nodes.some((n) => n.type === 'output' && n.settings.print !== undefined)) return definition;
   return { ...definition, schemaVersion: PRINT_SCHEMA_VERSION };
+}
+
+/**
+ * The definition as schemaVersion 6 when an Output step holds `sheets`. A definition without one is returned as it is, so that opening a flow
+ * never rewrites it, and a version is never lowered (the sheets may be removed again and the version stays 6).
+ */
+export function withSheetsVersion(definition: FlowDefinition): FlowDefinition {
+  if (definition.schemaVersion >= SHEETS_SCHEMA_VERSION) return definition;
+  if (!definition.nodes.some((n) => n.type === 'output' && n.settings.sheets !== undefined)) return definition;
+  return { ...definition, schemaVersion: SHEETS_SCHEMA_VERSION };
 }

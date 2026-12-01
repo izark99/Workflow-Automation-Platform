@@ -35,6 +35,13 @@ function printLabel(path: string): string | undefined {
 
 /** The label of a setting, in the current language; the setting's own name when it has none. */
 export function settingLabel(type: NodeType, name: string): string {
+  // A field of a sheet of an Output step: `sheets.1.name` is "Sheet name 2", and `sheets.0.print.dateLine` is the field of the layout of sheet 1.
+  const sheet = type === 'output' ? /^sheets\.(\d+)\.(.+)$/.exec(name) : null;
+  if (sheet) {
+    const n = Number(sheet[1]) + 1;
+    const inner = sheet[2]!.startsWith('print.') ? (printLabel(sheet[2]!) ?? sheet[2]!) : sheet[2] === 'name' ? translate('builder.output.sheet') : sheet[2]!;
+    return translate('builder.sheets.fieldOf', { field: inner, n });
+  }
   if (type === 'output' && name.startsWith('print.')) return printLabel(name) ?? name;
   const key = SETTING_LABEL_KEYS[type]?.[name];
   return key ? translate(key) : name;

@@ -8,7 +8,7 @@ import { NODE_TYPES } from '../../engine/flow/types';
 import { ErrorState, useDismissToast, useToast } from '../components';
 import { translate, useT } from '../i18n';
 import { useAppTheme } from '../theme-context';
-import { addStep, STEP_CATALOG, CARD_HEIGHT, CARD_WIDTH, arrangeSteps, restorePositions, setPositions, connectSteps, deleteEdges, deleteSteps, inputHandlesOf, moveStep, outputHandlesOf, resolvedEdges, stepNumbers } from './graph';
+import { addStep, STEP_CATALOG, CARD_HEIGHT, CARD_WIDTH, arrangeSteps, restorePositions, setPositions, connectSteps, deleteEdges, deleteSteps, inputHandlesOf, moveStep, outputHandlesOf, outputSheetCount, resolvedEdges, stepNumbers } from './graph';
 import { StepCard } from './step-card';
 import type { StepCardNode } from './step-card';
 import { DRAG_TYPE } from './step-list';
@@ -328,7 +328,7 @@ function edgeUnder(x: number, y: number, frame: HTMLElement | null, accepts: (ed
 
 function summary(def: FlowDefinition): string {
   const steps = def.nodes.length;
-  const outputs = def.nodes.filter((n) => n.type === 'output').length;
+  const outputs = outputSheetCount(def);
   return translate('flows.steps', { steps, outputs });
 }
 

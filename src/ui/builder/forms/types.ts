@@ -21,6 +21,8 @@ export interface FormProps {
   definition: FlowDefinition;
   /** Called with the complete new settings of the step, only when they are valid for the form. */
   onSettings: (settings: Record<string, unknown>) => void;
+  /** Called with a new definition, for a form that changes the connections of its step with its settings (the sheets of an Output step). */
+  onDefinition?: (definition: FlowDefinition) => void;
   readOnly: boolean;
 }
 

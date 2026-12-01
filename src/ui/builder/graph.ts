@@ -1,7 +1,7 @@
 // Pure operations on the flow definition. The canvas reads and writes the same JSON that the engine runs (one format).
 import { withStepsVersion } from '../../engine/flow/steps-version';
 import { arrangeLayout, pointOf } from '../../engine/flow/arrange';
-import { BASE_SCHEMA_VERSION, NODE_PORTS, NODE_TYPES, VARIADIC_HANDLE } from '../../engine/flow/types';
+import { BASE_SCHEMA_VERSION, NODE_PORTS, NODE_TYPES, VARIADIC_HANDLE, normalInputHandle } from '../../engine/flow/types';
 import { translate } from '../i18n';
 import type { MessageKey } from '../i18n';
 import type { FlowDefinition, FlowEdge, FlowNode, NodeType } from '../../engine/flow/types';
@@ -64,7 +64,7 @@ export function resolvedEdges(def: FlowDefinition): ResolvedEdge[] {
     const tgt = find(def, e.target);
     const inputs = tgt ? NODE_PORTS[tgt.type].inputs : undefined;
     const firstIn = inputs?.kind === 'fixed' ? inputs.handles[0]?.name : 'in1';
-    return { ...e, id: edgeId(e), sourceHandle: e.sourceHandle ?? (src ? NODE_PORTS[src.type].outputs[0] : undefined) ?? 'out', targetHandle: e.targetHandle ?? firstIn ?? 'in' };
+    return { ...e, id: edgeId(e), sourceHandle: e.sourceHandle ?? (src ? NODE_PORTS[src.type].outputs[0] : undefined) ?? 'out', targetHandle: tgt ? normalInputHandle(tgt.type, e.targetHandle ?? firstIn ?? 'in') : (e.targetHandle ?? firstIn ?? 'in') };
   });
 }
 
@@ -239,7 +239,7 @@ export interface ConnectionLike {
 export type ConnectResult = { ok: true; definition: FlowDefinition } | { ok: false; reason: string };
 
 /** True when `from` reaches `to` along the edges. */
-function reaches(def: FlowDefinition, from: string, to: string): boolean {
+export function reaches(def: FlowDefinition, from: string, to: string): boolean {
   const edges = resolvedEdges(def);
   const seen = new Set<string>();
   const stack = [from];
@@ -372,4 +372,9 @@ export function upstreamOf(def: FlowDefinition, ids: string[]): FlowDefinition {
 /** Replaces the settings of one step. The settings are what the node module of the step type reads. */
 export function updateSettings(def: FlowDefinition, id: string, settings: Record<string, unknown>): FlowDefinition {
   return { ...def, nodes: def.nodes.map((n) => (n.id === id ? { ...n, settings } : n)) };
+}
+
+/** How many sheets the Output steps of a flow write: one for each Output step with the old settings, and one for each card of a step that has `sheets` (SPEC 17.2). */
+export function outputSheetCount(def: FlowDefinition): number {
+  return def.nodes.filter((n) => n.type === 'output').reduce((total, n) => total + (Array.isArray(n.settings.sheets) ? n.settings.sheets.length : 1), 0);
 }

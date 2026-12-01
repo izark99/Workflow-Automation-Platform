@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { validateFlow } from '../../engine/flow/validate';
-import { addStep, setPositions, arrangeSteps, restorePositions, connectSteps, currentSource, deleteEdges, deleteSteps, emptyDefinition, inputHandlesOf, inputTitle, moveStep, nextFreePosition, setInput, sourceOptions, stepNumbers, STEP_CATALOG, STEP_GROUPS } from './graph';
+import { addStep, setPositions, arrangeSteps, restorePositions, connectSteps, currentSource, deleteEdges, deleteSteps, emptyDefinition, inputHandlesOf, inputTitle, moveStep, nextFreePosition, outputSheetCount, setInput, sourceOptions, stepNumbers, STEP_CATALOG, STEP_GROUPS } from './graph';
 import type { FlowDefinition } from '../../engine/flow/types';
 import { NODE_TYPES } from '../../engine/flow/types';
 
@@ -60,7 +60,7 @@ describe('connectSteps', () => {
   it('connects an output to the input of the next step with explicit handles, and the result is a valid flow', () => {
     const { def } = build(['input_file', 'column_mapping', 'output']);
     const d = link(link(def, 'input_file-1', 'column_mapping-1'), 'column_mapping-1', 'output-1');
-    expect(d.edges.map((e) => [e.sourceHandle, e.targetHandle])).toEqual([['out', 'in'], ['out', 'in']]);
+    expect(d.edges.map((e) => [e.sourceHandle, e.targetHandle])).toEqual([['out', 'in'], ['out', 'in1']]);
     expect(validateFlow(d).ok).toBe(true);
   });
   it('a Filter has two outputs and a Lookup two inputs', () => {
@@ -241,5 +241,21 @@ describe('the steps of Phase 8 in the builder', () => {
       expect(Object.keys(node.settings).length, t).toBeGreaterThan(0);
       expect(node.label, t).toBe(STEP_CATALOG[t].label);
     }
+  });
+});
+
+describe('outputSheetCount (UI audit P10, finding 1)', () => {
+  it('counts one sheet for an Output step with the old settings and one for each card of a step with sheets', () => {
+    const def: FlowDefinition = {
+      schemaVersion: 6,
+      nodes: [
+        { id: 'a', type: 'input_file', settings: {} },
+        { id: 'o1', type: 'output', settings: { sheet: 'One' } },
+        { id: 'o2', type: 'output', settings: { sheets: [{ source: 'a:out', name: 'A' }, { source: 'a:out', name: 'B' }, { source: 'a:out', name: 'C' }] } },
+      ],
+      edges: [],
+    };
+    expect(outputSheetCount(def)).toBe(4);
+    expect(outputSheetCount({ ...def, nodes: [def.nodes[0]!] })).toBe(0);
   });
 });

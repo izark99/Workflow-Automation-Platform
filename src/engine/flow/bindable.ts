@@ -73,7 +73,7 @@ export const NOT_BINDABLE_SETTINGS: Readonly<Record<NodeType, Readonly<Record<st
   pivot: { rowKeys: 'A list of columns of the data.', columnSource: 'A column of the data.', value: 'A column of the data.', columns: 'Where the new columns come from, with its own settings.' },
   unpivot: { keep: 'A list of columns of the data.', unpivot: 'A list of columns of the data.' },
   append: {},
-  output: { columns: 'A list of columns of the data.', numberLikeText: 'A list of columns of the data.', sort: 'The rows of a list.', print: 'The print layout is an object: each of its fields takes a parameter (see `printBindable`), and a parameter also reaches a text through the token {param:key} (SPEC 16.1).' },
+  output: { columns: 'A list of columns of the data.', numberLikeText: 'A list of columns of the data.', sort: 'The rows of a list.', sheets: 'The sheets are a list of objects: the name and the print fields of each sheet take a parameter (see `sheetBindable`); the source of a sheet does not (SPEC 17.2).', print: 'The print layout is an object: each of its fields takes a parameter (see `printBindable`), and a parameter also reaches a text through the token {param:key} (SPEC 16.1).' },
   sql: { sql: 'SQL. Read parameters from the table params.' },
   sort: { keys: 'The rows of a list: a column or a formula with a direction.' },
   dedupe: { columns: 'A list of columns of the data.' },
@@ -104,8 +104,22 @@ export function printBindable(path: string): BindableSetting | undefined {
   return undefined;
 }
 
+/**
+ * The fields of a sheet of an Output step that take a parameter (SPEC 17.2 item 7): the name, and the text boxes of its print layout
+ * (`sheets.N.print.dateLine`, `sheets.N.print.header.M.text`, ...). The source of a sheet, its sort and its columns do not.
+ */
+export function sheetBindable(path: string): BindableSetting | undefined {
+  const parts = path.split('.');
+  if (parts[0] !== 'sheets' || parts.length < 3 || !/^\d+$/.test(parts[1]!)) return undefined;
+  if (parts.length === 3 && parts[2] === 'name') return text(path, false, 'Sheet1');
+  if (parts[2] !== 'print') return undefined;
+  const field = printBindable(parts.slice(2).join('.'));
+  return field ? { ...field, name: path } : undefined;
+}
+
 export function bindableSetting(type: NodeType, name: string): BindableSetting | undefined {
   if (type === 'output' && name.startsWith('print.')) return printBindable(name);
+  if (type === 'output' && name.startsWith('sheets.')) return sheetBindable(name);
   return BINDABLE_SETTINGS[type].find((s) => s.name === name);
 }
 
