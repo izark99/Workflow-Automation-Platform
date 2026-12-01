@@ -454,7 +454,7 @@ Components (each: component test first, then the UI rules for the routes that sh
 - [x] T11.9a1 Display, part 1: card (`ux-surface`, `shadow-sm`, `radius-lg`), badge (tones with an icon and a word, capsule; Draft uses `ux-accent-2`), the alerts `ErrorState` and `QuietWarning`, the progress bar (its own stylesheet). No old token name left in these files. (Split from T11.9a.)
 - [x] T11.9a2 Display, part 2: tabs (#416), the segmented switch and the filter chips (#039). (Split from T11.9a.)
 - [x] T11.9a3 Display, part 3: skeleton (#439) and empty state (#440, with the folder only on the empty Flows list and the empty Reference tables list). (Split from T11.9a.)
-- [ ] T11.9a4 Display, part 4: pagination (#449) and breadcrumbs (#415). (Split from T11.9a.)
+- [x] T11.9a4 Display, part 4: pagination (#449) and breadcrumbs (#415). (Split from T11.9a.)
 - [ ] T11.9b Table (#227 look): header on `ux-surface-2`, rows 44 px (dense 36 px) with a `ux-line` divider, hover on `ux-surface-3`, numbers right-aligned in tabular figures, the final menu column; `tableRows` in the UI rules is re-measured and the numbers recorded in `docs/DECISIONS.md`; the grids of the builder and of the reference tables use the dense rows; `Table maxHeight` keeps its focusable scroll region.
 
 Shell
@@ -585,6 +585,13 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 - [x] T9.23 `dropLastRows` for the Input step (SPEC 13.2, D143): engine setting (xlsx and csv), analysis proposal (the last 1 or 2 rows are sums), line in the analysis panel, field in the form, messages en and vi, layout fixtures `trailing-total` and `trailing-totals`. Then the full gates again.
 
 ## Log
+
+### 2026-12-01 T11.9a4 Pagination and breadcrumbs
+Changed: the new pagination.tsx, pagination.module.css and page-window.ts (license line of #449): arrows and numbered pages (7 slots at most, with a gap where pages are left out) on a `ux-surface` track, one `ux-ink` pill that slides to the current page on a spring, 32 px controls; the Admin texts table and the reference table grid use it in place of their own Previous and Next buttons (same actions; the arrows carry the old texts as their names, the numbers are written 1-based). crumb-link.tsx and crumb-link.module.css (license line of #415): a 24 px text link in `ux-ink-3` that takes the ink and a `ux-surface-2` pill on hover. Tests: page-window.test.ts, crumb-pagination-look.test.ts (new), lucian-license.test.ts (#415, #449), e2e/pagination.spec.ts (new).
+Left out: the numbers that roll up or down when the page changes, and the collapsing items of the breadcrumb bar of the element (the app's header holds its own crumbs, restyled in T11.10).
+Found by the UI rules: `route /dev/components (wide dialog with the preview table)` failed once in dark 1440 (and once in light 1280 in T11.6b): `getByRole('dialog')` also matches the open date picker of the page. The eight `getByRole('dialog').waitFor()` of ui-rules/routes.ts now ask for a modal dialog (`aria-modal`), and the route passed in the three projects (90 tests).
+Gates run: check PASS (167 files, 2403 tests); full e2e PASS (594 passed, exit 0, canvas drag spec inside and unchanged); UI rules for /dev/components, /flows, /reference-tables, /admin, the timesheet versions and the texts and pager routes (2004 tests): 2003 passed, 1 failed (the selector above), then /dev/components rerun: 90 passed.
+Next: T11.9b (table).
 
 ### 2026-12-01 T11.9a3 Skeleton and empty state
 Changed: skeleton.module.css and skeleton.tsx (license line of #439): blocks on `ux-surface-3`, the container on `ux-surface`, a flat sheen band sweeping in 1.25 s (the element's own is a gradient, which is not allowed), no animation under reduced motion (D153: the Phase 7 rule that kept the shimmer is gone); the new empty-state.tsx and empty-state.module.css (license line of #440; `EmptyState` moved out of states.tsx, same export): the icon tile on `ux-surface-2` and the title in the Lucian 18/28 700 for every empty state, and the prop `illustration="folder"` that draws the folder of the element (floating, with twinkling sparkles and a shadow that follows; at rest under reduced motion) only on the empty Flows list and the empty Reference tables list; states.module.css keeps only the error message. empty-skeleton-look.test.ts (new), lucian-license.test.ts (#439, #440), e2e/display.spec.ts (the sheen, reduced motion), e2e/flows.spec.ts (the folder on the empty list). The row heights of the skeleton (41, 45 and 37 px) stay until T11.9b changes those of the table.

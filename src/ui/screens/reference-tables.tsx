@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ClipboardEvent, MouseEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import type { Column as TableColumn } from '../components';
-import { Badge, Button, Card, Chip, Dialog, QuietWarning, DatePicker, Dropdown, EmptyState, ErrorState, Field, Icon, ScreenFrame, SkeletonTable, Table, Switch, TextAreaField, useDelayedLoading, useToast } from '../components';
+import { Badge, Button, Card, Chip, Dialog, QuietWarning, DatePicker, Dropdown, EmptyState, ErrorState, Field, Icon, Pagination, ScreenFrame, SkeletonTable, Table, Switch, TextAreaField, useDelayedLoading, useToast } from '../components';
 import type { Cell, Column, ColumnType } from '../../engine/types';
 import type { RefTableVersionRecord, RefTableView } from '../../store/types';
 import { EditDatesDialog, NewVersionDialog, PublishDialog } from '../builder/builder-dialogs';
@@ -466,16 +466,7 @@ export function ReferenceTablesScreen() {
                   </Button>
                 ) : null}
                 {grid.length > 0 ? <span className={styles.note}>{t('refTables.showing', { from: (range.from + 1).toLocaleString('en-US'), to: range.to.toLocaleString('en-US'), total: grid.length.toLocaleString('en-US') })}</span> : null}
-                {range.pages > 1 ? (
-                  <>
-                    <Button size="sm" disabled={range.page === 0} onClick={() => setPage(range.page - 1)}>
-                      {t('refTables.previous')}
-                    </Button>
-                    <Button size="sm" disabled={range.page >= range.pages - 1} onClick={() => setPage(range.page + 1)}>
-                      {t('refTables.next')}
-                    </Button>
-                  </>
-                ) : null}
+                {range.pages > 1 ? <Pagination label={t('refTables.grid', { name: table.name })} page={range.page} pages={range.pages} onPage={setPage} previousLabel={t('refTables.previous')} nextLabel={t('refTables.next')} /> : null}
               </div>
             ) : null}
             <div className={styles.notes}>

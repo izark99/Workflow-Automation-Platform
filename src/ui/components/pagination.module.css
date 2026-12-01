@@ -1,0 +1,107 @@
+/* Lucian UX/UI Prompt #449 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#449 */
+/* Pagination (design/harold-lucian/components/Pagination, Lucian element 449): a ux-surface track with an arrow on each side and the
+   page numbers between them (7 slots at most). One ux-ink pill slides to the current page on a spring. */
+.nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--ux-surface);
+  box-shadow: inset 0 0 0 1px var(--ux-line);
+}
+
+.arrow {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: var(--control-sm);
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ux-ink-2);
+  cursor: pointer;
+  transition:
+    background-color 200ms var(--ux-ease),
+    color 200ms var(--ux-ease),
+    opacity 250ms var(--ux-ease),
+    transform 350ms var(--ux-spring);
+}
+
+.arrow:hover:not(:disabled) {
+  background: var(--ux-surface-2);
+  color: var(--ux-ink);
+}
+
+.arrow:active:not(:disabled) {
+  transform: scale(0.9);
+}
+
+.arrow:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.slots {
+  --x: 0px;
+  position: relative;
+  display: flex;
+  gap: 2px;
+}
+
+.pill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 32px;
+  height: var(--control-sm);
+  border-radius: 10px;
+  background: var(--ux-ink);
+  transform: translateX(var(--x));
+  transition: transform 550ms var(--ux-spring);
+}
+
+.number {
+  position: relative;
+  width: 32px;
+  height: var(--control-sm);
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font: 600 13px/20px var(--family-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--ux-ink-2);
+  cursor: pointer;
+  transition:
+    color 300ms var(--ux-ease),
+    background-color 200ms var(--ux-ease);
+}
+
+.number:hover:not([aria-current='page']):not(.gap) {
+  background: var(--ux-surface-2);
+  color: var(--ux-ink);
+}
+
+.number[aria-current='page'] {
+  color: var(--ux-page);
+}
+
+.gap {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: var(--control-sm);
+  color: var(--ux-ink-3);
+  user-select: none;
+}
+
+/* Reduced motion: the pill moves at once. */
+@media (prefers-reduced-motion: reduce) {
+  .pill,
+  .arrow,
+  .number {
+    transition: none;
+  }
+}
