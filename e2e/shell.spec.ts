@@ -200,3 +200,24 @@ test('a ux-accent-soft pill sits under the current item and follows the route; t
     return Math.abs(p.y - r.y) < 1 && Math.abs(p.x - r.x) < 1;
   }).toBe(true);
 });
+
+// T11.10c: the account button of the rail wears the accent ring while its menu is open, and the menu is a ux-surface layer.
+test('the rail has one round account button; its menu is a white layer with shadow-lg and the button wears the accent ring while it is open', async ({ page }) => {
+  await page.goto('/flows');
+  const nav = page.getByRole('navigation', { name: 'Main' });
+  await nav.getByRole('button', { name: /^Collapse/ }).click();
+  await expect.poll(async () => Math.round((await nav.boundingBox())!.width)).toBe(64);
+  const button = nav.getByRole('button', { name: 'Account menu' });
+  expect(await button.evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe('999px');
+  await button.click();
+  const pop = page.getByRole('dialog', { name: 'Account menu' });
+  await expect(pop).toBeVisible();
+  await pop.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
+  expect(await pop.evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, radius: getComputedStyle(el).borderTopLeftRadius, shadow: getComputedStyle(el).boxShadow }))).toEqual({ bg: 'rgb(255, 255, 255)', radius: '16px', shadow: expect.stringContaining('rgba(16, 42, 52, 0.3) 0px 24px 60px -20px') });
+  await expect.poll(() => button.evaluate((el) => getComputedStyle(el).boxShadow)).toContain('rgb(11, 106, 132) 0px 0px 0px 5px');
+});
+
+test('the title is the Lucian h1: 28 px on 38 px, weight 700', async ({ page }) => {
+  await page.goto('/flows');
+  expect(await page.locator('h1').evaluate((el) => ({ size: getComputedStyle(el).fontSize, line: getComputedStyle(el).lineHeight, weight: getComputedStyle(el).fontWeight }))).toEqual({ size: '28px', line: '38px', weight: '700' });
+});

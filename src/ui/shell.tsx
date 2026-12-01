@@ -16,6 +16,7 @@ import { PanelToggle } from './panels/panel-toggle';
 import panelStyles from './panels/panel.module.css';
 import styles from './shell.module.css';
 import side from './sidebar.module.css';
+import account from './account-menu.module.css';
 import { NavGroup } from './nav-group';
 
 /** What the shell offers to the screen inside it (read with `useOutletContext`). */
@@ -49,12 +50,12 @@ function AccountControls({ onChangePassword }: { onChangePassword: () => void })
   const [signOutProblem, setSignOutProblem] = useState(false);
   return (
     <>
-      <div className={styles.prefs}>
+      <div className={account.prefs}>
         <LanguageSwitch width="100%" />
         <ThemeSwitch width="100%" />
       </div>
       {auth ? (
-        <div className={styles.signOut}>
+        <div className={account.signOut}>
           <Button block onClick={onChangePassword}>
             {t('nav.changePassword')}
           </Button>
@@ -67,7 +68,7 @@ function AccountControls({ onChangePassword }: { onChangePassword: () => void })
           >
             {t('nav.signOut')}
           </Button>
-          {signOutProblem ? <span role="alert" className={styles.signOutProblem}>{t('nav.signOutFailed')}</span> : null}
+          {signOutProblem ? <span role="alert" className={account.signOutProblem}>{t('nav.signOutFailed')}</span> : null}
         </div>
       ) : null}
     </>
@@ -102,9 +103,9 @@ function UserMenu({ name, role, onChangePassword }: { name: string; role: string
         <span data-user-content aria-hidden="true">{name.charAt(0).toUpperCase()}</span>
       </Button>
       {open ? (
-        <div ref={pop} role="dialog" aria-label={t('nav.userMenu')} className={styles.userPopover}>
-          <span className={styles.userName} data-user-content>{name}</span>
-          <span className={styles.userRole}>{role}</span>
+        <div ref={pop} role="dialog" aria-label={t('nav.userMenu')} className={account.userPopover}>
+          <span className={account.userName} data-user-content>{name}</span>
+          <span className={account.userRole}>{role}</span>
           <AccountControls onChangePassword={() => { setOpen(false); onChangePassword(); }} />
         </div>
       ) : null}
@@ -233,7 +234,7 @@ export function Shell() {
               {me?.role === 'admin' ? <RailLink to="/admin" icon="shield" label={t('nav.admin')} /> : null}
             </NavGroup>
             {me ? (
-              <div className={styles.railUser}>
+              <div className={account.railUser}>
                 <UserMenu name={me.name} role={roleLabel} onChangePassword={() => setChangingPassword(true)} />
               </div>
             ) : null}
@@ -260,9 +261,9 @@ export function Shell() {
               ) : null}
             </NavGroup>
             {me ? (
-              <div className={styles.user}>
-                <span className={styles.userName} data-user-content>{me.name}</span>
-                <span className={styles.userRole}>{roleLabel}</span>
+              <div className={account.user}>
+                <span className={account.userName} data-user-content>{me.name}</span>
+                <span className={account.userRole}>{roleLabel}</span>
                 <AccountControls onChangePassword={() => setChangingPassword(true)} />
               </div>
             ) : null}
