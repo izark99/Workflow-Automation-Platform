@@ -96,11 +96,13 @@ test('table rows: 44 and 57 px fail, 45 px passes; a dense table takes 37 px and
   expect((await tableRows(page)).length).toBe(1);
 });
 
-test('header position: a title at y 0 fails, y 23 and block at y 88 pass', async ({ page }) => {
+test('header position: a title at y 0 fails, y 23 and block at y 86 pass, and a block at y 88 (the Phase 7 value) fails', async ({ page }) => {
   await page.setContent(bad('<h1>t</h1><div data-first-block>b</div>'));
   expect((await headerPosition(page)).length).toBe(2);
-  await page.setContent(bad('<div style="height:23px"></div><h1 style="margin:0;height:38px">t</h1><div style="height:27px"></div><div data-first-block>b</div>'));
+  await page.setContent(bad('<div style="height:23px"></div><h1 style="margin:0;height:38px">t</h1><div style="height:25px"></div><div data-first-block>b</div>'));
   expect(await headerPosition(page)).toEqual([]);
+  await page.setContent(bad('<div style="height:23px"></div><h1 style="margin:0;height:38px">t</h1><div style="height:27px"></div><div data-first-block>b</div>'));
+  expect((await headerPosition(page)).length).toBe(1);
 });
 
 test('axe: an image without alt text fails', async ({ page }) => {
