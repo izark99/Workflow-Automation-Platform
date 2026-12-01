@@ -269,7 +269,7 @@ export const noStripe: Rule = async (page) =>
  * in the print preview (`[data-drawing]`, DESIGN "Print layout": text at a scale of 8 px) is a picture of a sheet, not interface text,
  * so it is left out, as an svg is (D138).
  */
-export const FONT_SIZES = [12, 13, 14, 15, 16, 18, 22, 28];
+export const FONT_SIZES = [12, 13, 14, 15, 16, 18, 20, 22, 28];
 export const fontSizes: Rule = async (page) =>
   page.evaluate((allowed) => {
     const bad = new Map<string, number>();

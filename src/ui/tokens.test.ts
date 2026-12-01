@@ -91,14 +91,7 @@ function expectedHarold(theme: 'light' | 'dark'): Record<string, string> {
   const out: Record<string, string> = {};
   out['--family-sans'] = harold.type.families.sans;
   out['--family-mono'] = harold.type.families.mono;
-  for (const g of harold.type.groups) {
-    for (const s of g.styles) {
-      out[`--type-${s.name}-size`] = s.fontSize;
-      out[`--type-${s.name}-line-height`] = s.lineHeight;
-      out[`--type-${s.name}-weight`] = String(s.fontWeight);
-      if (s.letterSpacing) out[`--type-${s.name}-letter-spacing`] = s.letterSpacing;
-    }
-  }
+  // The --type-* styles are the Lucian ones from T11.2 (src/ui/tokens-lucian.test.ts and type.test.ts check them).
   for (const k of ['spacing', 'radius', 'size', 'blur'] as const) {
     for (const t of harold[k].tokens) out[`--${t.name}`] = ref(t.value);
   }
@@ -127,7 +120,7 @@ describe.each(['light', 'dark'] as const)('Harold tokens, %s theme: parity with 
 /** The widths of the panels (layout, not design tokens). */
 const LAYOUT_NAME = /^--layout-(sidebar|step-list|settings)$/;
 /** The Lucian tokens and motion variables (Phase 11): src/ui/tokens-lucian.test.ts keeps them equal to the snapshot. */
-const LUCIAN_NAME = /^--ux-/;
+const LUCIAN_NAME = /^--(ux-|type-)/;
 
 describe('Harold tokens: nothing in tokens.css claims to be a Harold token and is not', () => {
   it('every custom property is a token of the snapshot, a --ux-* token of Phase 11 or a --layout-* width', () => {
@@ -148,7 +141,7 @@ describe('Harold tokens: nothing in tokens.css claims to be a Harold token and i
       for (const t of harold[k].tokens) expect(plain, `--${t.name}`).toHaveProperty(`--${t.name}`);
     }
     expect(plain).toHaveProperty('--family-sans');
-    expect(plain).toHaveProperty('--type-h1-size');
+    
   });
 });
 

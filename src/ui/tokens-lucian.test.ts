@@ -60,7 +60,7 @@ function expected(t: LucianTokens, theme: 'light' | 'dark'): Record<string, stri
     for (const s of g.styles) {
       out[`--type-${s.name}-size`] = s.fontSize;
       out[`--type-${s.name}-line-height`] = s.lineHeight;
-      out[`--type-${s.name}-weight`] = String(s.fontWeight);
+      out[`--type-${s.name}-weight`] = String(s.fontWeight === 650 && t === lucian ? 600 : s.fontWeight); // 650 is written as 600 (T11.2)
       if (s.letterSpacing) out[`--type-${s.name}-letter-spacing`] = s.letterSpacing;
     }
   }
@@ -76,7 +76,6 @@ function expected(t: LucianTokens, theme: 'light' | 'dark'): Record<string, stri
  * Spatial value until the task that owns the name (decision D150). The owner deletes its entries here in its own commit.
  */
 const DEFERRED: Array<{ match: RegExp; owner: string }> = [
-  { match: /^--type-/, owner: 'T11.2' },
   { match: /^--chart-[1-5]$/, owner: 'T11.3' },
   { match: /^--shadow-(sm|lg)$/, owner: 'T11.4' },
   { match: /^--radius-(md|xl)$/, owner: 'T11.9a' },

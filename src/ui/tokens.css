@@ -21,46 +21,44 @@
 /* Harold tokens: theme-independent tokens live in plain :root so that a page with no data-theme attribute still has them. Light is
    also the fallback of a page with no data-theme attribute. */
 :root {
-  /* Families and type styles (design/harold/tokens.json, "type"). src/ui/type.css builds the classes on these. */
+  /* Families and type styles (design/harold-lucian/tokens.json, "type"; weight 650 is written as 600, T11.2). src/ui/type.css builds the classes on these. */
   --family-sans: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
   --family-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
   --type-display-xl-size: 56px;
   --type-display-xl-line-height: 68px;
-  --type-display-xl-weight: 700;
+  --type-display-xl-weight: 800;
   --type-display-xl-letter-spacing: -0.02em;
   --type-display-size: 40px;
   --type-display-line-height: 50px;
   --type-display-weight: 700;
-  --type-display-letter-spacing: -0.015em;
-  --type-kpi-size: 36px;
-  --type-kpi-line-height: 44px;
-  --type-kpi-weight: 600;
-  --type-kpi-letter-spacing: -0.01em;
+  --type-display-letter-spacing: -0.02em;
+  --type-kpi-size: 32px;
+  --type-kpi-line-height: 40px;
+  --type-kpi-weight: 800;
+  --type-kpi-letter-spacing: -0.02em;
   --type-h1-size: 28px;
   --type-h1-line-height: 38px;
-  --type-h1-weight: 600;
-  --type-h2-size: 22px;
-  --type-h2-line-height: 32px;
+  --type-h1-weight: 700;
+  --type-h1-letter-spacing: -0.01em;
+  --type-h2-size: 20px;
+  --type-h2-line-height: 30px;
   --type-h2-weight: 600;
-  --type-h3-size: 18px;
-  --type-h3-line-height: 28px;
+  --type-h3-size: 16px;
+  --type-h3-line-height: 24px;
   --type-h3-weight: 600;
-  --type-body-lg-size: 18px;
-  --type-body-lg-line-height: 28px;
-  --type-body-lg-weight: 400;
-  --type-body-size: 16px;
-  --type-body-line-height: 24px;
+  --type-body-size: 15px;
+  --type-body-line-height: 23px;
   --type-body-weight: 400;
   --type-label-size: 14px;
   --type-label-line-height: 20px;
-  --type-label-weight: 500;
-  --type-small-size: 14px;
-  --type-small-line-height: 20px;
+  --type-label-weight: 600;
+  --type-small-size: 13px;
+  --type-small-line-height: 19px;
   --type-small-weight: 400;
   --type-caption-size: 12px;
   --type-caption-line-height: 16px;
   --type-caption-weight: 500;
-  --type-caption-letter-spacing: 0.02em;
+  --type-caption-letter-spacing: 0.01em;
   --type-mono-size: 13px;
   --type-mono-line-height: 20px;
   --type-mono-weight: 400;
