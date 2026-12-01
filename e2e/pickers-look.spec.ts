@@ -81,5 +81,30 @@ test('the date picker keeps 30 Sep 2026 and the Monday start; the selected day i
   expect(weekdays.slice(0, 7).join('')).toMatch(/^Mo|^M/);
   // Today has a ring when it is on the shown month (the page shows September 2026, so move to the current month).
   const today = dialog.locator('[data-today="true"]');
-  if (await today.count()) expect(await today.evaluate((el) => getComputedStyle(el).boxShadow)).toContain('inset');
+  if (await today.count()) expect(await today.evaluate((el) => getComputedStyle(el, '::after').width)).toBe('4px'); // the dot under today
+});
+
+// T11.7b2: the month slides in from the side it moves to; with reduced motion it just changes (Lucian #431).
+test('the month slides in from the side it moves to, and a day is a 32 px circle', async ({ page }) => {
+  const trigger = page.locator('button[aria-haspopup="dialog"]').first();
+  await trigger.click();
+  const dialog = page.getByRole('dialog').first();
+  await expect(dialog).toBeVisible();
+  const day = dialog.locator('button[data-iso]').first();
+  expect(await day.evaluate((el) => ({ w: (el as HTMLElement).offsetWidth, h: (el as HTMLElement).offsetHeight, r: getComputedStyle(el).borderTopLeftRadius }))).toEqual({ w: 32, h: 32, r: '999px' });
+  const grid = () => dialog.locator('button[data-iso]').first().evaluate((el) => getComputedStyle(el.parentElement!).animationName);
+  expect(await grid()).toBe('none');
+  await dialog.getByRole('button', { name: 'Next month' }).click();
+  expect(await grid()).toMatch(/slide-next/);
+  await dialog.getByRole('button', { name: 'Previous month' }).click();
+  expect(await grid()).toMatch(/slide-prev/);
+});
+
+test('with reduced motion the month does not slide', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/dev/components');
+  await page.locator('button[aria-haspopup="dialog"]').first().click();
+  const dialog = page.getByRole('dialog').first();
+  await dialog.getByRole('button', { name: 'Next month' }).click();
+  expect(await dialog.locator('button[data-iso]').first().evaluate((el) => getComputedStyle(el.parentElement!).animationName)).toBe('none');
 });

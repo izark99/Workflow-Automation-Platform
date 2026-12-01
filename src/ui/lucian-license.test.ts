@@ -29,6 +29,7 @@ const PORTS: Record<string, string[]> = {
   '429': ['components/search-field.tsx', 'components/search-field.module.css'],
   '433': ['components/checkbox.module.css'],
   '031': ['components/dropdown.module.css'],
+  '431': ['components/date-picker.module.css'],
 };
 
 describe('Lucian license lines', () => {

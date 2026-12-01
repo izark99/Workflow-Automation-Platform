@@ -7,7 +7,7 @@ import type { DateKey } from './date-logic';
 import { Icon } from './icons';
 import { useEscapeLayer } from './layers';
 import { useOutsideClose, usePresence } from './popover';
-import styles from './popover.module.css';
+import styles from './date-picker.module.css';
 
 export interface DatePickerProps {
   /** Names the control, for example "Effective date". */
@@ -31,6 +31,8 @@ export function DatePicker({ label, value, onChange, width = 180, disabled = fal
   const skipFocus = useRef(defaultOpen);
   const [focused, setFocused] = useState(value);
   const [shown, setShown] = useState(() => monthOf(value));
+  // The side the month moves to: the grid slides in from it (Lucian element 431). `null` until the month changes.
+  const [slide, setSlide] = useState<'next' | 'prev' | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
@@ -57,11 +59,15 @@ export function DatePicker({ label, value, onChange, width = 180, disabled = fal
     if (open) gridRef.current?.querySelector<HTMLButtonElement>(`[data-iso="${focused}"]`)?.focus();
   }, [open, focused, shown]);
 
+  const monthIndex = (m: { year: number; month: number }): number => m.year * 12 + m.month;
   const show = (iso: string): void => {
+    const to = monthOf(iso);
+    if (monthIndex(to) !== monthIndex(shown)) setSlide(monthIndex(to) > monthIndex(shown) ? 'next' : 'prev');
     setFocused(iso);
-    setShown(monthOf(iso));
+    setShown(to);
   };
   const openPicker = (): void => {
+    setSlide(null);
     show(value);
     setOpen(true);
   };
@@ -71,6 +77,7 @@ export function DatePicker({ label, value, onChange, width = 180, disabled = fal
   };
   const step = (delta: number): void => {
     const next = addMonths(shown, delta);
+    setSlide(delta > 0 ? 'next' : 'prev');
     setShown(next);
     setFocused(`${String(next.year).padStart(4, '0')}-${String(next.month).padStart(2, '0')}-01`);
   };
@@ -123,12 +130,14 @@ export function DatePicker({ label, value, onChange, width = 180, disabled = fal
               <Icon name="chevron-right" />
             </button>
           </div>
-          <div className={styles.grid} ref={gridRef}>
+          <div className={styles.weekRow}>
             {weekdays().map((d) => (
               <span key={d} className={styles.weekday} aria-hidden="true">
                 {d}
               </span>
             ))}
+          </div>
+          <div className={`${styles.grid} ${slide === 'next' ? styles.slideNext : slide === 'prev' ? styles.slidePrev : ''}`} key={`${shown.year}-${shown.month}`} ref={gridRef}>
             {monthCells(shown).map((iso, i) =>
               iso === null ? (
                 <span key={`blank-${i}`} />
