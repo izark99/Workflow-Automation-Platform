@@ -1,0 +1,213 @@
+/* Lucian UX/UI Prompt #031 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#031 */
+/* Dropdown (design/harold-lucian/components/Select, Lucian element 031): the control is a 40 px box on ux-surface-2 with its boundary
+   in ux-ink-3 and the accent glow on focus; the list is a ux-surface layer with shadow-lg that opens below it on a spring, with the
+   current value checked and a highlight that glides from one option to the next. The chevron turns on a spring. */
+.anchor {
+  position: relative;
+  display: inline-block;
+}
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--control-md);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--ux-ink-3);
+  border-radius: var(--radius-md);
+  background: var(--ux-surface-2);
+  color: var(--ux-ink);
+  font: 400 15px var(--family-sans);
+  cursor: pointer;
+  transition:
+    border-color 250ms var(--ux-ease),
+    box-shadow 250ms var(--ux-ease);
+}
+
+.trigger:hover:not(:disabled) {
+  border-color: var(--ux-ink-2);
+}
+
+.trigger:focus-visible,
+.trigger[aria-expanded='true'] {
+  outline: 0;
+  border-color: var(--ux-accent);
+  box-shadow:
+    0 0 0 1px var(--ux-accent),
+    0 0 0 5px var(--ux-accent-soft);
+}
+
+.between {
+  justify-content: space-between;
+  max-width: 100%;
+}
+
+/* A long value is cut with an ellipsis instead of running under the chevron. */
+.triggerText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trigger svg {
+  flex: none;
+  color: var(--ux-ink-3);
+  transition: transform 450ms var(--ux-spring);
+}
+
+.between[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+
+.trigger:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* A menu ("More") and an icon trigger look like a secondary button: no outline. */
+.menuTrigger {
+  border: 0;
+  background: var(--ux-surface-3);
+  font: 500 14px/20px var(--family-sans);
+}
+
+.menuTrigger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ux-ink) 6%, var(--ux-surface-3));
+}
+
+.menuTrigger svg {
+  color: var(--ux-ink);
+}
+
+.popover {
+  /* Drawn in a layer on document.body: `useFloating` sets position, top and left (see floating.ts). */
+  position: fixed;
+  z-index: 30; /* above a dialog (20) */
+  background: var(--ux-surface);
+  border: 1px solid var(--ux-line-2);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  padding: var(--space-1);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transform-origin: top left;
+  overscroll-behavior: contain;
+  animation: pop-in 450ms var(--ux-spring);
+}
+
+.popover[data-closing='true'] {
+  pointer-events: none;
+  animation: pop-out 120ms ease-in forwards;
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scaleY(0.92);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pop-out {
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+/* The highlight: one pill that glides to the option the pointer or the keys are on (34 px = an option and the gap). */
+.glide {
+  position: absolute;
+  left: var(--space-1);
+  right: var(--space-1);
+  top: var(--space-1);
+  height: var(--control-sm);
+  border-radius: var(--radius-sm);
+  background: var(--ux-surface-2);
+  pointer-events: none;
+  transition:
+    transform 350ms var(--ux-spring),
+    opacity 150ms var(--ux-ease);
+}
+
+.option {
+  position: relative;
+  flex: none; /* a long list scrolls: an option keeps its height */
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  height: var(--control-sm);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  font: 500 14px/20px var(--family-sans);
+  color: var(--ux-ink);
+  text-align: left;
+  white-space: nowrap; /* an option is one line; the list grows to fit its longest option */
+  cursor: pointer;
+}
+
+/* The selected option is accent text with a check at the end that springs in. */
+.option[aria-selected='true'] {
+  color: var(--ux-accent);
+  font-weight: 600;
+}
+
+.option svg {
+  margin-left: auto;
+  color: var(--ux-accent);
+  animation: check-in 400ms var(--ux-spring);
+}
+
+@keyframes check-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+.compactTrigger {
+  height: var(--control-sm);
+  padding: 0 var(--space-3);
+  font-size: 13px;
+}
+
+/* An icon-only trigger: as wide as it is high, in the height of the control beside it. */
+.iconTrigger {
+  justify-content: center;
+  width: var(--control-md);
+  padding: 0;
+}
+
+.iconTrigger.compactTrigger {
+  width: var(--control-sm);
+}
+
+.optionHint {
+  margin-left: var(--space-2);
+  color: var(--ux-ink-2);
+  font-weight: 400;
+}
+
+/* Reduced motion: every animation ends in its final state at once. */
+@media (prefers-reduced-motion: reduce) {
+  .trigger,
+  .trigger svg,
+  .glide {
+    transition: none;
+  }
+
+  .popover,
+  .popover[data-closing='true'],
+  .option svg {
+    animation: none;
+  }
+}

@@ -19,7 +19,7 @@ test('the dropdown trigger is a 40 px box on the inset tint, and the chevron tur
   await expect.poll(chevron, { timeout: 2000 }).toBe('matrix(-1, 0, 0, -1, 0, 0)');
 });
 
-test('the list is on surface-overlay with shadow-md, opens in 200 ms and closes in 120 ms; the selected option is primary-text with a check at the end', async ({ page }) => {
+test('the list is on ux-surface with shadow-lg, opens in 450 ms and closes in 120 ms; the selected option is primary-text with a check at the end', async ({ page }) => {
   const trigger = page.locator('button[aria-haspopup="listbox"][aria-label*=":"]').first();
   await trigger.click();
   const list = page.getByRole('listbox').first();
@@ -31,7 +31,7 @@ test('the list is on surface-overlay with shadow-md, opens in 200 ms and closes 
   expect(look.bg).toBe('rgb(255, 255, 255)');
   expect(look.radius).toBe('14px');
   expect(look.shadow).toContain('rgba(16, 42, 52, 0.3) 0px 24px 60px -20px');
-  expect(look.duration).toBe('0.2s');
+  expect(look.duration).toBe('0.45s');
   const selected = list.getByRole('option', { selected: true });
   expect(await selected.evaluate((el) => getComputedStyle(el).color)).toBe('rgb(11, 106, 132)');
   const placement = await selected.evaluate((el) => {
@@ -48,6 +48,22 @@ test('the list is on surface-overlay with shadow-md, opens in 200 ms and closes 
   await expect(leaving).toHaveAttribute('aria-hidden', 'true');
   expect(await leaving.evaluate((el) => getComputedStyle(el).animationDuration)).toBe('0.12s');
   await expect(leaving).toHaveCount(0);
+});
+
+test('the highlight glides to the option under the pointer, and the keys move it too', async ({ page }) => {
+  const trigger = page.locator('button[aria-haspopup="listbox"][aria-label*=":"]').first();
+  await trigger.click();
+  const list = page.getByRole('listbox').first();
+  await expect(list).toBeVisible();
+  const options = list.getByRole('option');
+  expect(await options.count()).toBeGreaterThan(2);
+  const glide = list.locator('[class*="_glide_"]');
+  await options.nth(2).hover();
+  await expect.poll(() => glide.evaluate((el) => getComputedStyle(el).transform)).toBe('matrix(1, 0, 0, 1, 0, 68)'); // 2 options of 32 px and a 2 px gap
+  await page.keyboard.press('ArrowUp');
+  await expect.poll(() => glide.evaluate((el) => getComputedStyle(el).transform)).toBe('matrix(1, 0, 0, 1, 0, 34)');
+  await page.keyboard.press('Home');
+  await expect.poll(() => glide.evaluate((el) => getComputedStyle(el).transform)).toBe('matrix(1, 0, 0, 1, 0, 0)');
 });
 
 test('the date picker keeps 30 Sep 2026 and the Monday start; the selected day is a blue fill and today is a ring', async ({ page }) => {
