@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Wordmark } from './components/wordmark';
-import { Button, Card, ErrorState, Field, Icon, InfoTip } from './components';
+import { Button, Card, ErrorState, Field, InfoTip } from './components';
 import { errorText, useT } from './i18n';
 import { LanguageSwitch } from './language-switch';
 import { MIN_PASSWORD_LENGTH } from '../store/accounts';

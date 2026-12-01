@@ -583,7 +583,7 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 ### 2026-12-01 T11.5 Icons and wordmark
 Changed: src/ui/components/wordmark.tsx and .module.css (new `Wordmark`: the name in sans 800 beside a 20 px `ux-accent` disc, no icon), used by the sidebar, sign-in and change-password screens (their own copies of `.brand` and `.mark` are removed); `@fontsource` weight 800 (latin and vietnamese) in global.css; the favicon fill is the Lucian accent. Tests: wordmark.test.tsx, icons.test.tsx (stroke 1.6 to 2 at 16, 20 and 24), type.test.ts (800 loaded), e2e/ui-fixes.spec.ts (the disc and weight in the browser). The Lucide set, its sizes (16, 20, 24) and the 24 px info button were already in place and stay (info-tip.spec PASS).
 The text is still the catalog value of `app.brand` ("Data Flow"): the phase changes no wording.
-Gates run: check PASS (see Evidence); e2e ui-fixes, fonts, shell, account-screens, info-tip PASS (33); UI rules for /flows and the sign-in and password routes in the three projects PASS (321).
+Gates run: check PASS (151 files, 2281 tests; the first run failed on an unused import in change-password.tsx, fixed in the next commit); e2e ui-fixes, fonts, shell, account-screens, info-tip PASS (33); UI rules for /flows and the sign-in and password routes in the three projects PASS (321).
 Next: T11.6a.
 
 ### 2026-12-01 T11.4 No glass
