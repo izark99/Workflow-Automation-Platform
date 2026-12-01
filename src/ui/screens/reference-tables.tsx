@@ -334,7 +334,7 @@ export function ReferenceTablesScreen() {
   } else if (data.loading && !data.data) {
     body = showSkeleton ? <SkeletonTable dense weights={[10, 16, 12, 12, 14]} rows={3} label={t('refTables.loading')} /> : null;
   } else if (tables.length === 0 || !table || !version) {
-    body = <EmptyState title={t('refTables.emptyTitle')} text={isAdmin ? t('refTables.emptyText') : t('refTables.emptyReader')} action={isAdmin ? <Button onClick={() => { setDialogError(null); setDialog('newTable'); }}>{t('refTables.newTable')}</Button> : null} />;
+    body = <EmptyState illustration="folder" title={t('refTables.emptyTitle')} text={isAdmin ? t('refTables.emptyText') : t('refTables.emptyReader')} action={isAdmin ? <Button onClick={() => { setDialogError(null); setDialog('newTable'); }}>{t('refTables.newTable')}</Button> : null} />;
   } else {
     const sorted = [...table.versions].sort((a, b) => b.versionNo - a.versionNo);
     body = (

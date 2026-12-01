@@ -42,14 +42,13 @@ test('the empty state has its icon in a 48 px tile, the error is an alert with a
   await page.goto('/dev/components');
   const empty = page.getByText('No flows yet').first();
   const tile = await empty.locator('xpath=preceding-sibling::span[1]').evaluate((el) => ({ w: el.getBoundingClientRect().width, h: el.getBoundingClientRect().height, bg: getComputedStyle(el).backgroundColor }));
-  expect(tile).toEqual({ w: 48, h: 48, bg: 'rgb(245, 243, 239)' });
+  expect(tile).toEqual({ w: 48, h: 48, bg: 'rgb(245, 243, 239)' }); // ux-surface-2
   const alert = page.getByRole('alert').filter({ has: page.locator('b') }).first();
   const look = await alert.evaluate((el) => ({ border: getComputedStyle(el).borderTopColor, radius: getComputedStyle(el).borderTopLeftRadius, icons: el.querySelectorAll('svg').length }));
   expect(look).toEqual({ border: 'rgb(196, 39, 68)', radius: '14px', icons: 1 });
 });
 
-test('the skeleton is a final layout of blocks with a 1.4 s shimmer, also when the person asks for reduced motion', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+test('the skeleton is a final layout of blocks with a 1.25 s sheen, and with reduced motion the blocks are at rest', async ({ page }) => {
   await page.goto('/dev/components');
   // The head bars of the table do not shimmer; the first bar of a row does.
   const look = await page.evaluate(() => {
@@ -58,10 +57,13 @@ test('the skeleton is a final layout of blocks with a 1.4 s shimmer, also when t
     return { count: bars.length, bg: getComputedStyle(el).backgroundColor, radius: getComputedStyle(el).borderTopLeftRadius, anim: getComputedStyle(el, '::after').animationDuration, name: getComputedStyle(el, '::after').animationName };
   });
   expect(look.count).toBeGreaterThan(3);
-  expect(look.bg).toBe('rgb(245, 243, 239)');
+  expect(look.bg).toBe('rgb(234, 231, 225)');
   expect(look.radius).toBe('8px');
-  expect(look.anim).toBe('1.4s');
+  expect(look.anim).toBe('1.25s');
   expect(look.name).not.toBe('none');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const still = await page.evaluate(() => Array.from(document.querySelectorAll('[aria-busy="true"] span')).filter((el) => el.children.length === 0 && getComputedStyle(el, '::after').animationName !== 'none').length);
+  expect(still).toBe(0);
 });
 
 test('the progress bar grows over 260 ms on a ux-surface-3 track', async ({ page }) => {

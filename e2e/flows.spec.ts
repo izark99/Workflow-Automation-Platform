@@ -81,6 +81,12 @@ test('with no flows the empty state offers Create flow, which opens the same dia
   await seedWith(page, (s) => (s.flows = []));
   await page.goto('/flows');
   await expect(page.getByText('No flows yet')).toBeVisible();
+  // T11.9a3: the empty list draws the folder of Lucian #440, and floats it; with reduced motion it is at rest.
+  const folder = page.locator('svg[class*="_folder_"]');
+  await expect(folder).toHaveCount(1);
+  expect(await folder.evaluate((el) => getComputedStyle(el).animationName)).toMatch(/float/);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await folder.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
   await page.getByRole('main').getByRole('button', { name: 'Create flow' }).click();
   await expect(page.getByRole('dialog', { name: 'Create flow' })).toBeVisible();
 });

@@ -108,7 +108,7 @@ export function FlowsScreen() {
   } else if (data.loading) {
     body = showSkeleton ? <SkeletonTable weights={[30, 16, 8, 14, 14, 18]} rows={3} label={t('flows.loading')} /> : null;
   } else if (flows.length === 0) {
-    body = <EmptyState title={t('flows.emptyTitle')} text={t('flows.emptyText')} action={<Button onClick={openCreateFlow}>{t('nav.createFlow')}</Button>} />;
+    body = <EmptyState illustration="folder" title={t('flows.emptyTitle')} text={t('flows.emptyText')} action={<Button onClick={openCreateFlow}>{t('nav.createFlow')}</Button>} />;
   } else if (shown.length === 0) {
     body = (
       <EmptyState

@@ -1,33 +1,4 @@
-/* Empty state (an icon in a 48 px tile, a title, a line, one action) and the error message as the Harold alert. */
-.empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-5);
-  text-align: center;
-}
-
-.emptyIcon {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  margin-bottom: var(--space-2);
-  border-radius: var(--radius-lg);
-  background: var(--ux-surface-2);
-  color: var(--ux-ink-2);
-}
-
-.emptyTitle {
-  font: 600 16px/24px var(--family-sans);
-  color: var(--ux-ink);
-}
-
-.muted {
-  color: var(--ux-ink-2);
-}
-
+/* The error message as the Harold Lucian alert: the words and the icon, in a danger border on ux-surface. */
 .error {
   display: flex;
   gap: var(--space-3);
