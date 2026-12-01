@@ -1,8 +1,7 @@
-/* Card (design/harold/components/Card): glass (translucent fill, blur, 1 px border, shadow-sm), radius-lg, space-5 padding, no
-   stripe on a side. A card never sits inside a card: what sits inside a card uses the inset tint. */
+/* Card (design/harold-lucian DESIGN "Components"): a ux-surface card with shadow-sm, radius-lg and space-5 padding, no stripe on a
+   side. A card never sits inside a card: what sits inside a card uses ux-surface-2. */
 .card {
-  background: var(--surface-200);
-  border: 1px solid var(--border);
+  background: var(--ux-surface);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
   padding: var(--space-5);
@@ -12,7 +11,9 @@
 }
 
 .card h2 {
-  font: 600 22px/32px var(--family-sans);
+  font: var(--type-h2-weight) var(--type-h2-size) / var(--type-h2-line-height) var(--family-sans);
+  letter-spacing: var(--type-h2-letter-spacing, normal);
+  color: var(--ux-ink);
 }
 
 .flush {
@@ -20,4 +21,3 @@
   gap: 0;
   overflow: hidden;
 }
-

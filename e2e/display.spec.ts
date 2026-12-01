@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 // T7.9a: the Harold display components (light theme values).
-test('a card is solid: a white fill, no backdrop blur, 1 px border, shadow-sm, radius-lg and 24 px padding', async ({ page }) => {
+test('a card is solid: a white fill, no backdrop blur, no border, shadow-sm, radius-lg and 24 px padding', async ({ page }) => {
   await page.goto('/dev/components');
   const card = page.locator('section').first();
   const look = await card.evaluate((el) => {
@@ -12,16 +12,16 @@ test('a card is solid: a white fill, no backdrop blur, 1 px border, shadow-sm, r
   expect(look.blur).toBe('none');
   expect(look.radius).toBe('22px');
   expect(look.pad).toBe('24px');
-  expect(look.border).toBe('1px');
-  expect(look.stripeLeft).toBe('1px'); // no coloured stripe on one side
+  expect(look.border).toBe('0px'); // the hairline is in shadow-sm
+  expect(look.stripeLeft).toBe('0px'); // no coloured stripe on one side
   expect(look.shadow).toContain('rgba(16, 42, 52, 0.3) 0px 20px 40px -26px');
 });
 
-test('a badge is a 22 px box with radius-sm, a chip is a 32 px pill with a check when selected, a tab has its underline', async ({ page }) => {
+test('a badge is a 22 px capsule, a chip is a 32 px pill with a check when selected, a tab has its underline', async ({ page }) => {
   await page.goto('/dev/components');
   const badge = page.getByText('Published', { exact: true }).first();
   const b = await badge.evaluate((el) => ({ h: el.getBoundingClientRect().height, radius: getComputedStyle(el).borderTopLeftRadius, bg: getComputedStyle(el).backgroundColor }));
-  expect(b).toEqual({ h: 22, radius: '8px', bg: 'rgba(11, 106, 132, 0.12)' });
+  expect(b).toEqual({ h: 22, radius: '999px', bg: 'rgba(11, 106, 132, 0.12)' });
   const tab = page.getByRole('tab', { selected: true }).first();
   const underline = await tab.evaluate((el) => ({ color: getComputedStyle(el).color, h: getComputedStyle(el, '::after').height, bg: getComputedStyle(el, '::after').backgroundColor }));
   expect(underline).toEqual({ color: 'rgb(11, 106, 132)', h: '2px', bg: 'rgb(11, 106, 132)' });
@@ -58,9 +58,9 @@ test('the skeleton is a final layout of blocks with a 1.4 s shimmer, also when t
   expect(look.name).not.toBe('none');
 });
 
-test('the progress bar grows over 260 ms on a surface-300 track', async ({ page }) => {
+test('the progress bar grows over 260 ms on a ux-surface-3 track', async ({ page }) => {
   await page.goto('/dev/components');
   const bar = page.getByRole('progressbar').first();
   const look = await bar.evaluate((el) => ({ track: getComputedStyle(el).backgroundColor, h: el.getBoundingClientRect().height, fill: getComputedStyle(el.firstElementChild!).backgroundColor, transition: getComputedStyle(el.firstElementChild!).transitionDuration }));
-  expect(look).toEqual({ track: 'rgb(245, 243, 239)', h: 8, fill: 'rgb(11, 106, 132)', transition: '0.26s' });
+  expect(look).toEqual({ track: 'rgb(234, 231, 225)', h: 8, fill: 'rgb(11, 106, 132)', transition: '0.26s' });
 });
