@@ -9,7 +9,7 @@
   top: 0;
   align-self: flex-start;
   height: 100vh;
-  /* The panel does not scroll: its glass fill (.glass) would scroll away with the content and leave the rest of the panel bare.
+  /* The panel does not scroll: its glass fill (.fill) would scroll away with the content and leave the rest of the panel bare.
      The content scrolls in .navScroll, which is on top of the fill. */
   overflow: hidden;
   isolation: isolate;
@@ -30,34 +30,13 @@
 }
 
 /* The sidebar is glass. The fill is its own layer, so the panel itself has no blur while its width changes (usePanelMotion). */
-.glass {
+.fill {
   position: absolute;
   inset: 0;
   z-index: -1;
   background: var(--surface-200);
-  -webkit-backdrop-filter: blur(var(--blur-md)) saturate(1.5);
-  backdrop-filter: blur(var(--blur-md)) saturate(1.5);
 }
 
-.nav[data-moving] .glass {
-  background: var(--surface-overlay);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass {
-    background: var(--surface-overlay);
-  }
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .glass {
-    background: var(--surface-overlay);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
 
 /* The wordmark: the app name in sans 700 next to a radius-sm blue square (design/harold/README.md, "Iconography"). */
 .brand {
@@ -240,7 +219,7 @@
   background: var(--surface-overlay);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-lg);
 }
 
 /* The dot on "Reference tables" while a notice of a linked table is open: 8 px, primary (DESIGN, Linked reference tables). */

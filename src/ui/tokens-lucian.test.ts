@@ -76,7 +76,6 @@ function expected(t: LucianTokens, theme: 'light' | 'dark'): Record<string, stri
  * Spatial value until the task that owns the name (decision D150). The owner deletes its entries here in its own commit.
  */
 const DEFERRED: Array<{ match: RegExp; owner: string }> = [
-  { match: /^--shadow-(sm|lg)$/, owner: 'T11.4' },
   { match: /^--radius-(md|xl)$/, owner: 'T11.9a' },
   { match: /^--space-(5|8)$/, owner: 'T11.10' },
 ];

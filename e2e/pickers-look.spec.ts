@@ -30,7 +30,7 @@ test('the list is on surface-overlay with shadow-md, opens in 200 ms and closes 
   });
   expect(look.bg).toBe('rgb(255, 255, 255)');
   expect(look.radius).toBe('14px');
-  expect(look.shadow).toContain('rgba(15, 26, 43, 0.14) 0px 12px 32px');
+  expect(look.shadow).toContain('rgba(16, 42, 52, 0.3) 0px 24px 60px -20px');
   expect(look.duration).toBe('0.2s');
   const selected = list.getByRole('option', { selected: true });
   expect(await selected.evaluate((el) => getComputedStyle(el).color)).toBe('rgb(11, 106, 132)');

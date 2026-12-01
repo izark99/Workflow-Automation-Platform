@@ -2,8 +2,6 @@
    stripe on a side. A card never sits inside a card: what sits inside a card uses the inset tint. */
 .card {
   background: var(--surface-200);
-  -webkit-backdrop-filter: blur(var(--blur-md)) saturate(1.5);
-  backdrop-filter: blur(var(--blur-md)) saturate(1.5);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
@@ -23,16 +21,3 @@
   overflow: hidden;
 }
 
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .card {
-    background: var(--surface-overlay);
-  }
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .card {
-    background: var(--surface-overlay);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}

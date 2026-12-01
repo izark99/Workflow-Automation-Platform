@@ -40,7 +40,7 @@ test('the info popover is on surface-overlay with shadow-md and keeps the 24 px 
   });
   expect(look.bg).toBe('rgb(255, 255, 255)');
   expect(look.radius).toBe('14px');
-  expect(look.shadow).toContain('rgba(15, 26, 43, 0.14) 0px 12px 32px');
+  expect(look.shadow).toContain('rgba(16, 42, 52, 0.3) 0px 24px 60px -20px');
 });
 
 test('an icon button shows its tooltip at once on keyboard focus, and Escape hides it', async ({ page }) => {

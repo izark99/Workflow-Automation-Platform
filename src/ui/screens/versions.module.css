@@ -88,8 +88,6 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--surface-200);
-  -webkit-backdrop-filter: blur(var(--blur-md)) saturate(1.5);
-  backdrop-filter: blur(var(--blur-md)) saturate(1.5);
   box-shadow: var(--shadow-sm);
 }
 

@@ -86,23 +86,23 @@ function norm(value: string): string {
   return value.replace(/\s+/g, ' ').replace(/\s*,\s*/g, ',').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').trim();
 }
 
-function expectedHarold(theme: 'light' | 'dark'): Record<string, string> {
+function expectedHarold(): Record<string, string> {
   const ref = (s: string): string => (/^\{(.+)\}$/.test(s) ? `var(--${s.slice(1, -1)})` : s);
   const out: Record<string, string> = {};
   out['--family-sans'] = harold.type.families.sans;
   out['--family-mono'] = harold.type.families.mono;
   // The --type-* styles are the Lucian ones from T11.2 (src/ui/tokens-lucian.test.ts and type.test.ts check them).
-  for (const k of ['spacing', 'radius', 'size', 'blur'] as const) {
+  for (const k of ['spacing', 'radius', 'size'] as const) {
     for (const t of harold[k].tokens) out[`--${t.name}`] = ref(t.value);
   }
   // The colours of Spatial are aliases of the Lucian tokens from T11.3b (tokens-lucian.test.ts checks the aliases).
-  for (const t of harold.shadow.tokens) out[`--${t.name}`] = t.value[theme];
+  // The shadows are the Lucian ones from T11.4 and the blur tokens are gone (no-glass.test.ts, tokens-lucian.test.ts).
   return out;
 }
 
 describe.each(['light', 'dark'] as const)('Harold tokens, %s theme: parity with design/harold/tokens.json', (theme) => {
   const actual = allTokens(theme);
-  const expected = expectedHarold(theme);
+  const expected = expectedHarold();
 
   it('has every token of the snapshot', () => {
     const missing = Object.keys(expected).filter((name) => !(name in actual));
@@ -120,11 +120,11 @@ describe.each(['light', 'dark'] as const)('Harold tokens, %s theme: parity with 
 /** The widths of the panels (layout, not design tokens). */
 const LAYOUT_NAME = /^--layout-(sidebar|step-list|settings)$/;
 /** The Lucian tokens and motion variables (Phase 11): src/ui/tokens-lucian.test.ts keeps them equal to the snapshot. */
-const LUCIAN_NAME = /^--(ux-|type-)/;
+const LUCIAN_NAME = /^--(ux-|type-|shadow-(sm|lg)$)/;
 
 describe('Harold tokens: nothing in tokens.css claims to be a Harold token and is not', () => {
   it('every custom property is a token of the snapshot, a --ux-* token of Phase 11 or a --layout-* width', () => {
-    const known = new Set([...Object.keys(expectedHarold('light')), ...Object.keys(expectedHarold('dark')), ...harold.color.tokens.map((t) => `--${t.name}`)]);
+    const known = new Set([...Object.keys(expectedHarold()), ...harold.color.tokens.map((t) => `--${t.name}`)]);
     const strays = new Set<string>();
     for (const b of blocks(css)) {
       for (const name of Object.keys(b.decls)) {
@@ -137,7 +137,7 @@ describe('Harold tokens: nothing in tokens.css claims to be a Harold token and i
   it('the theme-independent tokens are in plain :root, so a page with no data-theme still has them', () => {
     const plain: Record<string, string> = {};
     for (const b of blocks(css)) if (b.selectors.includes(':root') && b.selectors.length === 1) Object.assign(plain, b.decls);
-    for (const k of ['spacing', 'radius', 'size', 'blur'] as const) {
+    for (const k of ['spacing', 'radius', 'size'] as const) {
       for (const t of harold[k].tokens) expect(plain, `--${t.name}`).toHaveProperty(`--${t.name}`);
     }
     expect(plain).toHaveProperty('--family-sans');

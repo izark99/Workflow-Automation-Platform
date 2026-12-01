@@ -12,7 +12,6 @@ import { useT, errorText } from './i18n';
 import { todayIso } from './screens/flows-logic';
 import { usePanel } from './panels/use-panel';
 import { PanelToggle } from './panels/panel-toggle';
-import { usePanelMotion } from './panels/use-panel-motion';
 import panelStyles from './panels/panel.module.css';
 import styles from './shell.module.css';
 
@@ -203,7 +202,6 @@ export function Shell() {
   const [changingPassword, setChangingPassword] = useState(false);
   const { collapsed, toggle } = usePanel('sidebar');
   const navRef = useRef<HTMLElement>(null);
-  usePanelMotion(navRef);
   const me = user.data;
   // The open notices of linked tables: a dot on "Reference tables", for an admin only (the store gives anyone else an empty list).
   const notices = useLoad((s) => s.listRefLinkNotices());
@@ -215,7 +213,7 @@ export function Shell() {
     <ToastProvider>
     <div className={styles.frame}>
       <nav ref={navRef} id="sidebar-body" aria-label={t('nav.label')} className={`${panelStyles.panel} ${styles.nav} ${collapsed ? styles.navRail : ''}`}>
-        <span className={styles.glass} aria-hidden="true" />
+        <span className={styles.fill} aria-hidden="true" />
         <div className={styles.toggle}>
           <PanelToggle panel="sidebar" collapsed={collapsed} onToggle={toggle} controls="sidebar-body" />
         </div>

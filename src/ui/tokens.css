@@ -85,10 +85,6 @@
   --control-md: 40px;
   --control-lg: 48px;
 
-  /* blur */
-  --blur-sm: 12px;
-  --blur-md: 24px;
-  --blur-lg: 40px;
 
   /* Harold Lucian motion (design/harold-lucian/components/core.css) */
   --ux-ease: cubic-bezier(.2,.8,.2,1);
@@ -97,9 +93,8 @@
 
 :root,
 :root[data-theme='light'] {
-  --shadow-sm: 0 2px 8px rgba(15,26,43,0.08), inset 0 1px 0 rgba(255,255,255,0.85);
-  --shadow-md: 0 12px 32px rgba(15,26,43,0.14), inset 0 1px 0 rgba(255,255,255,0.9);
-  --shadow-lg: 0 24px 64px rgba(15,26,43,0.22), inset 0 1px 0 rgba(255,255,255,0.95);
+  --shadow-sm: 0 0 0 1px rgba(22,21,27,.09), 0 1px 2px rgba(16,42,52,.14), 0 20px 40px -26px rgba(16,42,52,.3);
+  --shadow-lg: 0 0 0 1px rgba(22,21,27,.09), 0 24px 60px -20px rgba(16,42,52,.3);
 
   /* Harold Lucian, light */
   --chart-1: var(--ux-accent);
@@ -130,9 +125,8 @@
 }
 
 :root[data-theme='dark'] {
-  --shadow-sm: 0 2px 8px rgba(0,0,0,0.30), inset 0 1px 0 rgba(255,255,255,0.10);
-  --shadow-md: 0 12px 32px rgba(0,0,0,0.40), inset 0 1px 0 rgba(255,255,255,0.12);
-  --shadow-lg: 0 24px 64px rgba(0,0,0,0.50), inset 0 1px 0 rgba(255,255,255,0.14);
+  --shadow-sm: 0 0 0 1px rgba(255,255,255,.08), 0 1px 2px rgba(0,0,0,.45), 0 20px 40px -26px rgba(0,0,0,.72);
+  --shadow-lg: 0 0 0 1px rgba(255,255,255,.08), 0 24px 60px -20px rgba(0,0,0,.72);
 
   /* Harold Lucian, dark */
   --chart-1: var(--ux-accent);

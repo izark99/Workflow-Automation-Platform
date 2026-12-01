@@ -236,12 +236,11 @@ export const keyboardFocusRing: Rule = async (page) => {
   return bad;
 };
 
-/** Harold: the scene is the only gradient (the page background), and there is no gradient text. */
+/** Harold Lucian: no gradient anywhere, the page included (the scene is gone, T11.4); the print paper has none either. */
 export const noGradient: Rule = async (page) =>
   page.evaluate(() => {
     const bad: string[] = [];
     for (const el of document.querySelectorAll('*')) {
-      if (el === document.body || el === document.documentElement) continue;
       for (const pseudo of [null, '::before', '::after'] as const) {
         const image = getComputedStyle(el, pseudo).backgroundImage;
         if (image.includes('gradient')) bad.push(`${el.tagName.toLowerCase()}${pseudo ?? ''} "${String(el.className).slice(0, 30)}" has a gradient`);
@@ -284,24 +283,15 @@ export const fontSizes: Rule = async (page) =>
     return [...bad.keys()];
   }, FONT_SIZES);
 
-/**
- * Harold: a blurred element never changes size by animation. An element with a backdrop blur must have no transition on
- * width, height, their min and max, or `all` (a collapsing panel keeps its 200 ms and has no blur while it moves).
- */
-export const noBlurAnimation: Rule = async (page) =>
+/** Harold Lucian: there is no glass. No element, and no pseudo-element, has a backdrop filter (T11.4). */
+export const noBackdropBlur: Rule = async (page) =>
   page.evaluate(() => {
-    const SIZE = new Set(['all', 'width', 'height', 'min-width', 'max-width', 'min-height', 'max-height', 'inline-size', 'block-size']);
     const bad: string[] = [];
     for (const el of document.querySelectorAll('*')) {
-      const cs = getComputedStyle(el);
-      const blur = cs.backdropFilter || (cs as unknown as { webkitBackdropFilter?: string }).webkitBackdropFilter || 'none';
-      if (blur === 'none') continue;
-      const props = cs.transitionProperty.split(',').map((p) => p.trim());
-      const times = cs.transitionDuration.split(',').map((t) => parseFloat(t));
-      const moves = props.filter((p, i) => SIZE.has(p) && (times[i % times.length] ?? 0) > 0);
-      if (moves.length > 0) {
-        const name = el.getAttribute('aria-label') ?? el.className?.toString().slice(0, 40) ?? el.tagName;
-        bad.push(`${el.tagName.toLowerCase()} "${name}" has a backdrop blur and a transition on ${moves.join(', ')}`);
+      for (const pseudo of [null, '::before', '::after'] as const) {
+        const cs = getComputedStyle(el, pseudo);
+        const blur = cs.backdropFilter || (cs as unknown as { webkitBackdropFilter?: string }).webkitBackdropFilter || 'none';
+        if (blur !== 'none') bad.push(`${el.tagName.toLowerCase()}${pseudo ?? ''} "${String(el.className).slice(0, 40)}" has a backdrop filter`);
       }
     }
     return bad;
@@ -319,8 +309,8 @@ export const COMMON_RULES: Record<string, Rule> = {
   'danger buttons are 8 px from their neighbours': dangerSpacing,
   'keyboard focus ring': keyboardFocusRing,
   'accessibility (axe)': axeSeriousOrCritical,
-  'no blur animation': noBlurAnimation,
-  'no gradient but the scene': noGradient,
+  'no backdrop blur': noBackdropBlur,
+  'no gradient': noGradient,
   'no card with a stripe on one side': noStripe,
   'font sizes from the type table': fontSizes,
 };

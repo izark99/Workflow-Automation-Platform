@@ -133,7 +133,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--surface-overlay);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-lg);
   color: var(--ink);
   font: 500 12px/16px var(--family-sans);
   white-space: nowrap;

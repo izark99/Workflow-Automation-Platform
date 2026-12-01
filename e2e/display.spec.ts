@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 // T7.9a: the Harold display components (light theme values).
-test('a card is glass: translucent fill, blur with saturate, 1 px border, shadow-sm, radius-lg and 24 px padding', async ({ page }) => {
+test('a card is solid: a white fill, no backdrop blur, 1 px border, shadow-sm, radius-lg and 24 px padding', async ({ page }) => {
   await page.goto('/dev/components');
   const card = page.locator('section').first();
   const look = await card.evaluate((el) => {
@@ -9,12 +9,12 @@ test('a card is glass: translucent fill, blur with saturate, 1 px border, shadow
     return { bg: cs.backgroundColor, blur: cs.backdropFilter, radius: cs.borderTopLeftRadius, pad: cs.paddingTop, border: cs.borderTopWidth, stripeLeft: cs.borderLeftWidth, shadow: cs.boxShadow };
   });
   expect(look.bg).toBe('rgb(255, 255, 255)');
-  expect(look.blur).toBe('blur(24px) saturate(1.5)');
+  expect(look.blur).toBe('none');
   expect(look.radius).toBe('22px');
   expect(look.pad).toBe('24px');
   expect(look.border).toBe('1px');
   expect(look.stripeLeft).toBe('1px'); // no coloured stripe on one side
-  expect(look.shadow).toContain('rgba(15, 26, 43, 0.08) 0px 2px 8px');
+  expect(look.shadow).toContain('rgba(16, 42, 52, 0.3) 0px 20px 40px -26px');
 });
 
 test('a badge is a 22 px box with radius-sm, a chip is a 32 px pill with a check when selected, a tab has its underline', async ({ page }) => {

@@ -13,7 +13,7 @@ async function openDialog(page: import('@playwright/test').Page) {
   return dialog;
 }
 
-test('the dialog is on surface-overlay with radius-xl and shadow-lg, over a blurred scrim, and enters in 260 ms', async ({ page }) => {
+test('the dialog is on surface-overlay with radius-xl and shadow-lg, over a scrim with no blur, and enters in 260 ms', async ({ page }) => {
   const dialog = await openDialog(page);
   const look = await dialog.evaluate((el) => {
     const cs = getComputedStyle(el);
@@ -30,10 +30,10 @@ test('the dialog is on surface-overlay with radius-xl and shadow-lg, over a blur
   });
   expect(look.bg).toBe('rgb(255, 255, 255)');
   expect(look.radius).toBe('32px');
-  expect(look.shadow).toContain('rgba(15, 26, 43, 0.22) 0px 24px 64px');
+  expect(look.shadow).toContain('rgba(16, 42, 52, 0.3) 0px 24px 60px -20px');
   expect(look.enter).toBe('0.26s');
   expect(look.scrim).toBe('rgba(16, 42, 52, 0.3)');
-  expect(look.blur).toBe('blur(12px)');
+  expect(look.blur).toBe('none');
   expect(look.title).toBe('18px');
   // The footer is separated by a hairline, and the confirming button is the last one.
   const buttons = dialog.getByRole('button');
@@ -80,7 +80,7 @@ test('a toast is on surface-overlay with shadow-lg at the bottom right, enters i
   });
   expect(look.bg).toBe('rgb(255, 255, 255)');
   expect(look.radius).toBe('14px');
-  expect(look.shadow).toContain('rgba(15, 26, 43, 0.22) 0px 24px 64px');
+  expect(look.shadow).toContain('rgba(16, 42, 52, 0.3) 0px 24px 60px -20px');
   expect(look.enter).toBe('0.26s');
   expect(Math.round(look.right)).toBeGreaterThanOrEqual(24);
   expect(Math.round(look.bottom)).toBeGreaterThanOrEqual(24);

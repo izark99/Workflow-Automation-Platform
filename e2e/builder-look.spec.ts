@@ -20,7 +20,7 @@ test('a step card is 240 x 56 px on surface-overlay with radius-md; the selected
   expect([selected.w, selected.h]).toEqual([look.w, look.h]);
 });
 
-test('the header bar is 64 px on surface-overlay; the step list and the settings panel are glass layers; the zoom controls are on surface-overlay', async ({ page }) => {
+test('the header bar is 64 px on surface-overlay; the step list and the settings panel are solid layers; the zoom controls are on surface-overlay', async ({ page }) => {
   await page.goto('/flows/flow-timesheet/versions/4');
   await expect(page.locator('.react-flow__node').first()).toBeVisible();
   const header = await page.locator('[class*="_bar_"]').first().evaluate((el) => ({ h: el.getBoundingClientRect().height, bg: getComputedStyle(el).backgroundColor }));
@@ -32,7 +32,7 @@ test('the header bar is 64 px on surface-overlay; the step list and the settings
       return { bg: cs.backgroundColor, blur: cs.backdropFilter, aside: getComputedStyle(document.getElementById(id)!).backdropFilter };
     }),
   );
-  for (const l of layers) expect(l).toEqual({ bg: 'rgb(255, 255, 255)', blur: 'blur(24px) saturate(1.5)', aside: 'none' });
+  for (const l of layers) expect(l).toEqual({ bg: 'rgb(255, 255, 255)', blur: 'none', aside: 'none' });
   const toolbar = page.getByRole('toolbar');
   expect(await toolbar.evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, blur: getComputedStyle(el).backdropFilter }))).toEqual({ bg: 'rgb(255, 255, 255)', blur: 'none' });
 });

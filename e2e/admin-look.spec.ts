@@ -16,11 +16,11 @@ test('a status in the Users table is a badge with an icon and a word: Active is 
   for (const b of badges) expect(b.color, b.text).toBe(colours[b.text]);
 });
 
-test('the tabs of Admin have the underline, and the cards are glass', async ({ page }) => {
+test('the tabs of Admin have the underline, and the cards are solid, with no backdrop blur', async ({ page }) => {
   await page.goto('/admin');
   const tab = page.getByRole('tab', { selected: true }).first();
   await expect(tab).toBeVisible();
   expect(await tab.evaluate((el) => ({ color: getComputedStyle(el).color, h: getComputedStyle(el, '::after').height }))).toEqual({ color: 'rgb(11, 106, 132)', h: '2px' });
   const card = page.locator('section').first();
-  expect(await card.evaluate((el) => getComputedStyle(el).backdropFilter)).toBe('blur(24px) saturate(1.5)');
+  expect(await card.evaluate((el) => getComputedStyle(el).backdropFilter)).toBe('none');
 });
