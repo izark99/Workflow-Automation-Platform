@@ -32,6 +32,8 @@ const PORTS: Record<string, string[]> = {
   '431': ['components/date-picker.module.css'],
   '436': ['components/dialog.tsx', 'components/dialog.module.css'],
   '435': ['components/toast.tsx', 'components/toast.module.css'],
+  '416': ['components/tabs.tsx', 'components/tabs.module.css'],
+  '039': ['components/chips.tsx', 'components/chips.module.css'],
   '437': ['components/tooltip.module.css', 'components/tooltip-timing.ts', 'components/info-tip.module.css'],
 };
 

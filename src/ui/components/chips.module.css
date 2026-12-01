@@ -1,0 +1,85 @@
+/* Lucian UX/UI Prompt #039 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#039 */
+/* Filter chips (design/harold-lucian/components/SlidingPillTabs, Lucian element 039): a group is a capsule track and one ux-ink pill
+   slides under the chip that is pressed. A chip that stands alone is a 32 px capsule with its boundary in ux-ink-3, and the ink pill
+   when it is pressed. */
+.chips {
+  --x: 4px;
+  --w: 0px;
+  --o: 0;
+  position: relative;
+  display: inline-flex;
+  padding: var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--ux-surface);
+  box-shadow: 0 0 0 1px var(--ux-line-2);
+}
+
+.pill {
+  position: absolute;
+  left: 0;
+  top: var(--space-1);
+  bottom: var(--space-1);
+  width: var(--w);
+  border-radius: var(--radius-full);
+  background: var(--ux-ink);
+  opacity: var(--o);
+  transform: translateX(var(--x));
+  transition:
+    transform 500ms var(--ux-spring),
+    width 500ms var(--ux-spring),
+    opacity 200ms var(--ux-ease);
+}
+
+.chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: var(--control-sm);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--ux-ink-3);
+  border-radius: var(--radius-full);
+  background: var(--ux-surface-2);
+  color: var(--ux-ink);
+  font: 600 14px/20px var(--family-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 250ms var(--ux-ease),
+    color 350ms var(--ux-ease);
+}
+
+.chip:hover {
+  background: var(--ux-surface-3);
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--ux-ink);
+  border-color: var(--ux-ink);
+  color: var(--ux-page);
+}
+
+/* In a group the chips have no box of their own: the track and the pill are the look. */
+.chips .chip {
+  z-index: 1;
+  border: 0;
+  background: none;
+  color: var(--ux-ink-2);
+}
+
+.chips .chip:hover {
+  background: none;
+  color: var(--ux-ink);
+}
+
+.chips .chip[aria-pressed='true'] {
+  background: none;
+  color: var(--ux-page);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pill,
+  .chip {
+    transition: none;
+  }
+}

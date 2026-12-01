@@ -1,7 +1,7 @@
-import { useId, useRef } from 'react';
+// Lucian UX/UI Prompt #416 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#416
+import { useId, useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { nextTab } from './tab-keys';
-import { Icon } from './icons';
 import styles from './tabs.module.css';
 
 export interface TabItem {
@@ -20,10 +20,40 @@ export interface TabsProps {
   children: ReactNode;
 }
 
-/** Tab buttons with an accent underline on the selected one. Left and right arrows, Home and End move between tabs. */
+/** Tab buttons on a track with a thumb that slides to the selected one. Left and right arrows, Home and End move between tabs. */
 export function Tabs({ label, tabs, selected, onSelect, children }: TabsProps) {
   const base = useId();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const listRef = useRef<HTMLDivElement>(null);
+  const was = useRef(-1);
+  const at = tabs.findIndex((t) => t.id === selected);
+  // The thumb: it takes the place of the selected tab. The edge it moves toward leads (350 ms) and the other catches up (500 ms).
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    const tab = refs.current[at];
+    if (!list || !tab) return;
+    const forward = was.current < 0 || at >= was.current;
+    list.style.setProperty('--tl', was.current < 0 ? '0ms' : forward ? '500ms' : '350ms');
+    list.style.setProperty('--tr', was.current < 0 ? '0ms' : forward ? '350ms' : '500ms');
+    list.style.setProperty('--l', `${tab.offsetLeft}px`);
+    list.style.setProperty('--r', `${list.clientWidth - tab.offsetLeft - tab.offsetWidth}px`);
+    was.current = at;
+  });
+  // The tabs change width when a font loads or the window changes: the thumb takes its place again at once.
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list || typeof ResizeObserver === 'undefined') return undefined;
+    const watcher = new ResizeObserver(() => {
+      const tab = refs.current[at];
+      if (!tab) return;
+      list.style.setProperty('--tl', '0ms');
+      list.style.setProperty('--tr', '0ms');
+      list.style.setProperty('--l', `${tab.offsetLeft}px`);
+      list.style.setProperty('--r', `${list.clientWidth - tab.offsetLeft - tab.offsetWidth}px`);
+    });
+    for (const el of refs.current) if (el) watcher.observe(el);
+    return () => watcher.disconnect();
+  }, [at, tabs.length]);
   const onKey = (e: React.KeyboardEvent, index: number): void => {
     const next = nextTab(index, tabs.length, e.key);
     if (next === null) return;
@@ -34,7 +64,8 @@ export function Tabs({ label, tabs, selected, onSelect, children }: TabsProps) {
   };
   return (
     <div>
-      <div role="tablist" aria-label={label} className={styles.list}>
+      <div role="tablist" aria-label={label} className={styles.list} ref={listRef}>
+        <span className={styles.thumb} aria-hidden="true" />
         {tabs.map((t, i) => (
           <button
             key={t.id}
@@ -55,27 +86,9 @@ export function Tabs({ label, tabs, selected, onSelect, children }: TabsProps) {
           </button>
         ))}
       </div>
-      <div role="tabpanel" id={`${base}-panel-${selected}`} aria-labelledby={`${base}-tab-${selected}`}>
+      <div role="tabpanel" key={selected} id={`${base}-panel-${selected}`} aria-labelledby={`${base}-tab-${selected}`} className={styles.panel}>
         {children}
       </div>
-    </div>
-  );
-}
-
-/** A filter chip: a compact button with a pressed state. */
-export function Chip({ pressed, onClick, children }: { pressed: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button type="button" aria-pressed={pressed} className={styles.chip} onClick={onClick}>
-      {pressed ? <Icon name="check" size={16} /> : null}
-      {children}
-    </button>
-  );
-}
-
-export function ChipGroup({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div role="group" aria-label={label} className={styles.chips}>
-      {children}
     </div>
   );
 }
