@@ -15,6 +15,8 @@ import { usePanel } from './panels/use-panel';
 import { PanelToggle } from './panels/panel-toggle';
 import panelStyles from './panels/panel.module.css';
 import styles from './shell.module.css';
+import side from './sidebar.module.css';
+import { NavGroup } from './nav-group';
 
 /** What the shell offers to the screen inside it (read with `useOutletContext`). */
 export interface ShellContext {
@@ -23,19 +25,19 @@ export interface ShellContext {
 
 function NavItem({ to, icon, children, attention }: { to: string; icon: IconName; children: string; /** The accessible name of a dot that asks for attention, or undefined for none. */ attention?: string }) {
   return (
-    <NavLink to={to} className={styles.link}>
+    <NavLink to={to} className={side.link}>
       <Icon name={icon} size={20} />
       {children}
-      {attention ? <span className={styles.dot} role="img" aria-label={attention} /> : null}
+      {attention ? <span className={side.dot} role="img" aria-label={attention} /> : null}
     </NavLink>
   );
 }
 
 function RailLink({ to, icon, label, attention }: { to: string; icon: IconName; label: string; attention?: string }) {
   return (
-    <NavLink to={to} className={styles.railLink} aria-label={attention ? `${label}. ${attention}` : label} title={label}>
+    <NavLink to={to} className={side.railLink} aria-label={attention ? `${label}. ${attention}` : label} title={label}>
       <Icon name={icon} size={20} />
-      {attention ? <span className={styles.railDot} aria-hidden="true" /> : null}
+      {attention ? <span className={side.railDot} aria-hidden="true" /> : null}
     </NavLink>
   );
 }
@@ -213,21 +215,23 @@ export function Shell() {
   return (
     <ToastProvider>
     <div className={styles.frame}>
-      <nav ref={navRef} id="sidebar-body" aria-label={t('nav.label')} className={`${panelStyles.panel} ${styles.nav} ${collapsed ? styles.navRail : ''}`}>
-        <span className={styles.fill} aria-hidden="true" />
-        <div className={styles.toggle}>
+      <nav ref={navRef} id="sidebar-body" aria-label={t('nav.label')} className={`${panelStyles.panel} ${side.nav} ${collapsed ? side.navRail : ''}`}>
+        <span className={side.fill} aria-hidden="true" />
+        <div className={side.toggle}>
           <PanelToggle panel="sidebar" collapsed={collapsed} onToggle={toggle} controls="sidebar-body" />
         </div>
-        <div className={styles.navScroll}>
+        <div className={side.navScroll}>
         {collapsed ? (
           <>
-            <div className={styles.railTop} />
+            <div className={side.railTop} />
             <Button variant="primary" icon aria-label={t('nav.createFlow')} title={t('nav.createFlow')} onClick={() => setCreating(true)}>
               <Icon name="plus" size={20} />
             </Button>
-            <RailLink to="/flows" icon="workflow" label={t('nav.flows')} />
-            <RailLink to="/reference-tables" icon="file-spreadsheet" label={t('nav.refTables')} attention={attention} />
-            {me?.role === 'admin' ? <RailLink to="/admin" icon="shield" label={t('nav.admin')} /> : null}
+            <NavGroup>
+              <RailLink to="/flows" icon="workflow" label={t('nav.flows')} />
+              <RailLink to="/reference-tables" icon="file-spreadsheet" label={t('nav.refTables')} attention={attention} />
+              {me?.role === 'admin' ? <RailLink to="/admin" icon="shield" label={t('nav.admin')} /> : null}
+            </NavGroup>
             {me ? (
               <div className={styles.railUser}>
                 <UserMenu name={me.name} role={roleLabel} onChangePassword={() => setChangingPassword(true)} />
@@ -242,17 +246,19 @@ export function Shell() {
                 {t('nav.createFlow')}
               </Button>
             </div>
-            <NavItem to="/flows" icon="workflow">
-              {t('nav.flows')}
-            </NavItem>
-            <NavItem to="/reference-tables" icon="file-spreadsheet" attention={attention}>
-              {t('nav.refTables')}
-            </NavItem>
-            {me?.role === 'admin' ? (
-              <NavItem to="/admin" icon="shield">
-                {t('nav.admin')}
+            <NavGroup>
+              <NavItem to="/flows" icon="workflow">
+                {t('nav.flows')}
               </NavItem>
-            ) : null}
+              <NavItem to="/reference-tables" icon="file-spreadsheet" attention={attention}>
+                {t('nav.refTables')}
+              </NavItem>
+              {me?.role === 'admin' ? (
+                <NavItem to="/admin" icon="shield">
+                  {t('nav.admin')}
+                </NavItem>
+              ) : null}
+            </NavGroup>
             {me ? (
               <div className={styles.user}>
                 <span className={styles.userName} data-user-content>{me.name}</span>

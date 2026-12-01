@@ -1,0 +1,188 @@
+/* Lucian UX/UI Prompt #417 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#417 */
+/* Sidebar (design/harold-lucian/components/Sidebar, Lucian element 417): a ux-surface panel with a ux-line edge, 240 px open and 64 px
+   as a rail, the width moving on a spring. An item is 40 px in ux-ink-3 text; the current one takes the ink and the accent icon, and one
+   ux-accent-soft pill springs to it. The panel is as high as the window and does not scroll; the content of .navScroll does. */
+.nav {
+  /* as high as the window and fixed to it: on a long page the sidebar does not stretch with the page, and Sign out stays in view */
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  height: 100vh;
+  overflow: hidden;
+  isolation: isolate;
+  flex: none;
+  width: var(--layout-sidebar);
+  box-sizing: border-box;
+  border-right: 1px solid var(--ux-line);
+  transition: width 500ms var(--ux-spring);
+}
+
+.navRail {
+  width: 64px;
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--ux-surface);
+}
+
+.navScroll {
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.navRail .navScroll {
+  overflow: hidden; /* the rail does not scroll (DESIGN, Collapsible panels) */
+  padding: 8px;
+  align-items: center;
+}
+
+.toggle {
+  position: absolute;
+  top: 12px;
+  right: 8px;
+  z-index: 2;
+}
+
+/* In the rail the toggle is centred over the 40 px icon buttons below it (they are centred in the 64 px rail). */
+.navRail .toggle {
+  right: auto;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.railTop {
+  height: 40px; /* room for the toggle */
+}
+
+/* The items: one pill under the current one. */
+.items {
+  --y: 0px;
+  --h: 40px;
+  --o: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.navRail .items {
+  align-items: center;
+}
+
+.pill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: var(--h);
+  border-radius: 11px;
+  background: var(--ux-accent-soft);
+  opacity: var(--o);
+  transform: translateY(var(--y));
+  transition: transform 550ms cubic-bezier(0.3, 1.45, 0.5, 1);
+  pointer-events: none;
+}
+
+.navRail .pill {
+  left: 50%;
+  right: auto;
+  width: var(--control-md);
+  margin-left: calc(var(--control-md) / -2);
+}
+
+.link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--control-md);
+  padding: 0 var(--space-3);
+  border-radius: 11px;
+  font: 600 14px/20px var(--family-sans);
+  color: var(--ux-ink-3);
+  text-decoration: none;
+  transition: color 200ms var(--ux-ease);
+}
+
+.link:hover {
+  color: var(--ux-ink);
+}
+
+.link svg {
+  flex: none;
+  transition:
+    transform 450ms var(--ux-spring),
+    color 200ms var(--ux-ease);
+}
+
+.link:active svg {
+  transform: scale(0.85);
+}
+
+.link[aria-current='page'] {
+  color: var(--ux-ink);
+}
+
+.link[aria-current='page'] svg {
+  color: var(--ux-accent);
+}
+
+.railLink {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-md);
+  height: var(--control-md);
+  border-radius: 11px;
+  color: var(--ux-ink-3);
+  transition: color 200ms var(--ux-ease);
+}
+
+.railLink:hover {
+  color: var(--ux-ink);
+}
+
+.railLink[aria-current='page'] {
+  color: var(--ux-accent);
+}
+
+/* The dot on "Reference tables" while a notice of a linked table is open: 8 px, the accent (DESIGN, Linked reference tables). */
+.dot {
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  border-radius: var(--radius-full);
+  background: var(--ux-accent);
+  flex: none;
+}
+
+.railDot {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--ux-accent);
+}
+
+/* Reduced motion: the pill and the rail move at once. */
+@media (prefers-reduced-motion: reduce) {
+  .nav,
+  .pill,
+  .link,
+  .link svg,
+  .railLink {
+    transition: none;
+  }
+}

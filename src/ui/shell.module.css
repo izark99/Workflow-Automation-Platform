@@ -3,41 +3,6 @@
   min-height: 100vh;
 }
 
-.nav {
-  /* as high as the window and fixed to it: on a long page the sidebar does not stretch with the page, and Sign out stays in view */
-  position: sticky;
-  top: 0;
-  align-self: flex-start;
-  height: 100vh;
-  /* The panel does not scroll: its glass fill (.fill) would scroll away with the content and leave the rest of the panel bare.
-     The content scrolls in .navScroll, which is on top of the fill. */
-  overflow: hidden;
-  isolation: isolate;
-  width: var(--layout-sidebar);
-  box-sizing: border-box;
-  border-right: 1px solid var(--border);
-}
-
-.navScroll {
-  height: 100%;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-4);
-  overflow-x: hidden;
-  overflow-y: auto;
-}
-
-/* The sidebar is glass. The fill is its own layer, so the panel itself has no blur while its width changes (usePanelMotion). */
-.fill {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: var(--surface-200);
-}
-
-
 .brandGap {
   margin-bottom: var(--space-4);
 }
@@ -48,28 +13,6 @@
 
 .create button {
   width: 100%;
-}
-
-.link {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  height: var(--control-md);
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-md);
-  font: 500 14px/20px var(--family-sans);
-  color: var(--ink);
-  text-decoration: none;
-  transition: background-color 120ms ease-out;
-}
-
-.link:hover {
-  background: var(--surface-300);
-}
-
-.link[aria-current='page'] {
-  background: var(--primary-soft);
-  color: var(--primary-text);
 }
 
 .user {
@@ -135,55 +78,6 @@
   color: var(--ink);
 }
 
-/* The rail (DESIGN, Collapsible panels): 64 px, 8 px padding, no scrolling. */
-.navRail {
-  width: 64px;
-}
-
-.navRail .navScroll {
-  overflow: hidden; /* the rail does not scroll (DESIGN, Collapsible panels) */
-  padding: 8px;
-  align-items: center;
-}
-
-.toggle {
-  position: absolute;
-  top: 12px;
-  right: 8px;
-  z-index: 1;
-}
-
-/* In the rail the toggle is centred over the 40 px icon buttons below it (they are centred in the 64 px rail). */
-.navRail .toggle {
-  right: auto;
-  left: 50%;
-  transform: translateX(-50%);
-}
-
-.railTop {
-  height: 40px; /* room for the toggle */
-}
-
-.railLink {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: var(--control-md);
-  height: var(--control-md);
-  border-radius: var(--radius-md);
-  color: var(--ink);
-}
-
-.railLink:hover {
-  background: var(--surface-300);
-}
-
-.railLink[aria-current='page'] {
-  background: var(--primary-soft);
-  color: var(--primary-text);
-}
-
 .railUser {
   margin-top: auto;
 }
@@ -204,22 +98,3 @@
   box-shadow: var(--shadow-lg);
 }
 
-/* The dot on "Reference tables" while a notice of a linked table is open: 8 px, primary (DESIGN, Linked reference tables). */
-.dot {
-  width: 8px;
-  height: 8px;
-  margin-left: auto;
-  border-radius: var(--radius-full);
-  background: var(--primary);
-  flex: none;
-}
-
-.railDot {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  width: 8px;
-  height: 8px;
-  border-radius: var(--radius-full);
-  background: var(--primary);
-}

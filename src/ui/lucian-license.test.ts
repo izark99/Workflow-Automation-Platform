@@ -38,6 +38,7 @@ const PORTS: Record<string, string[]> = {
   '440': ['components/empty-state.tsx', 'components/empty-state.module.css'],
   '415': ['components/crumb-link.tsx', 'components/crumb-link.module.css'],
   '449': ['components/pagination.tsx', 'components/pagination.module.css'],
+  '417': ['components/../nav-group.tsx', 'components/../sidebar.module.css'],
   '437': ['components/tooltip.module.css', 'components/tooltip-timing.ts', 'components/info-tip.module.css'],
 };
 
