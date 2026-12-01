@@ -82,10 +82,16 @@ async function browserWithNoPreference(
   });
 }
 
-test("System with no browser preference uses dark, and a preference still wins", async ({
+test("System with no browser preference uses light, and a preference still wins", async ({
   page,
 }) => {
   await browserWithNoPreference(page);
+  await page.goto("/flows");
+  expect(await themeOf(page)).toBe("light");
+});
+
+test("System follows a browser that prefers dark", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/flows");
   expect(await themeOf(page)).toBe("dark");
 });
@@ -115,7 +121,7 @@ test("the three choices show the scene and Harold colours on the Flows screen an
   for (const [choice, theme, ink] of [
     ["Light", "light", "rgb(15, 26, 43)"],
     ["Dark", "dark", "rgb(244, 247, 252)"],
-    ["System", "dark", "rgb(244, 247, 252)"],
+    ["System", "light", "rgb(15, 26, 43)"],
   ] as const) {
     await pick(choice);
     await expect.poll(() => themeOf(page)).toBe(theme);
@@ -125,7 +131,7 @@ test("the three choices show the scene and Harold colours on the Flows screen an
   }
   await page.goto("/flows/flow-timesheet/versions/4");
   await expect(page.locator(".react-flow__node").first()).toBeVisible();
-  expect(await bgOf(page)).toBe(SCENE.dark);
+  expect(await bgOf(page)).toBe(SCENE.light);
   expect(
     await page.evaluate(
       () =>
