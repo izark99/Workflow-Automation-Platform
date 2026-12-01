@@ -13,7 +13,7 @@ async function openDialog(page: import('@playwright/test').Page) {
   return dialog;
 }
 
-test('the dialog is on surface-overlay with radius-xl and shadow-lg, over a scrim with no blur, and enters in 260 ms', async ({ page }) => {
+test('the dialog is on ux-surface with radius-lg and shadow-lg, over a scrim with no blur, and enters in 500 ms', async ({ page }) => {
   const dialog = await openDialog(page);
   const look = await dialog.evaluate((el) => {
     const cs = getComputedStyle(el);
@@ -25,16 +25,16 @@ test('the dialog is on surface-overlay with radius-xl and shadow-lg, over a scri
       enter: cs.animationDuration,
       scrim: scrim.backgroundColor,
       blur: scrim.backdropFilter,
-      title: getComputedStyle(el.querySelector('span')!).fontSize,
+      title: getComputedStyle(el.querySelector('span[id]')!).fontSize,
     };
   });
   expect(look.bg).toBe('rgb(255, 255, 255)');
-  expect(look.radius).toBe('32px');
+  expect(look.radius).toBe('22px'); // radius-lg
   expect(look.shadow).toContain('rgba(16, 42, 52, 0.3) 0px 24px 60px -20px');
-  expect(look.enter).toBe('0.26s');
+  expect(look.enter).toBe('0.5s');
   expect(look.scrim).toBe('rgba(16, 42, 52, 0.3)');
   expect(look.blur).toBe('none');
-  expect(look.title).toBe('18px');
+  expect(look.title).toBe('16px');
   // The footer is separated by a hairline, and the confirming button is the last one.
   const buttons = dialog.getByRole('button');
   expect(await buttons.last().textContent()).toBeTruthy();
@@ -88,4 +88,27 @@ test('a toast is on surface-overlay with shadow-lg at the bottom right, enters i
   await expect(toast).toHaveAttribute('data-closing', 'true');
   expect(await toast.evaluate((el) => getComputedStyle(el).animationDuration)).toBe('0.17s');
   await expect(toast).toHaveCount(0);
+});
+
+// T11.8a1: the trash of Lucian #436 is on a delete confirmation only.
+test('a delete confirmation has the trash tile, whose lid moves once; another dialog has none', async ({ page }) => {
+  await page.goto('/dev/components');
+  await page.getByRole('button', { name: 'Wide dialog' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByRole('dialog').locator('[class*="_trash_"]')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const dialog = await openDialog(page);
+  const trash = dialog.locator('[class*="_trash_"]');
+  await expect(trash).toHaveCount(1);
+  expect(await trash.evaluate((el) => ({ w: (el as HTMLElement).offsetWidth, anim: getComputedStyle(el).animationName }))).toEqual({ w: 60, anim: expect.stringMatching(/tile/) });
+  expect(await trash.locator('g').first().evaluate((el) => getComputedStyle(el.parentElement!.querySelector('[class*="_lid_"]')!).animationName)).toMatch(/lid/);
+});
+
+test('with reduced motion the trash is at rest', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/dev/components');
+  await page.getByRole('button', { name: 'Delete flow' }).first().click();
+  const lid = page.getByRole('dialog').locator('[class*="_lid_"]');
+  expect(await lid.evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
 });

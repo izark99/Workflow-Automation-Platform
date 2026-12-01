@@ -262,6 +262,7 @@ function Content() {
       {confirm ? (
         <Dialog
           title={t('dev.demo.deleteMonthlyTimesheetSummary')}
+          tone="delete"
           onClose={() => setConfirm(false)}
           actions={
             <>

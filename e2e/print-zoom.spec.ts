@@ -25,6 +25,7 @@ async function openLarge(page: Page, rows = 300) {
   await panel(page).getByRole('button', { name: 'Open the print preview large' }).click();
   const dialog = page.getByRole('dialog', { name: /Print preview of/ });
   await expect(dialog).toBeVisible();
+  await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)).then(() => undefined)); // the entry spring takes 500 ms (Lucian #436)
   return dialog;
 }
 

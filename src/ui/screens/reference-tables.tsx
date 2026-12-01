@@ -710,6 +710,7 @@ function DeleteTableDialog({ name, busy, error, onConfirm, onCancel }: { name: s
   return (
     <Dialog
       title={t('refTables.delete.title', { name })}
+      tone="delete"
       onClose={onCancel}
       actions={
         <>

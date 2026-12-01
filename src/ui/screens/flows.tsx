@@ -143,6 +143,7 @@ export function FlowsScreen() {
       {toDelete ? (
         <Dialog
           title={t('flows.confirmTitle', { name: toDelete.name })}
+          tone="delete"
           onClose={() => setToDelete(null)}
           actions={
             <>
