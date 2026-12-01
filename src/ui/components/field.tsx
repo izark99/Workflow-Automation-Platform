@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import type { InputHTMLAttributes, Ref, TextareaHTMLAttributes } from 'react';
 import { Icon } from './icons';
 import { InfoTip } from './info-tip';
@@ -23,6 +23,10 @@ export interface FieldProps extends TextProps {
 export function Field({ label, hint, error, secret = false, userLabel = false, suffix, ...rest }: FieldProps) {
   const id = useId();
   const errorId = `${id}-error`;
+  // A field that had an error and now has none shows a check, until it is left (Lucian element 434, whose license line is at the top of field.module.css).
+  const [hadError, setHadError] = useState(false);
+  if (error && !hadError) setHadError(true); // derived during render, so there is no extra effect pass
+  const corrected = hadError && !error;
   return (
     <div>
       <div className={styles.field}>
@@ -32,9 +36,16 @@ export function Field({ label, hint, error, secret = false, userLabel = false, s
           </label>
           {hint ? <InfoTip label={label}>{hint}</InfoTip> : null}
         </div>
-        <div className={styles.control} data-invalid={error ? 'true' : undefined} data-disabled={rest.disabled ? 'true' : undefined}>
-          <input {...rest} id={id} type={secret ? 'password' : 'text'} className={styles.input} aria-invalid={error ? 'true' : undefined} aria-describedby={error ? errorId : undefined} />
+        <div className={styles.control} data-invalid={error ? 'true' : undefined} data-disabled={rest.disabled ? 'true' : undefined} data-ok={corrected ? 'true' : undefined}>
+          <input {...rest} onBlur={(e) => { rest.onBlur?.(e); setHadError(false); }} id={id} type={secret ? 'password' : 'text'} className={styles.input} aria-invalid={error ? 'true' : undefined} aria-describedby={error ? errorId : undefined} />
           {suffix ? <span className={styles.suffix}>{suffix}</span> : null}
+          {corrected ? (
+            <span className={styles.check} aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+            </span>
+          ) : null}
         </div>
       </div>
       {error ? <FieldError id={errorId}>{error}</FieldError> : null}
@@ -49,16 +60,6 @@ function FieldError({ id, children }: { id?: string; children: string }) {
       <Icon name="circle-alert" />
       {children}
     </span>
-  );
-}
-
-/** Text input with a search icon inside. It is `type="text"`, so the browser draws no clear button. */
-export function SearchField({ label, ...rest }: TextProps & { label: string }) {
-  return (
-    <label className={styles.search}>
-      <Icon name="search" />
-      <input {...rest} type="text" className={styles.searchInput} aria-label={label} />
-    </label>
   );
 }
 

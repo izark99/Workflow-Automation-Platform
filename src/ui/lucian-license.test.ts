@@ -25,6 +25,8 @@ const withLine = files(src).filter((f) => LINE.test(readFileSync(f, 'utf8')));
 /** Files that port an element, by the element id (grows with every component task of Phase 11). */
 const PORTS: Record<string, string[]> = {
   '438': ['components/button.tsx', 'components/button-morph.ts', 'components/button.module.css'],
+  '434': ['components/field.module.css'],
+  '429': ['components/search-field.tsx', 'components/search-field.module.css'],
 };
 
 describe('Lucian license lines', () => {

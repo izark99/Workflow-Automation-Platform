@@ -67,3 +67,37 @@ test('a switch is a 40 x 24 px track that moves its thumb 16 px', async ({ page 
   await page.keyboard.press('Space');
   await expect(sw).toHaveAttribute('aria-checked', state ?? 'false');
 });
+
+// T11.7a1: the field of Harold Lucian (#434) shakes once on an error and shows a check when it was corrected.
+test('an error shakes the box once and the message slides in; correcting the value shows a mint check until the field is left', async ({ page }) => {
+  await page.goto('/admin');
+  await page.getByRole('tab', { name: 'Settings' }).click();
+  const hours = page.getByRole('textbox', { name: 'Hours without activity' });
+  const box = hours.locator('..');
+  await hours.fill('0');
+  const look = await box.evaluate((el) => {
+    const cs = getComputedStyle(el);
+    const msg = document.querySelector('[role="alert"]')!;
+    return { animation: cs.animationName, duration: cs.animationDuration, message: getComputedStyle(msg).animationName };
+  });
+  expect(look.animation).toMatch(/shake/);
+  expect(look.duration).toBe('0.45s');
+  expect(look.message).toMatch(/slide-in/);
+  await expect(box.locator('[class*="_check_"]')).toHaveCount(0);
+  await hours.fill('5');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(box).toHaveAttribute('data-ok', 'true');
+  await expect(box.locator('[class*="_check_"]')).toBeVisible();
+  await expect.poll(() => box.evaluate((el) => getComputedStyle(el).borderTopColor)).toBe('rgb(21, 122, 59)'); // after the 300 ms colour transition
+  await hours.blur();
+  await expect(box).not.toHaveAttribute('data-ok', 'true');
+});
+
+test('with reduced motion the box does not shake', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/admin');
+  await page.getByRole('tab', { name: 'Settings' }).click();
+  const hours = page.getByRole('textbox', { name: 'Hours without activity' });
+  await hours.fill('0');
+  expect(await hours.locator('..').evaluate((el) => getComputedStyle(el).animationName)).toBe('none');
+});

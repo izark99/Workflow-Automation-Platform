@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 // T7.16a: the forms of the settings panel on the Harold look (light theme values).
-test('the Input step form has Harold fields: 40 px boxes on the inset tint, 14 px labels at 500, checkboxes of 18 px', async ({ page }) => {
+test('the Input step form has Harold fields: 40 px boxes on the inset tint, 14 px labels at 600, checkboxes of 18 px', async ({ page }) => {
   await page.goto('/flows/flow-timesheet/versions/4');
   await page.locator('.react-flow__node').first().click();
   await page.getByRole('tab', { name: 'Configure' }).click();
@@ -11,7 +11,7 @@ test('the Input step form has Harold fields: 40 px boxes on the inset tint, 14 p
   const box = await field.locator('..').evaluate((el) => ({ h: el.getBoundingClientRect().height, bg: getComputedStyle(el).backgroundColor, border: getComputedStyle(el).borderTopColor }));
   expect(box).toEqual({ h: 40, bg: 'rgb(245, 243, 239)', border: 'rgb(110, 106, 120)' });
   const labels = await panel.locator('label').evaluateAll((els) => els.slice(0, 3).map((el) => ({ size: getComputedStyle(el).fontSize, weight: getComputedStyle(el).fontWeight })));
-  for (const l of labels) expect(l).toEqual({ size: '14px', weight: '500' });
+  for (const l of labels) expect(l).toEqual({ size: '14px', weight: '600' });
   const check = panel.getByRole('checkbox').first();
   if (await check.count()) expect(await check.locator('span').first().evaluate((el) => el.getBoundingClientRect().width)).toBe(18);
 });
