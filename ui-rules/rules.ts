@@ -10,7 +10,8 @@ export const FIRST_BLOCK_Y = 88;
 export const ROW_HEIGHT = 45;
 export const DENSE_ROW_HEIGHT = 37;
 /** Harold: 40 (md) and 32 (sm), and the 24 px info button (checked apart). */
-export const BUTTON_HEIGHTS = [32, 40];
+// 24 (a small icon target), 32, 40 and 48 (T11.6a: the Lucian sizes; T11.6b leaves 48 to the two sign-in routes only).
+export const BUTTON_HEIGHTS = [24, 32, 40, 48];
 
 export type Rule = (page: Page) => Promise<string[]>;
 

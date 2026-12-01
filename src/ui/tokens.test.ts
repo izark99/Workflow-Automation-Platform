@@ -192,7 +192,8 @@ describe('colours, radii, shadows and spacing come from the tokens', () => {
     const found: string[] = [];
     for (const f of styleFiles) {
       // icons.tsx holds path data, which has no colour; strings of the catalog are not read here.
-      const text = readFileSync(f, 'utf8');
+      // The license line of a Lucian element names its id (`#438`), which is not a colour.
+      const text = readFileSync(f, 'utf8').replace(/Lucian UX\/UI Prompt #\d+[^\n]*/g, '');
       for (const m of text.matchAll(/#[0-9a-fA-F]{3,8}\b(?![\w-])|\brgba?\(|\bhsla?\(/g)) found.push(`${f.split('/src/')[1]}: ${m[0]}`);
     }
     expect(found).toEqual([]);

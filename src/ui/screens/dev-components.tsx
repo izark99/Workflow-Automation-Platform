@@ -20,6 +20,25 @@ function RailDemo({ id, initiallyCollapsed, label }: { id: string; initiallyColl
 }
 
 /** Every state of the parameter control (T6.11): a fixed value, no fitting parameter, bound, an error, a deleted parameter. */
+/** A long action as the morph of the button shows it: a circle with a spinner, then a check, then the button again (Lucian element 438). */
+function MorphDemo() {
+  const t = useT();
+  const [busy, setBusy] = useState(false);
+  return (
+    <Button
+      morph
+      busy={busy}
+      data-demo="morph"
+      onClick={() => {
+        setBusy(true);
+        window.setTimeout(() => setBusy(false), 900);
+      }}
+    >
+      {t('dev.demo.saveDraft')}
+    </Button>
+  );
+}
+
 function ParameterControlDemos() {
   const t = useT();
   const text: BindableSetting = { name: 'sheet', type: 'text', optional: true, placeholder: t('dev.demo.pcSheet') };
@@ -95,6 +114,7 @@ function Content() {
             <Button variant="danger">{t('dev.demo.deleteStep')}</Button>
             <Button disabled>{t('dev.demo.notAvailable')}</Button>
             <Button busy>{t('dev.demo.running')}</Button>
+            <MorphDemo />
           </div>
           <div className={styles.row}>
             <span className={styles.rowLabel}>{t('dev.demo.compact36Px')}</span>
