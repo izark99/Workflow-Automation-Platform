@@ -84,7 +84,7 @@ controls.
 A field with an error draws it in `ux-danger`. Disabled: 40 % opacity and `not-allowed`.
 
 **Motion.** `--ux-ease` is `cubic-bezier(.2,.8,.2,1)` and `--ux-spring` is `cubic-bezier(.34,1.45,.64,1)`; the duration and curve of each
-element are the element's own (about 120 to 500 ms). Only opacity and transform move, except the width of a collapsing panel (200 ms).
+element are the element's own (about 120 to 550 ms). Only opacity and transform move, except the width of a collapsing panel (200 ms).
 Reduced motion: no animation, each element in its final state at once (`e2e/reduced-motion.spec.ts`). The canvas does not animate
 while a step is dragged. The UI audit allows 550 ms for the ported elements and 260 ms for everything else.
 
