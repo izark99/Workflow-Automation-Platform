@@ -11,6 +11,11 @@ const FILES = [
   './screens/versions.module.css',
   './screens/flows.tsx',
   './screens/versions.tsx',
+  // T11.12 Run
+  './screens/run.module.css',
+  './parameter-inputs.module.css',
+  './screens/run.tsx',
+  './parameter-inputs.tsx',
 ];
 
 describe('the screens use Harold Lucian tokens only', () => {

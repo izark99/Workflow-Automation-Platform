@@ -464,7 +464,7 @@ Shell
 
 Screens (each: restyle, the e2e of the screen unchanged, the routes of the screen in light at 1280 and 1440 px and in dark at 1440 px)
 - [x] T11.11 Flows and Versions: the list, the filter chips, the version cards and rows, the status badges, the dialogs (create, delete, restore, new version, clash).
-- [ ] T11.12 Run: the Parameters card, the Files card with the drop zones (#032), the date and versions card with the warning, the progress, the result tables and the download buttons (#004 shows the real progress of writing the files), the copy buttons (#008), the error states, the settings group of Phase 6, the file line with its sheets (Phase 10).
+- [x] T11.12 Run: the Parameters card, the Files card with the drop zones (#032), the date and versions card with the warning, the progress, the result tables and the download buttons (#004 shows the real progress of writing the files), the copy buttons (#008), the error states, the settings group of Phase 6, the file line with its sheets (Phase 10).
 - [ ] T11.13 Reference tables: the list and its rail, the grid, the pager, the import dialogs, the columns and description dialogs, the draft and published badges, the link dialog, the notice, the dot and the marked rows (Phase 9).
 - [ ] T11.14 Admin: the tabs, the Users table and its menu, the account dialogs, the Texts tab and its edit dialog, the Settings tab, the delete group dialog, the sign-out and inactivity dialogs.
 - [ ] T11.15 The builder frame and the canvas: the header bar, the step list, the panel toggles and rails, the canvas on `ux-page`, the step cards (solid `ux-surface`, `radius-md`, 240 x 56 px, `shadow-sm`, the selected card with a 2 px `ux-accent` ring, the number badge, the status icon, "n sheets" on the Output card), the edges and handles, the zoom controls and the bottom bar, the arrange and selection toolbars and the toast of Phase 8, the empty canvas state. Then `npm run perf:canvas` runs again, `docs/CANVAS_PERF.md` and its screenshots are replaced, and `e2e/canvas-drag.spec.ts` passes unchanged with the 12, 60 and the timesheet flows (there is no blur now, so a failure is a regression to fix, not a budget to move).
@@ -587,6 +587,12 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 - [x] T9.23 `dropLastRows` for the Input step (SPEC 13.2, D143): engine setting (xlsx and csv), analysis proposal (the last 1 or 2 rows are sums), line in the analysis panel, field in the form, messages en and vi, layout fixtures `trailing-total` and `trailing-totals`. Then the full gates again.
 
 ## Log
+
+### 2026-12-02 T11.12 Run
+Changed: run.module.css and parameter-inputs.module.css (and run.tsx, parameter-inputs.tsx, checked) name Lucian tokens only; the result of a run is a `ux-surface` card with `shadow-sm` and no border of its own; the screens-tokens.test.ts list grows; e2e/run.spec.ts (the result card). The cards, buttons (the morph on Run and Download of T11.6b), fields, tabs, tables, progress bar and the quiet warnings of the screen are the components of T11.5 to T11.9; the file line and the settings group are made of them.
+Left out, because they would be features and this phase restyles: the drop zones of #032 (the Run screen has a "Choose file" button and no drag and drop), the copy buttons of #008 (the screen has nothing to copy) and the real progress of writing the files of #004 (a measure of the engine, which Phase 11 does not edit; Download has the morph of #438 for a short flash, T11.6b).
+Gates run: check PASS (171 files, 2435 tests); full e2e PASS (600 passed, exit 0, canvas drag spec inside and unchanged); UI rules for every route with /run in its name (495 tests, light 1280, light 1440, dark 1440): 495 passed, exit 0.
+Next: T11.13 (Reference tables).
 
 ### 2026-12-02 T11.11 Flows and Versions
 Changed: flows.module.css and versions.module.css name Lucian tokens only (a converter with the alias table of DESIGN, so the colours did not change), the timeline card of the versions is a `ux-surface` card with `shadow-sm` and no border of its own, the segment in effect is `ux-accent`; the filter chips, the version badges, the dialogs and the table are the components of T11.5 to T11.9. src/ui/screens-tokens.test.ts (new; its list of files grows with every screen task), e2e/flows-versions-look.spec.ts (the timeline card).

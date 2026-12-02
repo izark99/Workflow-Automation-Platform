@@ -145,3 +145,15 @@ test('a flow without a published version says so and points to the builder', asy
   await expect(page.getByRole('alert')).toContainText('This flow has no published version yet.');
   await expect(page.getByRole('link', { name: 'Open the builder' })).toHaveAttribute('href', '/flows/flow-insurance/versions/1');
 });
+
+// T11.12: the result of a run is a ux-surface card with shadow-sm and no border of its own.
+test('the result of a run is a card with no border of its own', async ({ page }) => {
+  await open(page);
+  await chooseFile(page, csv(DATA));
+  await runButton(page).click();
+  const result = page.getByRole('button', { name: /^Download / }).first();
+  await expect(result).toBeVisible({ timeout: 30_000 });
+  const card = page.locator('[class*="_result_"]').first();
+  await expect(card).toBeVisible();
+  expect(await card.evaluate((el) => ({ border: getComputedStyle(el).borderTopWidth, bg: getComputedStyle(el).backgroundColor, radius: getComputedStyle(el).borderTopLeftRadius }))).toEqual({ border: '0px', bg: 'rgb(255, 255, 255)', radius: '22px' });
+});
