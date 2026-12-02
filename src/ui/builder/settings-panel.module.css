@@ -4,7 +4,7 @@
   width: var(--layout-settings);
   box-sizing: border-box;
   isolation: isolate;
-  border-left: 1px solid var(--border);
+  border-left: 1px solid var(--ux-line);
   /* The panel does not scroll: the glass fill (.fill) would scroll away with the content and leave the rest of the panel bare.
      The content scrolls in .scroll, which is on top of the fill. */
   overflow: hidden;
@@ -24,7 +24,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: var(--surface-200);
+  background: var(--ux-surface);
 }
 
 
@@ -68,7 +68,7 @@
   writing-mode: vertical-rl;
   font-size: 13px;
   line-height: 20px;
-  color: var(--ink-muted);
+  color: var(--ux-ink-2);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -91,7 +91,7 @@
   margin: 0;
   font-size: 13px;
   line-height: 20px;
-  color: var(--ink-muted);
+  color: var(--ux-ink-2);
 }
 
 .stack {
@@ -139,7 +139,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  border: 1px solid var(--border);
+  border: 1px solid var(--ux-line);
   border-radius: var(--radius-md);
 }
 
@@ -153,9 +153,9 @@
 }
 
 .columnList li + li {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--ux-line);
 }
 
 .columnType {
-  color: var(--ink-muted);
+  color: var(--ux-ink-2);
 }
