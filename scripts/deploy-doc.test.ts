@@ -114,7 +114,7 @@ describe('docs/DEPLOY.md', () => {
   });
 
   it('has a Phase 10 upgrade section: no migration, no function, no new dependency, and a check list of the zoom, three sheets in Excel and an old flow', () => {
-    const section = doc.slice(doc.indexOf('## Upgrade to Phase 10'), doc.indexOf('## Limits'));
+    const section = doc.slice(doc.indexOf('## Upgrade to Phase 10'), doc.indexOf('## Upgrade to Phase 11'));
     expect(section.length).toBeGreaterThan(500);
     expect(section).toMatch(/There is no migration/);
     expect(section).toMatch(/migrations 1 to 21/);
@@ -162,5 +162,21 @@ describe('docs/DEPLOY.md', () => {
 
   it('states what the build does not do', () => {
     expect(doc).toMatch(/nothing here was deployed/i);
+  });
+  it('has a Phase 11 upgrade section: no migration, no function, and a check list of the themes, the fonts, the drag and a run', () => {
+    const section = doc.slice(doc.indexOf('## Upgrade to Phase 11'), doc.indexOf('## Limits'));
+    expect(section.length).toBeGreaterThan(500);
+    expect(section).toMatch(/There is no migration/);
+    expect(section).toMatch(/migrations 1 to 21/);
+    expect(section).toMatch(/There is no new function/);
+    expect(section).not.toContain('functions deploy');
+    expect(section).not.toMatch(/Run `npx supabase db push`/);
+    expect(section).toMatch(/no new dependency/);
+    const at = (text: string) => section.indexOf(text);
+    const order = ['There is no migration', 'There is no new function', 'A backup is not needed', 'Deploy the app', 'Check it', 'If something is wrong'];
+    for (const o of order) expect(at(o), o).toBeGreaterThan(-1);
+    expect(order.map(at)).toEqual([...order.map(at)].sort((a, b) => a - b));
+    for (const word of ['Themes', 'Fonts', 'Dragging', 'A run', 'light']) expect(section).toContain(word);
+    expect(readdirSync('supabase/migrations').filter((f) => /^202611180000(2[2-9]|[3-9]\d)/.test(f))).toEqual([]);
   });
 });

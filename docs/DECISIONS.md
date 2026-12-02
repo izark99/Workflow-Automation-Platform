@@ -1391,3 +1391,14 @@ The spacing and radius tokens that D150 had kept at their Spatial values take th
 ## D157 The open sidebar keeps its visible account controls (T11.10c)
 
 The account menu of Harold Lucian (element 408) is one round button that opens a menu. In the open sidebar the app shows the name, the role, the language and theme controls, Change password and Sign out in the footer, and nine specs and the keyboard path of the sidebar depend on them. Putting them behind a button would change what a person does to sign out or to change the theme, which is a behaviour, and Phase 11 only restyles (SPEC 18, PROMPT 4: "a behaviour that a restyle seems to need changed is a blocker to log, not a change to make"). So the footer stays as it is, with the tokens and the type of the system, and the rail, which already has the one-button popover, takes the look of the element: a round button that wears the accent ring while its menu is open, and a `ux-surface` popover with `shadow-lg` that opens on a spring. If Harold wants the menu in the open sidebar too, it is a change of the journeys of SPEC 11, not of the look.
+
+## D158 The size of the app before and after Harold Lucian (T11.18)
+
+Measured with `npm run build` (the plain build, files of `dist/assets/`) at the start of Phase 11 (commit `853a20a`) and at T11.18:
+
+| | Phase 11 start | T11.18 | Change |
+| --- | --- | --- | --- |
+| CSS, 1 file | 81 992 bytes (14 299 gzip) | 97 707 bytes (17 233 gzip) | +15 715 (+2 934 gzip) |
+| JavaScript, 6 files | 4 576 283 bytes (1 222 739 gzip) | 4 585 759 bytes (1 225 906 gzip) | +9 476 (+3 167 gzip) |
+
+The CSS grows by about 19 %: the 17 ported elements carry their own motion and states. The JavaScript grows by 0.2 %: the ports are small React components and the engine did not change. No dependency was added (`package.json` is the same as on `main`).

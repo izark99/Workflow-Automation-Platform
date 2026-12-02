@@ -1,12 +1,15 @@
 # Design reference
 
-The look of the app is the design system "Harold" (Spatial): glass panels over a soft blue scene, in the style of visionOS. Its
-snapshot is in `design/harold/` (`README.md`, `tokens.json`, `components/<Name>/README.md`, and `components/bundle.css` and
-`bundle.js` for exact sizes, states, motion and markup: read them, do not import them, because the bundle is React 18 and the app is
-React 19 with CSS modules). This file records what the build adopted; where Harold and this file differ, this file says why.
+The look of the app is the design system "Harold Lucian" (27 Nov 2026): solid cards on a warm page, one cyan accent, capsule buttons and
+a spring of motion. Its snapshot is in `design/harold-lucian/` (`README.md`, `tokens.json`, `api/tokens.md`, and the markup, CSS and
+script of 29 elements, with `LICENSE-LUCIAN.md`): read it for values, never import it, never edit it. The elements are ported to React
+and CSS modules in `src/ui/components/` and each file starts with its license line. `design/harold/` is the snapshot of the older
+Harold Spatial look (glass over a blue scene) and is only a reference of that look. This file records what the build adopted; where
+Harold Lucian and this file differ, this file says why.
 
-`design/screens-harold/` has a PNG of each of the seven routes in both themes at 1440 px, made from the running app with the UI audit
-(reference only). `design/screens/` is the **old reference, kept for structure and layout only**: its colours, radii and fonts are
+`design/screens-harold-lucian/` has a PNG of each of the seven routes in both themes at 1440 px, plus the print preview, the Sheets
+group and the sign-in screen, made from the running app with the UI audit (reference only). `design/screens-harold/` shows the
+Spatial look and `design/screens/` is the **old reference, kept for structure and layout only**: its colours, radii and fonts are
 superseded.
 
 | Screen | Old reference (`design/screens/`) | Route |
@@ -22,158 +25,162 @@ superseded.
 The structure comes from step-based automation tools: numbered step cards that run top to bottom, a settings panel with Setup,
 Configure and Test tabs, and one strong action per screen. Do not copy the branding of any existing product.
 
-## Harold design system
+## Harold Lucian design system
 
-> From Phase 11 this look (Harold Spatial) is replaced by Harold Lucian: see the last section of this file, "Harold Lucian design system (Phase 11)". Until task T11.18 rewrites this section, the old values below describe the app as it is.
+The tokens are CSS variables with the names of `design/harold-lucian/tokens.json`: `--ux-page`, `--ux-ink`, `--ux-accent`,
+`--space-4`, `--radius-md`, `--shadow-sm`, `--control-md`. They are defined once in `src/ui/tokens.css`, for both themes under
+`:root[data-theme]`; the theme-independent ones (type, spacing, radius, size, motion) are in plain `:root`. The font families are
+`--family-sans` and `--family-mono`, a type style is four variables (`--type-h1-size`, `-line-height`, `-weight`, and `-letter-spacing`
+where there is one) and `src/ui/type.css` has a class for each. Three widths are layout and not design tokens: `--layout-sidebar`
+(240 px), `--layout-step-list` (184 px) and `--layout-settings` (380 px). Components never use a raw colour, radius or shadow; tests
+fail when one appears (D114, D150), and `src/ui/tokens-lucian.test.ts` keeps `tokens.css` equal to the snapshot. The names of Harold
+Spatial (`--ink`, `--primary-text`, `--surface-200` and the others) are gone, and a test fails when one returns (T11.17).
 
-The Harold tokens are CSS variables with the token name of `design/harold/tokens.json`: `--ink`, `--primary-text`, `--surface-200`,
-`--space-4`, `--radius-md`, `--shadow-sm`, `--control-md`, `--blur-md`. They are defined once in `src/ui/tokens.css`, for both themes
-under `:root[data-theme]`; the theme-independent ones (type, spacing, radius, size, blur) are in plain `:root`. The Harold font
-families are `--family-sans` and `--family-mono`, a type style is four variables (`--type-h1-size`, `-line-height`, `-weight`, and
-`-letter-spacing` where there is one) and `src/ui/type.css` has a class for each. Three widths are layout and not design tokens:
-`--layout-sidebar` (240 px), `--layout-step-list` (184 px) and `--layout-settings` (380 px). Components never use a raw colour,
-radius or shadow; tests fail when one appears (D114).
-
-The tokens the app uses as they are: the scene (`scene-100`, `scene-200` and the two glows), the surfaces (`surface-200` glass,
-`surface-300` inset tint, `surface-overlay` for what floats and for dense data), `border`, `border-strong`, `neutral-fill`, `ink`,
-`ink-muted`, `primary` (fills), `primary-text` (blue as text or line, and the focus ring), `primary-soft`, `accent` and `accent-soft`
-(Ember, used for the Draft state and nowhere else), `success`, `warning`, `danger`, `info`, `thumb`, the radii, the three shadows and
-the three blurs, and `control-sm`, `control-md`. The chart tokens are not used: the app has no chart.
-
-Contrast is tested, not assumed (`src/ui/tokens.test.ts`): every text and ground pair of both themes is computed with each translucent
-surface composited over `scene-100` and `scene-200` (and over each glow), at 4.5:1 for text and 3:1 for `border-strong`, the focus ring
-and meaningful icons. Every pair passes.
+Contrast is tested, not assumed (`src/ui/tokens-lucian-contrast.test.ts`): every text and ground pair of both themes is computed, at
+4.5:1 for text and 3:1 for the boundary of a control, the focus ring and meaningful icons. The pairs that the system does not meet are
+listed there with the decision that handles them.
 
 Theme rules:
 
 - `<html data-theme="light|dark">` is set by a small inline script in `index.html` before the CSS loads, from the saved choice or, for
-  System, from `prefers-color-scheme`. System uses dark unless the browser says it prefers light, so a browser with no preference gets
-  dark. `color-scheme` is set to match, so native text fields follow.
-- Scroll bars are one style everywhere (`global.css`): `scrollbar-width: thin`, thumb in `--border-strong`, no track. No list, panel or page keeps
-  the system's own bar.
+  System, from `prefers-color-scheme`. The default is light; System follows the browser. `color-scheme` is set to match, so native
+  text fields follow.
+- Scroll bars are one style everywhere (`global.css`): `scrollbar-width: thin`, no track. No list, panel or page keeps the system's own
+  bar.
 - React Flow gets its colours from the tokens (dots, edges, handles, selection, controls). Its own defaults never decide a colour.
-- No raw colour anywhere outside `tokens.css`.
+- No raw colour anywhere outside `tokens.css` and `print-paper.css` (the white and black of a printed page, D144).
+
+### Surfaces and colour
+
+Page `ux-page`. Cards, panels, dialogs, menus and popovers `ux-surface` with `shadow-sm` (resting) or `shadow-lg` (floating). Insets inside a card (input fills, segmented tracks, table header rows) `ux-surface-2`. Hover and pressed fills, skeleton bones and tracks `ux-surface-3` (no `ux-ink-3` text on it). Text `ux-ink`, `ux-ink-2`, `ux-ink-3`. Hairlines `ux-line`; dividers and resting outlines `ux-line-2` (a field, checkbox or switch boundary uses `ux-ink-3` until Harold decides, SPEC 18.2). Action `ux-accent` with `ux-accent-ink` on it; tints `ux-accent-soft` with `ux-ink` text; `ux-accent-2` for the second highlight and for the Draft state. Status `ux-mint`, `ux-warn`, `ux-danger`. No glass tokens are used by the app's own UI. Chart tokens are not used.
 
 ### Type
 
+Be Vietnam Pro for text and JetBrains Mono for code, both through `@fontsource` (no font host).
+
 | Style | Size / line | Weight | Use in the app |
 | --- | --- | --- | --- |
-| `h1` | 28 / 38 | 600 | Page title (one per page) |
-| `h2` | 22 / 32 | 600 | Card titles on screens |
-| `h3` | 18 / 28 | 600 | Dialog titles, titles of the settings panel and of the step list |
-| `body` | 16 / 24 | 400 | Text, paragraphs, messages |
-| `label` | 14 / 20 | 500 | Form labels, buttons, tabs, table headers |
-| `small` | 14 / 20 | 400 | Table cells, helper text, metadata, the settings panel when 16 px does not fit (record it in `docs/DECISIONS.md`) |
-| `caption` | 12 / 16 | 500 | Axis-like labels, footnotes, section titles of the sidebar (the only uppercase) |
+| `h1` | 28 / 38 | 700 | Page title (one per page) |
+| `h2` | 20 / 30 | 600 | Card titles on screens |
+| `h3` | 16 / 24 | 600 | Dialog titles, titles of the settings panel and of the step list |
+| `body` | 15 / 23 | 400 | Text, paragraphs, messages |
+| `label` | 14 / 20 | 600 | Form labels, buttons, tabs, table headers |
+| `small` | 13 / 19 | 400 | Table cells, helper text, metadata |
+| `caption` | 12 / 16 | 500 | Footnotes, section titles of the sidebar (the only uppercase); the smallest text |
 | `mono` | 13 / 20 | 400 | Formulas, keys, ids, SQL |
 
-`display-xl`, `display` and `kpi` are not used. Input text is 15 px and table header text is 13 px, as in `bundle.css`: the
-sizes allowed on a route are the sizes of this table plus the sizes that `bundle.css` uses for controls. Numbers in a table, a
-progress text or a changing value use `font-variant-numeric: tabular-nums`. Weights below 400 do not exist. Sentence case
-everywhere. Lines are 60 to 75 characters at most.
+The weight 650 of the system is written as 600 (T11.2). Numbers in a table, a progress text or a changing value use
+`font-variant-numeric: tabular-nums`. Weights below 400 do not exist. Sentence case everywhere. Lines are 60 to 75 characters at most.
+The sizes allowed on a route are the sizes of this table plus 20 px (card titles) and the sizes that the ported elements use for
+controls.
 
-### Glass, and where it is used
+### Shape, focus and motion
 
-There is no limit on the number of glass surfaces and no surface that may not be glass: Harold's recipe (translucent fill,
-`blur-md` with `saturate(1.5)`, 1 px `border`, `shadow-sm`) may be used on the sidebar, cards, panels, tables, grids, forms,
-step cards and the controls of the canvas. Floating layers (dialog, menu, dropdown list, date picker, info popover, toast, sticky
-table header) use `surface-overlay`, as Harold says; a dialog scrim uses `scrim` with `blur-sm`.
+**Shape.** Buttons, chips, pills, switches and avatars `radius-full`; inputs and menu items `radius-md`; cards, panels and dialogs
+`radius-lg`; the step cards of the canvas `radius-md` (240 x 56 px). A card is solid: no blur, no border of its own (the hairline is in
+`shadow-sm`), no stripe on one side, no card inside a card.
 
-| Surface | Default fill |
+**Focus.** 2 px `ux-accent` ring with a 3 px offset on every interactive element; a text field draws a 1 px `ux-accent` ring on its box.
+A field with an error draws it in `ux-danger`. Disabled: 40 % opacity and `not-allowed`.
+
+**Motion.** `--ux-ease` is `cubic-bezier(.2,.8,.2,1)` and `--ux-spring` is `cubic-bezier(.34,1.45,.64,1)`; the duration and curve of each
+element are the element's own (about 120 to 500 ms). Only opacity and transform move, except the width of a collapsing panel (200 ms).
+Reduced motion: no animation, each element in its final state at once (`e2e/reduced-motion.spec.ts`). The canvas does not animate
+while a step is dragged. The UI audit allows 500 ms for the ported elements and 260 ms for everything else.
+
+### Where the surfaces are used
+
+| Surface | Fill |
 | --- | --- |
-| Page | the scene |
-| Sidebar, cards, panels, the step list and the settings panel of the builder, tables and grids, step cards, canvas controls | `surface-200` glass |
-| Page header (sticky), the header bar of the builder | `surface-overlay` |
-| Dialog, menu, dropdown list, date picker, info popover, toast, sticky table header | `surface-overlay` |
+| Page | `ux-page` |
+| Sidebar, cards, panels, the step list and the settings panel of the builder, step cards, canvas controls | `ux-surface`, `shadow-sm` |
+| Page header (sticky), the header bar of the builder | `ux-surface` |
+| Dialog, menu, dropdown list, date picker, info popover, toast, sticky table header | `ux-surface`, `shadow-lg`; a dialog scrim is `ux-shadow-strong` |
+| Inset: field fill, segmented track, table header row | `ux-surface-2` |
+| Hover and pressed fill, skeleton bone | `ux-surface-3` |
 
-Three things still hold. A blurred element does not change size by animation (a collapsing panel keeps its 200 ms and has no
-blur while it moves). Without `backdrop-filter` and under `prefers-reduced-transparency`, glass is `surface-overlay`. And the drag
-budgets of SPEC 13.1 are never loosened: if blur on some element makes a drag test fail, remove the blur from that element, keep
-its `surface-overlay` fill and record it in `docs/DECISIONS.md`. Text on glass keeps the contrast of the contrast test.
+There is no glass, no blur and no gradient anywhere, the page included. The drag budgets of SPEC 13.1 are never loosened (`npm run
+perf:canvas`, `docs/CANVAS_PERF.md`).
 
 ### Components
 
-Restyle each component of "Components built for this app" to its Harold counterpart. Behaviour, keyboard keys and accessible names
-stay. Read `design/harold/components/<Name>/README.md` and `bundle.css` for each.
+Each component of "Components built for this app" is the port of one Lucian element. Behaviour, keyboard keys and accessible names
+stay.
 
-| Component here | Harold | Note |
+| Component here | Lucian element | Note |
 | --- | --- | --- |
-| Button | Button | `primary`, `secondary` (default), `ghost`, `danger`; `md` 40, `sm` 32; `loading` keeps the width; press 0.98 over 120 ms; the label is a verb |
-| Icon-only button | IconButton | Always a label and a tooltip; toolbars and table rows use `ghost` |
-| Field (text, number, textarea) | TextField | Label above, helper line, error replaces the helper; focus is a 1 px `primary` inner ring; the error says what to fix |
-| Dropdown | Select | Selected option in `primary` with a check; opens in 200 ms, closes in 120 ms; chevron turns |
-| Date picker | DatePicker | Our format `30 Sep 2026` stays; the popover, the selected day (blue fill) and today (ring) follow Harold |
-| Checkbox, yes/no | Checkbox (18 px, 1.5 px `border-strong`) and Switch (40 x 24 px) | A setting that applies at once is a Switch only where it does so today |
-| Tabs, filter chips | Tabs, Chip (32 px pill) | Selected chip: `primary-soft` with a `primary` border and a check |
-| Dialog | Dialog | Title is the question; the confirm button repeats the verb; enters in 260 ms, leaves in 170 ms |
-| Menu, popover, info button | Menu, Tooltip | The info button keeps its 24 px size and toggletip behaviour (Phase 4) |
-| Toast | Toaster | Fixed bottom right, at most 3, 5 s, polite announcement |
-| Badge | Badge | A status carries an icon and a word |
-| Card | Card | `radius-lg`, `space-5`, no stripe, no nested card |
-| Table | Table | Sticky header on `surface-overlay`, numbers right-aligned |
-| Skeleton, empty state | Skeleton, EmptyState | Shimmer 1.4 s sweep, still under reduced motion; the icon sits in a 48 px `surface-300` tile |
-| Error and warning messages | Alert | The icon carries the tone; `danger` also has a `danger` border and `role="alert"` |
-| Run progress | ProgressBar | Width changes over 260 ms |
-| Reference grid pager | Pagination | |
-| Breadcrumbs, sidebar, page header | Breadcrumbs, Sidebar, NavItem, TopBar | The "Create flow" button stays the one `primary` button of the screens that have it |
+| Button | 438 | Capsule; `primary`, `secondary` (default), `ghost`, `danger`; `md` 40, `sm` 32, `lg` 48 (sign-in screens only); the press squishes; a long action turns into a ring and then a check and keeps the width |
+| Icon-only button | 438 | Always a label and a tooltip (437); toolbars and table rows use `ghost` |
+| Field (text, number, textarea), search | 434, 429 | Label above, helper line, the error replaces the helper; the error says what to fix |
+| Dropdown | 031 | Selected option in `ux-accent` with a check; opens in 450 ms, closes in 120 ms |
+| Date picker | 431 | Our format `30 Sep 2026` stays |
+| Checkbox, switch | 433 | Checkbox 18 px; switch 40 x 24 px with a white knob |
+| Tabs, filter chips | 416, 039 | The thumb slides under the selected tab; a selected chip has a check |
+| Dialog | 436 | Title is the question; the confirm button repeats the verb |
+| Toast | 435 | Fixed bottom right, at most 3, 5 s, polite announcement |
+| Badge | none | A 22 px capsule; a status carries an icon and a word; Draft is `ux-accent-2` |
+| Card, table | none | `ux-surface`, `radius-lg`, `space-5`; the table as in "Layout" |
+| Skeleton, empty state | 439, 440 | The skeleton has the row heights of the table |
+| Pagination, breadcrumb | 449, 415 | |
+| Sidebar, account menu | 417, 408 | The "Create flow" button stays the one `primary` button of the screens that have it |
 
 ### Icons and wordmark
 
-The 47 Lucide icons of `design/harold/assets/Icons/README.md`, drawn in `currentColor`, stroke 2 at 16 px and below and 1.75
-above, sizes 16 (dense), 20 (default) and 24. Their path data is in `design/harold/components/bundle.js`. An icon that the app
-needs and the set lacks is taken from Lucide v0.460.0 (same stroke and corners) and recorded in `docs/DECISIONS.md`. There is
-no logo: the app name is set in `sans` 700 next to a `radius-sm` blue square.
+The Lucide set of Phase 7 (the same set as the system's), drawn in `currentColor`, stroke 1.6 to 2 px, sizes 16 (dense), 20 (default)
+and 24. An icon that the app needs and the set lacks is taken from Lucide v0.460.0 and recorded in `docs/DECISIONS.md`. The wordmark
+is "Harold" in `sans` 800 beside a cyan disc (`radius-full`); there is no logo mark.
 
-### Rules that Harold adds to the UI quality checklist
+### Rules that Harold Lucian adds to the UI quality checklist
 
-- No gradient except the scene (on the page background only), no gradient text, no glow around a component, no card with a
-  coloured stripe on one side, no emoji, no icon in a coloured circle above a card title.
-- Text colours: `primary-text` and `accent` only for links, active states and the one highlight, never for body text.
-- Status is never colour alone: a word or an icon comes with `success`, `warning`, `danger` and `info`.
-- Disabled is 40 % opacity on the whole control, with the not-allowed cursor.
-- Empty text says why it is empty and what to do; an error says what failed and what to do (already a rule here).
+- No gradient, no gradient text, no glow, no glass, no blur, no card with a coloured stripe on one side, no emoji, no icon in a coloured
+  circle above a card title.
+- One cyan accent on each screen. `ux-accent` as text only for links, active states and the one highlight, never for body text.
+- Status is never colour alone: a word or an icon comes with `ux-mint`, `ux-warn`, `ux-danger` and `ux-accent-2`.
+- Empty text says why it is empty and what to do; an error says what failed and what to do.
 - No filler numbers and no marketing words ("seamless", "unlock", "empower") in any text.
 
 ## Buttons
 
 | Size | Height | Padding | Font | Where |
 | --- | --- | --- | --- | --- |
-| `md` (default) | 40 px (`control-md`) | 0 16 px | 500 14 px | Page and section actions, sidebar, dialogs |
-| `sm` | 32 px (`control-sm`) | 0 12 px | 500 13 px | Table rows, toolbars, the step list, function chips |
+| `md` (default) | 40 px (`control-md`) | 0 16 px | 600 14 px | Page and section actions, sidebar, dialogs |
+| `sm` | 32 px (`control-sm`) | 0 12 px | 600 13 px | Table rows, toolbars, the step list, function chips |
+| `lg` | 48 px (`control-lg`) | 0 22 px | 600 15 px | The sign-in screens only (`data-auth-screen`) |
 
-Variants: `primary` (blue fill), `secondary` (default, `neutral-fill`), `ghost` (transparent, `surface-300` on hover) and `danger`
-(the `danger` fill). No variant has a border. Disabled is 40 % opacity on the whole control. Press scales to 0.98 over 120 ms (not
-under reduced motion). A button that waits (`busy`) keeps its width, shows a spinner over its label and sets `aria-busy="true"`. An
-icon button is as wide as it is high, always has a label, and shows it as a tooltip after 400 ms of hover and at once on keyboard
-focus; Escape hides the tooltip.
+Every button is a capsule (`radius-full`). Variants: `primary` (`ux-accent` fill, `ux-accent-ink` text), `secondary` (default,
+`ux-surface-3` fill), `ghost` (no fill, `ux-surface-3` on hover) and `danger` (`ux-danger` fill). No variant has a border. Disabled is
+40 % opacity on the whole control. Press squishes the button a little (not under reduced motion). A long action (Run, Publish,
+Download, Save draft) turns into a ring and then a check and keeps its width; a button that waits (`busy`) keeps its width, shows a
+spinner over its label and sets `aria-busy="true"`. An icon button is as wide as it is high, always has a label, and shows it as a
+tooltip after 400 ms of hover and at once on keyboard focus; Escape hides the tooltip.
 
 Rules:
 
 - At most one `primary` button per screen. On screens with the sidebar it is "Create flow" in the sidebar; in the builder it is "Run";
   in a modal dialog it is the confirming button of the footer, last. The other buttons are `secondary`.
-- No other button height exists (the 24 px info button and the 40 x 24 px switch are the two exceptions the UI rules know).
+- No other button height exists (the 24 px info button and the 40 x 24 px switch are the two exceptions the UI rules know; 48 px only inside `data-auth-screen`).
 - Buttons with the same visible name in a table carry an `aria-label` that names the row.
 - Destructive buttons sit 8 px away from their neighbours and open a confirm dialog.
 
 ## Layout
 
 - Minimum window width 1280 px. No horizontal page scroll at 1280 or 1440.
-- Sidebar 240 px open (64 px as a rail, Phase 5), glass, the same on every screen except the builder.
-- The page header is 64 px high, sticky, on `surface-overlay`: the breadcrumb line (20 px), the title (28 px on 38 px) with its info
+- Sidebar 240 px open (64 px as a rail, Phase 5), on `ux-surface`, the same on every screen except the builder.
+- The page header is 64 px high, sticky, on `ux-surface`: the breadcrumb line (20 px), the title (28 px on 38 px) with its info
   button, and one action on the right. The content below it is up to 1200 px wide with `space-7` (48 px) side margins and 24 px
   between blocks. On every screen with the sidebar the title is at the same y (**23 px**) and the first block starts at the same y
-  (**88 px**); the UI rule `headerPosition` checks both (measured in T7.10, D106).
-- Cards are glass (`surface-200`, blur, 1 px `border`, `shadow-sm`), `radius-lg` (22 px), `space-5` (24 px) padding, or no padding
+  (**86 px**); the UI rule `headerPosition` checks both (measured in T7.10, D106).
+- Cards are solid (`ux-surface`, `shadow-sm`, no border of their own), `radius-lg` (22 px), `space-5` (22 px) padding, or no padding
   when they hold a table. No card sits inside a card, and none has a coloured stripe on one side.
-- Tables: a sticky header of 40 px (41 with its divider) on `surface-overlay`, 13 px text at 500 in `ink-muted`; body rows 44 px plus a
+- Tables: a sticky header of 40 px (41 with its divider) on `ux-surface-2`, 13 px text at 600 in `ux-ink-2`; body rows 44 px plus a
   1 px divider (45 px; dense rows, for a grid where the same data is edited, 36 px plus 1); numbers right-aligned in tabular figures;
   cells do not wrap.
-- Builder: header bar 64 px on `surface-overlay`, step list 184 px and settings panel 380 px on glass (each 48 px as a rail), canvas on
-  the scene in between. Step cards are 240 x 56 px on `surface-overlay`, 40 px apart, `radius-md`, with a 2 px `primary-text` ring when
-  selected. The panels have no blur while their width changes.
+- Builder: header bar 64 px on `ux-surface`, step list 184 px and settings panel 380 px on `ux-surface` (each 48 px as a rail), canvas on
+  `ux-page` in between. Step cards are 240 x 56 px on `ux-surface`, 40 px apart, `radius-md`, with a 2 px `ux-accent` ring when
+  selected.
 - The widths above are the open widths. Collapsing a panel changes only its width and the width of what is next to it: the header, the
-  title y (23 px) and the first block y (88 px) do not move (SPEC 12.4).
-- Radii: 8 px (checkbox, badge, skeleton), 14 px (button, field, select, menu, step card), 22 px (card, panel), 32 px (dialog), pills.
+  title y (23 px) and the first block y (86 px) do not move (SPEC 12.4).
+- Radii: 8 px (`radius-sm`: checkbox, skeleton), 12 px (`radius-md`: field, select, menu, step card), 22 px (`radius-lg`: card, panel, dialog), 28 px (`radius-xl`: sheets) and pills (`radius-full`: button, badge, chip, switch).
 
 ## Components built for this app
 
@@ -182,13 +189,13 @@ accessibility library is allowed, a styled UI kit is not):
 
 | Component | Requirements |
 | --- | --- |
-| Dropdown | A 40 px field box with a chevron that turns, a `surface-overlay` list (opens in 200 ms, closes in 120 ms), the selected option in `primary-text` with a check at its end, arrow keys, Enter, Escape, type-ahead |
+| Dropdown | A 40 px field box with a chevron that turns, a `ux-surface` list (opens in 450 ms, closes in 120 ms), the selected option in `ux-accent` with a check at its end, arrow keys, Enter, Escape, type-ahead |
 | Date picker | Button showing `30 Sep 2026`, popover with month grid starting Monday, previous and next month, arrow keys, Escape. Opens upward when there is no room below |
 | Checkbox and Switch | Drawn 18 px box with `role="checkbox"`, Space toggles. The switch (`role="switch"`, 40 x 24 px) is for a setting that applies at once; no screen has one, because every yes/no is saved later |
 | Search field | Field with a search icon inside, no browser clear button |
 | Tabs and filter chips | Buttons with a pressed or selected state |
-| Dialog | `surface-overlay`, `radius-xl`, `shadow-lg` over a blurred scrim; enters in 260 ms, leaves in 170 ms; focus trap, Escape closes (the top layer only), focus returns to the opener |
-| Table, Card, Badge, Skeleton, Toast | As drawn on `/dev/components`. A status badge has an icon and a word; the Draft state is `accent`. The skeleton has the row heights of the table and a 1.4 s shimmer, also under reduced motion. A toast is fixed at the bottom right, at most 3, 5 s |
+| Dialog | `ux-surface`, `radius-lg`, `shadow-lg` over a scrim of `ux-shadow-strong` (no blur); it has the motion of element 436; focus trap, Escape closes (the top layer only), focus returns to the opener |
+| Table, Card, Badge, Skeleton, Toast | As drawn on `/dev/components`. A status badge has an icon and a word; the Draft state is `ux-accent-2`. The skeleton has the row heights of the table and a 1.4 s shimmer, also under reduced motion. A toast is fixed at the bottom right, at most 3, 5 s |
 | Info button (Phase 4) | See "Info button" below |
 | Panel toggle (Phase 5) | See "Collapsible panels" below |
 | Theme switch and language switch (Phase 4) | In the sidebar footer, above Sign out: two compact dropdowns, "Theme" (Light, Dark, System) and "Language" (English, Tiếng Việt). The sign-in screen has the same two controls in its top right corner |
@@ -202,9 +209,9 @@ and `<textarea>` are allowed; textareas are not resizable.
 
 Explanations live behind an info button (SPEC 11.2), not as visible paragraphs.
 
-- A 24 x 24 px icon button with a 16 px "i" in a circle, `ink-muted`, placed 4 px after the title or label it explains. Its accessible name is "About {label}" (from the catalog). This is the one exception to the 40 and 32 px button rule; the UI rule allows it by its `data-infotip` attribute and checks that it is exactly 24 x 24 px (WCAG 2.2 target size).
+- A 24 x 24 px icon button with a 16 px "i" in a circle, `ux-ink-2`, placed 4 px after the title or label it explains. Its accessible name is "About {label}" (from the catalog). This is the one exception to the 40 and 32 px button rule; the UI rule allows it by its `data-infotip` attribute and checks that it is exactly 24 x 24 px (WCAG 2.2 target size).
 - It is a toggletip: click, Enter or Space opens a popover, a second click closes it; it also opens on hover after 300 ms and closes when the pointer leaves both the button and the popover; Escape or a click outside closes it; focus stays on the button. The popover text is announced through a polite live region.
-- Popover: `surface-overlay`, 1 px `border`, `radius-md`, `shadow-md`, padding 12 px, max width 320 px, 13 px text, may hold a short list and links. It opens below, or above when there is no room, and never covers the field it explains.
+- Popover: `ux-surface`, `radius-md`, `shadow-lg`, padding 12 px, max width 320 px, 13 px text, may hold a short list and links. It opens below, or above when there is no room, and never covers the field it explains.
 - Never for errors, warnings that block an action, or anything the user must read to finish a task. Those stay visible.
 - Info buttons do not count as `primary`, and a screen has no more than one per label.
 
@@ -223,17 +230,17 @@ Explanations live behind an info button (SPEC 11.2), not as visible paragraphs.
 
 ## Spacing
 
-Gaps, margins and padding are on the Harold scale: 4, 8, 12, 16, 24, 32, 48 and 64 px (`space-1` to `space-8`). 20 px and 40 px are gone.
-The exceptions are 1 and 2 px hairlines and borders, the styles that React Flow owns (its panel margins), and the negative offset that
-draws a focus ring around a control. A test (`src/ui/tokens.test.ts`) fails on any other value in a CSS module; `ui-audit/audit.spec.ts`
-lists the computed ones on every route.
+Gaps, margins and padding are on the Harold Lucian scale: 4, 8, 12, 16, 22, 32, 48 and 72 px (`space-1` to `space-8`). 20, 24, 40 and
+64 px are gone. The exceptions are 1 and 2 px hairlines and borders, the styles that React Flow owns (its panel margins), and the
+negative offset that draws a focus ring around a control. A test (`src/ui/tokens.test.ts`) fails on any other value in a CSS module;
+`ui-audit/audit.spec.ts` lists the computed ones on every route.
 
 ## UI quality checklist (Phase 4)
 
 Used by the review of SPEC 11.6. Each item is checked on every route in both themes at 1280 and 1440 px.
 
 1. Hierarchy: one h1 per page, h2 for card titles, no skipped levels. The one main action stands out; secondary actions are quieter.
-2. Spacing on the Harold scale (4, 8, 12, 16, 24, 32, 48, 64). Equal gaps between equal things.
+2. Spacing on the Harold Lucian scale (4, 8, 12, 16, 22, 32, 48, 72). Equal gaps between equal things.
 3. Alignment: labels, fields and table columns line up; numbers right-aligned; long names truncate with an ellipsis and show the full name on hover and to screen readers.
 4. Every data region has its loading, empty and error state, as in the section below.
 5. Feedback within 100 ms for every action: pressed state, busy state, or a toast for a finished background action. A toast is never the only place an error appears.
@@ -241,7 +248,7 @@ Used by the review of SPEC 11.6. Each item is checked on every route in both the
 7. Unsaved changes: leaving the builder or a reference table grid with unsaved changes asks first.
 8. Keyboard: every action reachable; visible focus in both themes; Escape closes the top layer; Delete removes the selected step; the builder lists its keyboard keys in an info button.
 9. Text: no text under 12 px; sentence case; numbers and dates in one format; no explanation visible that belongs in an info button.
-10. Motion: 120 ms for hover, press and toggles, 200 ms for menus and popovers, 260 ms for dialogs (closing about two thirds); only opacity and transform move, except the width of a collapsing panel (200 ms, no blur while it moves). Nothing moves with `prefers-reduced-motion` but short fades.
+10. Motion: 120 ms for hover, press and toggles; the ported elements keep their own motion, at most 500 ms; everything else at most 260 ms; only opacity and transform move, except the width of a collapsing panel (200 ms). Nothing moves with `prefers-reduced-motion`: each element is at its final state at once.
 11. Both themes: no element keeps a light-only or dark-only colour; images and icons stay visible.
 
 ## Loading, empty, and error states
@@ -254,7 +261,7 @@ Used by the review of SPEC 11.6. Each item is checked on every route in both the
 
 ## Accessibility
 
-- Text contrast 4.5:1 or more. Control borders 3:1 or more. In both themes, on the glass over the scene.
+- Text contrast 4.5:1 or more. Control borders 3:1 or more. In both themes, on the solid surfaces.
 - Every control is reachable and usable with the keyboard, with a visible focus ring.
 - No information by color alone: breaches show a word, not only a red number.
 
@@ -347,8 +354,8 @@ The card "Versions used for this date" gets one more group, "Settings that use a
 
 ## Auto arrange, align and distribute (Phase 8)
 
-- The canvas controls (the React Flow control group, same glass and size as the zoom buttons) get a 32 px icon button "Auto arrange" with a tooltip and the shortcut shown in it. Disabled on a published version. It is not `cta` and not `primary`.
-- A toolbar for the selection appears above the bounding box of the selected steps when two or more are selected: icon buttons (32 px) for Align left, centre, right, top, middle, bottom, a divider, then Distribute horizontally and vertically (disabled below three steps). It is a floating layer (`surface-overlay`, `shadow-md`, `radius-md`), it does not move the cards, it is hidden while a card is dragged and reachable with Tab after the canvas (an arrow-free toolbar: `role="toolbar"`, Left/Right between buttons).
+- The canvas controls (the React Flow control group, same surface and size as the zoom buttons) get a 32 px icon button "Auto arrange" with a tooltip and the shortcut shown in it. Disabled on a published version. It is not `cta` and not `primary`.
+- A toolbar for the selection appears above the bounding box of the selected steps when two or more are selected: icon buttons (32 px) for Align left, centre, right, top, middle, bottom, a divider, then Distribute horizontally and vertically (disabled below three steps). It is a floating layer (`ux-surface`, `shadow-lg`, `radius-md`), it does not move the cards, it is hidden while a card is dragged and reachable with Tab after the canvas (an arrow-free toolbar: `role="toolbar"`, Left/Right between buttons).
 - The toast after Auto arrange says "Steps arranged" with the compact button "Undo" (secondary). It stays 8 seconds, longer while it has focus, and goes with the next change.
 - A switch "Snap to grid" in the canvas controls (icon toggle with `aria-pressed`). The grid dots of the canvas already show 8 px spacing.
 - Arranging does not animate the cards (no transition on position: the drag rule of Phase 6 holds); the view is fitted at once.
@@ -356,15 +363,15 @@ The card "Versions used for this date" gets one more group, "Settings that use a
 ## Adding steps faster (Phase 8)
 
 - A step button added with a selected step shows no extra UI; the new card appears to the right, connected, and takes the selection (the settings panel shows it). A screen reader hears "Added {step}, connected to {step}" in the polite status region.
-- While a step type is dragged over an edge, the edge is drawn in `primary` and thicker (3 px) and a pill "Insert here" shows at its middle. Nothing else on the canvas changes.
+- While a step type is dragged over an edge, the edge is drawn in `ux-accent` and thicker (3 px) and a pill "Insert here" shows at its middle. Nothing else on the canvas changes.
 - A "Duplicate" compact button (secondary, copy icon) at the end of the title row of the settings panel for a selected step. After a paste or a duplicate the new cards are selected and the toast says "{n} steps pasted".
 - The shortcuts are listed in an info button of the step list ("Ctrl+D duplicate, Ctrl+C copy, Ctrl+V paste, Delete remove") and they are never active while a field, a dialog or a menu has focus.
 
 ## Preview popup (Phase 8)
 
 - The "Expand" icon button (maximize icon, 32 px, secondary) sits at the end of the row that holds the count text of the preview on the Test tab.
-- The dialog is a wide variant of the Dialog component: up to `calc(100vw - 96px)` by `calc(100vh - 96px)`, at least 960 x 560 px, `radius-xl`, `surface-overlay`, the usual scrim. Title "Preview of {step}". The body is a column: a toolbar row (First rows / Last rows as chips, the Find field with the count "{n} of {total} rows match", "Show more" compact secondary), the table (it fills the rest and scrolls in both directions), the message of rows shown. Only the table area scrolls, the toolbar stays.
-- The table: header row sticky, first column of row numbers sticky and in `ink-muted`, rows 45 px as everywhere, numbers right aligned. A Find match is shown by the count and by hiding the other rows (no highlight colour, so no new colour is needed).
+- The dialog is a wide variant of the Dialog component: up to `calc(100vw - 96px)` by `calc(100vh - 96px)`, at least 960 x 560 px, `radius-xl`, `ux-surface`, the usual scrim. Title "Preview of {step}". The body is a column: a toolbar row (First rows / Last rows as chips, the Find field with the count "{n} of {total} rows match", "Show more" compact secondary), the table (it fills the rest and scrolls in both directions), the message of rows shown. Only the table area scrolls, the toolbar stays.
+- The table: header row sticky, first column of row numbers sticky and in `ux-ink-2`, rows 45 px as everywhere, numbers right aligned. A Find match is shown by the count and by hiding the other rows (no highlight colour, so no new colour is needed).
 - States: loading (skeleton rows), no rows, an error (what failed and what to do), "stale" when the settings changed since the preview.
 
 ## New steps (Phase 8)
@@ -379,7 +386,7 @@ The card "Versions used for this date" gets one more group, "Settings that use a
 These are the places where the build differs from the text above; each is recorded in `docs/DECISIONS.md` (D128 to D135).
 
 - The canvas controls are the app's own bar (zoom out, zoom in, Auto arrange, Snap to grid, fit), not the React Flow control group. The shortcut of Auto arrange is Alt+Shift+A and it is shown in the name of the button.
-- The step icons are the Harold icons that are nearest to the ones named above: `chevrons-up-down` for Sort, `copy` for Remove duplicates, `trending-up` for Top N, `list-filter` for Split column, `refresh-cw` for Clean text, `circle-check` for Check and `chart-column` for Compare. They appear on every card (16 px at its end, `ink-muted`) and on the step list buttons, not only on the new steps. The card keeps the type name as its second line; there is no summary line.
+- The step icons are the Harold icons that are nearest to the ones named above: `chevrons-up-down` for Sort, `copy` for Remove duplicates, `trending-up` for Top N, `list-filter` for Split column, `refresh-cw` for Clean text, `circle-check` for Check and `chart-column` for Compare. They appear on every card (16 px at its end, `ux-ink-2`) and on the step list buttons, not only on the new steps. The card keeps the type name as its second line; there is no summary line.
 - Ten icons are drawn in the Harold style because the set has none: the six align icons, the two distribute icons, `grid` (Snap to grid) and `maximize` (the Expand button).
 - The step list has 19 buttons in 7 groups (Files, Shape, Combine, Rows, Text, Quality, Advanced), not 8.
 - The toast of Auto arrange stays 8 seconds. It is not kept longer while it has focus.
@@ -399,7 +406,7 @@ These are the places where the build differs from the text above; each is record
 
 ## Linked reference tables (Phase 9)
 
-- The detail card of a linked table shows under the title (for an admin only) the line "Values from {A} · {c}" with the link icon, in `ink-muted`, and the admin's "Unlink" in the More menu next to "Link to a table" (one or the other, never both).
+- The detail card of a linked table shows under the title (for an admin only) the line "Values from {A} · {c}" with the link icon, in `ux-ink-2`, and the admin's "Unlink" in the More menu next to "Link to a table" (one or the other, never both).
 - The "Link to a table" dialog (420 px): a dropdown for the table (tables that would not make a cycle; the ones that were left out are named under it, with the reason), a dropdown for its column, a field for the key column name of B (filled with the column name), the count line "{n} distinct values will be added as rows" and the buttons Cancel and Link. The New table dialog has a switch "Take the values from a column of another table" that shows the same three controls in place of the paste box.
 - The notice is a quiet warning block (the style of the Versions screen warnings: alert icon, not an error box) at the top of the table's detail card for an admin: "{n} new values from {A} · {c} need their other columns: {x}, {y}, and {k} more." with the compact secondary button "Open the draft". The grid of a linked table has a leading cell (the grid has no row number) with a neutral chip: "New" on the rows that the notice names, "Not in {A} any more" on a row whose value the latest published version of A does not hold (D140). The notice's button is not drawn on the draft that it opens. A sidebar "Reference tables" item shows a 8 px `primary` dot, with the accessible name "{n} tables need attention", only for an admin and only while a notice is open.
 - The publish dialog of a draft with new rows whose other cells are empty has the quiet warning "{n} new rows have empty columns"; Publish stays enabled.
@@ -426,49 +433,3 @@ These are the places where the build differs from the text above; each is record
 - The Output card on the canvas shows "3 sheets" under the name when it has more than one. Its input handle is one handle with several edges, as Append's.
 - States: no source (the card says "Choose the step that this sheet comes from." in the problems of the step), a duplicate name, a connection with no sheet, a sheet with no connection, a source that is not its connection, more than 20 sheets ("Add sheet" is disabled), csv (the group is replaced by the sentence "A csv file has one table. Use the format xlsx for several sheets.", a note and not an alert). The problems are alerts at the foot of the group and on the Test tab, where they turn the preview buttons off.
 - The tabs of the Test tab are named "Sheets of the file" and their labels are the user's texts. The Run screen lists the file once with a badge "3 sheets" beside "Print layout".
-
-## Harold Lucian design system (Phase 11)
-
-Authority: `design/harold-lucian/` (README, `tokens.json`, `api/tokens.md`, the cards and the extracted CSS and script of 29 elements). It replaces "Harold design system" above from Phase 11: the sections "Harold design system", "Type", "Glass, and where it is used", "Components", "Icons and wordmark" and "Rules that Harold adds to the UI quality checklist" are rewritten to the values below in task T11.18 and the old text is removed.
-
-**Surfaces and colour.** Page `ux-page`. Cards, panels, dialogs, menus and popovers `ux-surface` with `shadow-sm` (resting) or `shadow-lg` (floating). Insets inside a card (input fills, segmented tracks, table header rows) `ux-surface-2`. Hover and pressed fills, skeleton bones and tracks `ux-surface-3` (no `ux-ink-3` text on it). Text `ux-ink`, `ux-ink-2`, `ux-ink-3`. Hairlines `ux-line`; dividers and resting outlines `ux-line-2` (a field, checkbox or switch boundary uses `ux-ink-3` until Harold decides, SPEC 18.2). Action `ux-accent` with `ux-accent-ink` on it; tints `ux-accent-soft` with `ux-ink` text; `ux-accent-2` for the second highlight and for the Draft state. Status `ux-mint`, `ux-warn`, `ux-danger`. No glass tokens are used by the app's own UI. Chart tokens are not used.
-
-**Mapping of the names of Phase 7 to Harold Lucian** (the old names stay as aliases until T11.17):
-
-| Old token (Harold Spatial) | New token |
-| --- | --- |
-| `scene-100`, `scene-200`, `surface-100` | `ux-page` (no scene, no glows) |
-| `surface-200` (glass card), `surface-overlay` | `ux-surface` |
-| `surface-300` | `ux-surface-2` |
-| `neutral-fill`, `neutral-fill-hover` | `ux-surface-3` and a step darker than `ux-surface-3` through the same token with the element's hover rule |
-| `border` | `ux-line` |
-| `border-strong` | `ux-line-2` (boundaries of controls: `ux-ink-3`) |
-| `ink`, `ink-muted` | `ux-ink`, `ux-ink-2` (captions `ux-ink-3`) |
-| `primary`, `primary-hover` | `ux-accent` (hover is the element's own motion) |
-| `primary-text` | `ux-accent` |
-| `primary-soft` | `ux-accent-soft` |
-| `on-primary`, `on-accent`, `on-danger` | `ux-accent-ink` |
-| `accent` (Ember), `accent-soft` | `ux-accent-2` and a tint of it made from the token with the element's rule |
-| `success`, `warning`, `danger`, `info` | `ux-mint`, `ux-warn`, `ux-danger`, `ux-accent-2` |
-| `scrim` | `ux-shadow-strong` |
-| `blur-sm`, `blur-md`, `blur-lg` | removed |
-| `shadow-md`, `shadow-lg` | `shadow-lg` |
-| `radius-xl` (24 px sheets) | `radius-xl` (28 px) |
-
-Spacing `space-1` to `space-8` is 4, 8, 12, 16, 22, 32, 48, 72 px; radii 8, 12, 22, 28 and 999 px; controls 32, 40 and 48 px (40 on laptop; 48 only on the sign-in screens).
-
-**Type** (Be Vietnam Pro; JetBrains Mono for code): `h1` 28/38 700 (page title), `h2` 20/30 650 (card title), `h3` 16/24 650 (dialog title, sub-section), `body` 15/23 400, `label` 14/20 600 (buttons, tabs, field labels, table headers), `small` 13/19 400 (helper text, dense table cells), `caption` 12/16 500 (minimum), `mono` 13/20. Weight 650 renders as 600 or 700 with the files of `@fontsource`.
-
-**Shape.** Buttons, chips, pills, switches and avatars `radius-full`; inputs and menu items `radius-md`; cards, panels and dialogs `radius-lg`; the step cards of the canvas `radius-md` (they are 240 x 56 px). No card has a coloured stripe on one side; no gradient; no emoji; no glow.
-
-**Focus.** 2 px `ux-accent` ring with a 3 px offset on every interactive element. Disabled: 40 % opacity and `not-allowed`.
-
-**Motion.** `--ux-ease` is `cubic-bezier(.2,.8,.2,1)` and `--ux-spring` is `cubic-bezier(.34,1.45,.64,1)`; the duration and curve of each element are the element's own (about 120 to 500 ms). Animate opacity and transform. Reduced motion: no animation, the final state at once. The canvas does not animate while a step is dragged. The UI rule on transitions allows 500 ms for the ported elements and 260 ms for everything else.
-
-**Components.** The table of SPEC 18.3 says which Lucian element gives the look and the motion of each control. The button: capsule, 40 px (32 px dense), `primary` is a `ux-accent` fill with `ux-accent-ink` text, `secondary` is a `ux-surface-3` fill, `ghost` has no fill, `danger` is a `ux-danger` fill with `ux-accent-ink` text; the press squishes slightly; a long action turns into a ring and then a check (Run, Publish, Download, Save draft), and keeps the width. The card: `ux-surface`, `radius-lg`, `space-5` padding, `shadow-sm`. The table: a header row on `ux-surface-2`, 44 px rows (36 px dense) with a 1 px `ux-line` divider, numbers right-aligned in tabular figures. The sidebar: 240 px on `ux-surface` (the rail is 64 px), the active item on `ux-accent-soft` with the pill that springs to it. The dialog: `ux-surface`, `radius-lg`, `shadow-lg`, a scrim of `ux-shadow-strong`. Print paper keeps its own white (D144).
-
-**Icons.** The Lucide set of Phase 7 stays (the same set as the system's, 1.6 to 2 px strokes in `currentColor`, 16, 20 and 24 px).
-
-**Wordmark.** "Harold" in `sans` 800 beside a cyan disc (`radius-full`), as the system says; no logo mark.
-
-**Checklist changes.** The items about glass, the scene, Ember, blur and the 4 px scale are replaced by: no gradient, no glass, no blur; one cyan accent; a capsule for every button and chip; the spacing scale 4, 8, 12, 16, 22, 32, 48, 72; the focus ring of this section; the contrast table of the system; reduced motion ends every animation in its final state.
