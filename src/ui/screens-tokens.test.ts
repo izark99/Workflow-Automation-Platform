@@ -22,6 +22,14 @@ const FILES = [
   './screens/reference-tables.tsx',
   './screens/ref-import-dialog.tsx',
   './screens/ref-link-dialog.tsx',
+  // T11.14 Admin
+  './screens/admin.module.css',
+  './screens/admin.tsx',
+  './screens/admin-accounts.tsx',
+  './screens/admin-texts.tsx',
+  './screens/admin-settings.tsx',
+  './session/idle-gate.module.css',
+  './session/idle-gate.tsx',
 ];
 
 describe('the screens use Harold Lucian tokens only', () => {
