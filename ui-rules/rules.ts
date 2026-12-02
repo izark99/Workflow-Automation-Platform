@@ -207,19 +207,19 @@ export const keyboardFocusRing: Rule = async (page) => {
     const info = await page.evaluate(() => {
       const el = document.activeElement as HTMLElement | null;
       if (!el || el === document.body) return null;
-      // The colour of the ring is the token `primary-text`, as the browser computes it.
+      // The colour of the ring is the token `ux-accent`, as the browser computes it.
       const probe = document.createElement('span');
-      probe.style.color = 'var(--primary-text)';
+      probe.style.color = 'var(--ux-accent)';
       document.body.append(probe);
       const ring = getComputedStyle(probe).color;
-      probe.style.color = 'var(--danger)';
+      probe.style.color = 'var(--ux-danger)';
       const danger = getComputedStyle(probe).color;
       probe.remove();
-      // Harold: a 2 px `primary-text` outline with a 2 px gap on every interactive element; a text field draws a 1 px
-      // `primary-text` ring (a shadow) on its box instead, so the shadow may sit on the field or on the box that wraps it.
+      // Harold: a 2 px `ux-accent` outline with a 3 px gap on every interactive element; a text field draws a 1 px
+      // `ux-accent` ring (a shadow) on its box instead, so the shadow may sit on the field or on the box that wraps it.
       const outlined = (e: Element): boolean => {
         const s = getComputedStyle(e);
-        return s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) === 2 && s.outlineColor === ring && parseFloat(s.outlineOffset) === 2;
+        return s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) === 2 && s.outlineColor === ring && parseFloat(s.outlineOffset) === 3;
       };
       // A field with an error draws its ring in `danger`.
       const shadowed = (e: Element): boolean => {
@@ -235,7 +235,7 @@ export const keyboardFocusRing: Rule = async (page) => {
     if (!info) break; // focus left the page: every control had its turn
     if (seen.has(info.id)) break; // came round to the first control again
     seen.add(info.id);
-    if (info.visible && !info.ok) bad.push(`${info.name} does not show the Harold focus ring (2 px primary-text, 2 px gap) when it has keyboard focus`);
+    if (info.visible && !info.ok) bad.push(`${info.name} does not show the Harold focus ring (2 px ux-accent, 3 px gap) when it has keyboard focus`);
   }
   return bad;
 };

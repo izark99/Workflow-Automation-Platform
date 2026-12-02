@@ -10,7 +10,7 @@
   align-items: center;
   justify-content: center;
   padding: var(--space-4);
-  background: var(--scrim);
+  background: var(--ux-shadow-strong);
   animation: fade-in 260ms var(--ux-ease);
 }
 

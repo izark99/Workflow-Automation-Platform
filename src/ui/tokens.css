@@ -90,6 +90,9 @@
   /* Harold Lucian motion (design/harold-lucian/components/core.css) */
   --ux-ease: cubic-bezier(.2,.8,.2,1);
   --ux-spring: cubic-bezier(.34,1.45,.64,1);
+
+  /* The knob of a switch is white in both themes (element 433) */
+  --ux-knob: #ffffff;
 }
 
 :root,
@@ -155,38 +158,4 @@
   --ux-glass-line: rgba(255,255,255,.18);
   --ux-shadow: rgba(0,0,0,.45);
   --ux-shadow-strong: rgba(0,0,0,.72);
-}
-
-/* Aliases of the names of Harold Spatial (Phase 7) for the Harold Lucian tokens (docs/DESIGN.md, "Mapping of the names of Phase 7").
-   They are theme-independent because the --ux-* tokens they point to change with the theme. T11.17 removes them with their last use. */
-:root {
-  --scene-100: var(--ux-page);
-  --scene-200: var(--ux-page);
-  --scene-glow-blue: transparent;
-  --scene-glow-warm: transparent;
-  --surface-100: var(--ux-page);
-  --surface-200: var(--ux-surface);
-  --surface-300: var(--ux-surface-2);
-  --surface-overlay: var(--ux-surface);
-  --border: var(--ux-line);
-  --border-strong: var(--ux-ink-3);
-  --neutral-fill: var(--ux-surface-3);
-  --neutral-fill-hover: color-mix(in srgb, var(--ux-ink) 6%, var(--ux-surface-3));
-  --ink: var(--ux-ink);
-  --ink-muted: var(--ux-ink-2);
-  --primary: var(--ux-accent);
-  --primary-hover: color-mix(in srgb, var(--ux-ink) 14%, var(--ux-accent));
-  --primary-text: var(--ux-accent);
-  --primary-soft: var(--ux-accent-soft);
-  --on-primary: var(--ux-accent-ink);
-  --accent: var(--ux-accent-2);
-  --accent-soft: color-mix(in srgb, var(--ux-accent-2) 14%, transparent);
-  --on-accent: var(--ux-accent-ink);
-  --success: var(--ux-mint);
-  --warning: var(--ux-warn);
-  --danger: var(--ux-danger);
-  --on-danger: var(--ux-accent-ink);
-  --info: var(--ux-accent-2);
-  --scrim: var(--ux-shadow-strong);
-  --thumb: #ffffff;
 }

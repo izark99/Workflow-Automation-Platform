@@ -134,32 +134,21 @@ describe('deferrals are owned by a task of Phase 11', () => {
   });
 });
 
-// The names of Harold Spatial that the code still reads are aliases of the Lucian tokens (docs/DESIGN.md, "Mapping of the names of
-// Phase 7"). T11.17 removes them with their last use.
-describe('the Spatial colour names are aliases of Lucian tokens (T11.3b)', () => {
+// The names of Harold Spatial are gone (T11.17): tokens.css defines none of them, and the code reads none (tokens.test.ts, inventory).
+describe('the Spatial colour names are gone (T11.17)', () => {
   const plain: Record<string, string> = {};
   for (const b of blocks(css)) if (b.selectors.includes(':root') && b.selectors.length === 1) Object.assign(plain, b.decls);
   const light = allTokens('light');
 
-  it('each Spatial colour name is defined once, in plain :root, and points at a --ux-* token (or is transparent / white)', () => {
-    const names = spatial.color.tokens.map((t) => t.name).filter((n) => !/^chart-/.test(n));
-    const bad = names.filter((n) => !(`--${n}` in plain) || !/(--ux-|^transparent$|^#ffffff$)/.test(plain[`--${n}`]!));
-    expect(bad).toEqual([]);
-  });
-
-  it('no Spatial colour name is declared again inside a theme block', () => {
+  it('tokens.css defines no Spatial colour name, in :root or in a theme block', () => {
     const names = new Set(spatial.color.tokens.map((t) => `--${t.name}`));
-    const themed = blocks(css)
-      .filter((b) => b.selectors.some((x) => x.includes('data-theme')))
-      .flatMap((b) => Object.keys(b.decls))
-      .filter((n) => names.has(n) && !/^--chart-/.test(n));
-    expect(themed).toEqual([]);
+    const defined = blocks(css).flatMap((b) => Object.keys(b.decls)).filter((n) => names.has(n) && !/^--chart-/.test(n));
+    expect(defined).toEqual([]);
   });
 
   it('there is no scene: no gradient and no glow in the page', () => {
-    expect(plain['--scene-glow-blue']).toBe('transparent');
-    expect(plain['--scene-glow-warm']).toBe('transparent');
-    expect(light['--scene-100']).toBe('var(--ux-page)');
+    expect(plain).not.toHaveProperty('--scene-glow-blue');
+    expect(light).not.toHaveProperty('--scene-100');
     const global = readFileSync(new URL('./global.css', import.meta.url), 'utf8');
     expect(global).not.toMatch(/gradient\(|body::before/);
     expect(global).toContain('background-color: var(--ux-page)');

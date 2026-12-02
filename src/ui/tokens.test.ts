@@ -150,8 +150,8 @@ describe('Harold tokens: nothing in tokens.css claims to be a Harold token and i
 
 // ---- inventory of the old names ----------------------------------------------------------------------------------------
 
-/** Names of Phases 2 to 6. They stay until T7.17, which removes them and sets OLD_NAMES_IN_USE to an empty list. */
-const OLD_NAME = /^--(color-|font-|radius-(control|step|card)$|size-(button|button-compact|sidebar|step-list|settings|builder-header)$|shadow-popover$)/;
+/** Names of Phases 2 to 6 and the colour names of Harold Spatial (aliases until T11.17, gone now): no file may read one. */
+const OLD_NAME = /^--(ink|ink-muted|primary|primary-hover|primary-text|primary-soft|on-primary|border|border-strong|surface-100|surface-200|surface-300|surface-overlay|neutral-fill|neutral-fill-hover|success|warning|danger|on-danger|info|accent|accent-soft|on-accent|scrim|scene-\d+|scene-glow-(blue|warm))$|^--(color-|font-|radius-(control|step|card)$|size-(button|button-compact|sidebar|step-list|settings|builder-header)$|shadow-popover$)/;
 
 const OLD_NAMES_IN_USE: string[] = [];
 

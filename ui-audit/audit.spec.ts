@@ -39,7 +39,7 @@ async function measure(page: import('@playwright/test').Page): Promise<Finding[]
     }
     for (const [k, n] of small) out.push({ item: 9, what: `text under 12 px: ${k} (${n})` });
     // 2 Spacing: padding, gap and margins that are not on the Harold scale: 4, 8, 12, 16, 24, 32, 48 and 64 px (1 and 2 px are borders and hairlines).
-    const SCALE = [4, 8, 12, 16, 24, 32, 48, 64];
+    const SCALE = [4, 8, 12, 16, 22, 32, 48, 72];
     const off = new Map<string, number>();
     for (const el of Array.from(document.querySelectorAll('body *'))) {
       if (!visible(el) || el.closest('.react-flow__renderer, svg')) continue;
@@ -48,13 +48,13 @@ async function measure(page: import('@playwright/test').Page): Promise<Finding[]
         const v = s[prop];
         if (!v || v === 'normal' || v === 'auto') continue;
         // Negative margins are the ones that pull the 24 px info button into its text line (and React Flow's own); a margin of more
-        // than 64 px is an `auto` margin that pushes a block to the end of a flex column.
+        // than 72 px is an `auto` margin that pushes a block to the end of a flex column.
         const px = Math.abs(parseFloat(v));
-        if (Number.isNaN(px) || px === 0 || px === 1 || px === 2 || px > 64) continue;
+        if (Number.isNaN(px) || px === 0 || px === 1 || px === 2 || px > 72) continue;
         if (!SCALE.includes(px)) off.set(`${name(el)} ${prop}=${px}px`, (off.get(`${name(el)} ${prop}=${px}px`) ?? 0) + 1);
       }
     }
-    for (const [k, n] of off) out.push({ item: 2, what: `off the Harold spacing scale (4, 8, 12, 16, 24, 32, 48, 64): ${k} (${n})` });
+    for (const [k, n] of off) out.push({ item: 2, what: `off the Harold Lucian spacing scale (4, 8, 12, 16, 22, 32, 48, 72): ${k} (${n})` });
     // 3 Alignment: numbers in a table are right-aligned.
     for (const td of Array.from(document.querySelectorAll('td')).filter(visible)) {
       const t = (td.textContent ?? '').trim();
@@ -111,13 +111,16 @@ async function measure(page: import('@playwright/test').Page): Promise<Finding[]
       const all = Array.from(parent.querySelectorAll('button, a[class*="button"], label[class*="search"], input, textarea, select')).filter(isControl).filter(visible);
       return all.length === 1 && all[0] === control;
     }
-    // 10 Motion: transitions at most 260 ms (120 for hover and press, 200 for menus, 260 for dialogs).
+    // 10 Motion: transitions at most 260 ms, and 500 ms inside the ported elements of Harold Lucian.
     const slow = new Map<string, number>();
     for (const el of Array.from(document.querySelectorAll('body *'))) {
       const s = getComputedStyle(el);
       const ds = s.transitionDuration.split(',').map((x) => parseFloat(x) * (x.trim().endsWith('ms') ? 1 : 1000));
       const max = Math.max(...ds, 0);
-      if (max > 260) slow.set(`${name(el)} ${max}ms`, 1);
+      // Inside a ported Lucian element (button, field, checkbox, dropdown, date picker, dialog, toast, tabs, chips, skeleton, pagination,
+      // tooltip) a transition may take up to 500 ms (the spring); everywhere else 260 ms.
+      const ported = el.closest('[class*="_button_"], [class*="_field_"], [class*="_checkbox_"], [class*="_switch_"], [class*="_dropdown_"], [class*="_picker_"], [class*="_dialog_"], [class*="_toast_"], [class*="_tabs_"], [class*="_chip"], [class*="_skeleton_"], [class*="_pagination_"], [class*="_tooltip_"], [class*="_search"]') !== null;
+      if (max > (ported ? 500 : 260)) slow.set(`${name(el)} ${max}ms`, 1);
     }
     for (const k of slow.keys()) out.push({ item: 10, what: `transition over 260 ms: ${k}` });
     // 8 Keyboard: controls reachable (a clickable element that is not a button, link or input and has no tabindex).

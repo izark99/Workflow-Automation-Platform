@@ -26,7 +26,7 @@ describe('the dialog (#436)', () => {
   });
 
   it('the scrim is ux-shadow-strong, and the panel enters on a spring in 500 ms and leaves in 170 ms', () => {
-    expect(rule('.backdrop')).toContain('background: var(--scrim)');
+    expect(rule('.backdrop')).toContain('background: var(--ux-shadow-strong)');
     expect(rule('.dialog')).toMatch(/animation:\s*dialog-in 500ms cubic-bezier\(0\.3, 1\.45, 0\.5, 1\)/);
     expect(rule(".backdrop[data-closing='true'] .dialog")).toMatch(/animation:\s*dialog-out 170ms/);
   });

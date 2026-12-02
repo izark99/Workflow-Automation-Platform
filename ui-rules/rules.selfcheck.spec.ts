@@ -199,18 +199,18 @@ test('font sizes: 11, 17 and 19 px fail; 12, 14, 15, 20 and 28 px pass', async (
   expect(await fontSizes(page)).toEqual([]);
 });
 
-test('the Harold focus ring: no outline fails, a 2 px primary-text outline at 2 px passes, a ring on the box of a field passes', async ({ page }) => {
-  const root = ':root{--primary-text:rgb(26,86,192)}';
+test('the Harold focus ring: no outline fails, a 2 px ux-accent outline at 3 px passes, a ring on the box of a field passes', async ({ page }) => {
+  const root = ':root{--ux-accent:rgb(26,86,192)}';
   await page.setContent(`<!doctype html><html><head><title>t</title><style>${root} button{outline:none}</style></head><body><button>a</button></body></html>`);
   expect((await keyboardFocusRing(page)).length).toBe(1);
-  await page.setContent(`<!doctype html><html><head><title>t</title><style>${root} button:focus-visible{outline:2px solid var(--primary-text);outline-offset:2px}</style></head><body><button>a</button></body></html>`);
+  await page.setContent(`<!doctype html><html><head><title>t</title><style>${root} button:focus-visible{outline:2px solid var(--ux-accent);outline-offset:3px}</style></head><body><button>a</button></body></html>`);
   expect(await keyboardFocusRing(page)).toEqual([]);
-  await page.setContent(`<!doctype html><html><head><title>t</title><style>${root} .box:focus-within{box-shadow:0 0 0 1px var(--primary-text)} input{outline:none}</style></head><body><div class="box"><input aria-label="x"></div></body></html>`);
+  await page.setContent(`<!doctype html><html><head><title>t</title><style>${root} .box:focus-within{box-shadow:0 0 0 1px var(--ux-accent)} input{outline:none}</style></head><body><div class="box"><input aria-label="x"></div></body></html>`);
   expect(await keyboardFocusRing(page)).toEqual([]);
-  await page.setContent(`<!doctype html><html><head><title>t</title><style>:root{--primary-text:rgb(26,86,192);--danger:rgb(179,38,30)} .box:focus-within{box-shadow:0 0 0 1px var(--danger)} input{outline:none}</style></head><body><div class="box"><input aria-label="x" aria-invalid="true"></div></body></html>`);
+  await page.setContent(`<!doctype html><html><head><title>t</title><style>:root{--ux-accent:rgb(26,86,192);--ux-danger:rgb(179,38,30)} .box:focus-within{box-shadow:0 0 0 1px var(--ux-danger)} input{outline:none}</style></head><body><div class="box"><input aria-label="x" aria-invalid="true"></div></body></html>`);
   expect(await keyboardFocusRing(page)).toEqual([]);
-  await page.setContent(`<!doctype html><html><head><title>t</title><style>:root{--primary-text:rgb(26,86,192);--danger:rgb(179,38,30)} .box:focus-within{box-shadow:0 0 0 1px var(--danger)} input{outline:none}</style></head><body><div class="box"><input aria-label="x"></div></body></html>`);
+  await page.setContent(`<!doctype html><html><head><title>t</title><style>:root{--ux-accent:rgb(26,86,192);--ux-danger:rgb(179,38,30)} .box:focus-within{box-shadow:0 0 0 1px var(--ux-danger)} input{outline:none}</style></head><body><div class="box"><input aria-label="x"></div></body></html>`);
   expect((await keyboardFocusRing(page)).length).toBe(1);
-  await page.setContent(`<!doctype html><html><head><title>t</title><style>${root} button:focus-visible{outline:3px solid var(--primary-text);outline-offset:2px}</style></head><body><button>a</button></body></html>`);
+  await page.setContent(`<!doctype html><html><head><title>t</title><style>${root} button:focus-visible{outline:3px solid var(--ux-accent);outline-offset:3px}</style></head><body><button>a</button></body></html>`);
   expect((await keyboardFocusRing(page)).length).toBe(1);
 });
