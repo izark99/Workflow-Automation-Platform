@@ -34,8 +34,8 @@
   height: var(--control-md);
   padding: 0 12px;
   border-radius: var(--radius-md);
-  background: var(--primary-soft);
-  color: var(--primary-text);
+  background: var(--ux-accent-soft);
+  color: var(--ux-accent);
   font-size: 14px;
   font-weight: 600;
 }
@@ -47,22 +47,22 @@
 }
 
 .chipError {
-  background: var(--surface-300);
-  color: var(--danger);
+  background: var(--ux-surface-2);
+  color: var(--ux-danger);
 }
 
 .now {
   margin: 0;
   font-size: 12px;
   line-height: 16px;
-  color: var(--ink-muted);
+  color: var(--ux-ink-2);
 }
 
 .error {
   margin: 0;
   font-size: 12px;
   line-height: 16px;
-  color: var(--danger);
+  color: var(--ux-danger);
 }
 
 .tip {

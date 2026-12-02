@@ -25,7 +25,7 @@
   text-align: center;
   font-size: 13px;
   line-height: 20px;
-  color: var(--ink-muted);
+  color: var(--ux-ink-2);
 }
 
 /* The one scrolling region: the page is centred when it is smaller than the region and scrolls when it is larger. A drag pans it. */
@@ -34,7 +34,7 @@
   min-height: 0;
   overflow: auto;
   display: flex;
-  border: 1px solid var(--border);
+  border: 1px solid var(--ux-line);
   border-radius: var(--radius-sm);
   scroll-behavior: auto;
   overscroll-behavior: contain;

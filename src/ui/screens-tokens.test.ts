@@ -70,6 +70,22 @@ const FILES = [
   './builder/forms/unpivot-form.tsx',
   './builder/settings-panel.tsx',
   './builder/settings-panel.module.css',
+  // T11.16b Parts of Phases 4 to 10 in and around the panel
+  './builder/analyze/analysis-panel.module.css',
+  './builder/analyze/analysis-panel.tsx',
+  './builder/parameter-control/bind.tsx',
+  './builder/parameter-control/parameter-control.module.css',
+  './builder/parameter-control/parameter-control.tsx',
+  './builder/parameters-panel.tsx',
+  './builder/parameters-panel.module.css',
+  './builder/step-preview.tsx',
+  './builder/step-preview.module.css',
+  './builder/preview-dialog.tsx',
+  './builder/print-preview.tsx',
+  './builder/print-preview.module.css',
+  './builder/print-zoom-view.tsx',
+  './builder/print-zoom-view.module.css',
+  './builder/builder-dialogs.tsx',
 ];
 
 describe('the screens use Harold Lucian tokens only', () => {
