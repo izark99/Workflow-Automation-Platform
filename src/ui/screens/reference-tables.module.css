@@ -56,18 +56,18 @@
   box-sizing: border-box;
   min-height: 56px;
   padding: 0 12px;
-  border: 1px solid var(--border-strong);
+  border: 0;
   border-radius: var(--radius-md);
-  background: var(--surface-overlay);
-  color: var(--ink);
+  background: var(--ux-surface);
+  box-shadow: var(--shadow-sm); /* the hairline is in it */
+  color: var(--ux-ink);
   font-weight: 500;
   text-decoration: none;
 }
 
 .item[aria-current='true'] {
-  /* A 2 px frame without a 2 px border, so the text does not move when a table is selected. */
-  border-color: var(--primary-text);
-  box-shadow: inset 0 0 0 1px var(--primary);
+  /* A 2 px ring without a border, so the text does not move when a table is selected. */
+  box-shadow: inset 0 0 0 2px var(--ux-accent);
 }
 
 .itemClip {
@@ -80,7 +80,7 @@
   font-size: 12px;
   line-height: 18px;
   font-weight: 500;
-  color: var(--ink-muted);
+  color: var(--ux-ink-2);
 }
 
 .detail {
@@ -96,7 +96,7 @@
   gap: 12px;
   min-height: 40px;
   padding: var(--space-4) var(--space-5);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--ux-line);
 }
 
 .headText {
@@ -127,7 +127,7 @@
 
 .notes {
   padding: var(--space-3) var(--space-5);
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--ux-line);
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -137,11 +137,11 @@
   margin: 0;
   font-size: 13px;
   line-height: 20px;
-  color: var(--ink-muted);
+  color: var(--ux-ink-2);
 }
 
 .gridWrap {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--ux-line);
 }
 
 .cellInput {
@@ -151,14 +151,14 @@
   height: var(--control-sm); /* a dense row: 36 px plus its divider */
   padding: 0 12px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--border-strong);
-  background: var(--surface-overlay);
-  color: var(--ink);
+  border: 1px solid var(--ux-ink-3);
+  background: var(--ux-surface);
+  color: var(--ux-ink);
   font: 400 14px var(--family-sans);
 }
 
 .cellInput[aria-invalid='true'] {
-  border-color: var(--danger);
+  border-color: var(--ux-danger);
 }
 
 .pager {
@@ -167,20 +167,20 @@
   align-items: center;
   gap: 12px;
   padding: var(--space-3) var(--space-5);
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--ux-line);
 }
 
 .dirty {
   font-size: 12px;
   font-weight: 700;
-  color: var(--ink-muted);
+  color: var(--ux-ink-2);
 }
 
 .dialogBody {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  color: var(--ink);
+  color: var(--ux-ink);
 }
 
 .headerActions {
@@ -193,7 +193,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  color: var(--ink);
+  color: var(--ux-ink);
 }
 
 .colsList {
@@ -231,7 +231,7 @@
   gap: 4px;
   font-size: 13px;
   line-height: 20px;
-  color: var(--ink-muted);
+  color: var(--ux-ink-2);
 }
 
 /* The notice of a linked table: the quiet warning and the button that opens the draft. */

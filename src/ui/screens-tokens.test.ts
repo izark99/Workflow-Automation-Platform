@@ -16,6 +16,12 @@ const FILES = [
   './parameter-inputs.module.css',
   './screens/run.tsx',
   './parameter-inputs.tsx',
+  // T11.13 Reference tables
+  './screens/reference-tables.module.css',
+  './screens/ref-import.module.css',
+  './screens/reference-tables.tsx',
+  './screens/ref-import-dialog.tsx',
+  './screens/ref-link-dialog.tsx',
 ];
 
 describe('the screens use Harold Lucian tokens only', () => {
