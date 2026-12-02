@@ -24,13 +24,14 @@ test('a badge is a 22 px capsule, a chip is a 32 px pill with a check when selec
   expect(b).toEqual({ h: 22, radius: '999px', bg: 'rgba(11, 106, 132, 0.12)' });
   const tab = page.getByRole('tab', { selected: true }).first();
   // Tabs of Harold Lucian: a thumb (a white card) slides under the selected tab, which is in the ink colour.
-  const look = await tab.evaluate((el) => {
+  // The thumb is placed after the fonts load and slides with a spring: wait until it is under the tab.
+  const measure = () => tab.evaluate((el) => {
     const thumb = el.parentElement!.querySelector('[class*="_thumb_"]')!;
     const t = thumb.getBoundingClientRect();
     const r = el.getBoundingClientRect();
     return { color: getComputedStyle(el).color, h: el.getBoundingClientRect().height, thumbBg: getComputedStyle(thumb).backgroundColor, overlaps: Math.abs(t.left - r.left) < 1 && Math.abs(t.right - r.right) < 1 };
   });
-  expect(look).toEqual({ color: 'rgb(22, 21, 27)', h: 32, thumbBg: 'rgb(255, 255, 255)', overlaps: true });
+  await expect.poll(measure).toEqual({ color: 'rgb(22, 21, 27)', h: 32, thumbBg: 'rgb(255, 255, 255)', overlaps: true });
   await page.goto('/flows');
   const chips = page.getByRole('group').getByRole('button', { pressed: true });
   await expect(chips.first()).toBeVisible();

@@ -30,6 +30,14 @@ const FILES = [
   './screens/admin-settings.tsx',
   './session/idle-gate.module.css',
   './session/idle-gate.tsx',
+  // T11.15 Builder frame and canvas
+  './builder/builder.module.css',
+  './builder/builder-screen.tsx',
+  './builder/canvas.tsx',
+  './builder/step-card.tsx',
+  './builder/step-list.tsx',
+  './builder/zoom-controls.tsx',
+  './builder/arrange/selection-toolbar.tsx',
 ];
 
 describe('the screens use Harold Lucian tokens only', () => {

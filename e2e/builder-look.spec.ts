@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 // T7.15: the builder frame and the canvas on the Harold look (light theme values).
-test('a step card is 240 x 56 px on surface-overlay with radius-md; the selected card has a 2 px primary-text ring and keeps its size', async ({ page }) => {
+test('a step card is 240 x 56 px on ux-surface with radius-md and no border; the selected card has a 2 px accent ring and keeps its size', async ({ page }) => {
   await page.goto('/flows/flow-timesheet/versions/4');
   const card = page.locator('.react-flow__node').first();
   await expect(card).toBeVisible();
@@ -13,7 +13,7 @@ test('a step card is 240 x 56 px on surface-overlay with radius-md; the selected
   });
   expect(look.bg).toBe('rgb(255, 255, 255)');
   expect(look.radius).toBe('12px');
-  expect(look.border).toBe('1px');
+  expect(look.border).toBe('0px'); // the hairline is in the shadow (T11.15)
   await card.click();
   const selected = await inner.evaluate((el) => ({ w: el.getBoundingClientRect().width, h: el.getBoundingClientRect().height, ring: getComputedStyle(el).boxShadow }));
   expect(selected.ring).toContain('rgb(11, 106, 132) 0px 0px 0px 2px');

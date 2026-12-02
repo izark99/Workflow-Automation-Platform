@@ -34,13 +34,14 @@ test('the list is on ux-surface with shadow-lg, opens in 450 ms and closes in 12
   expect(look.duration).toBe('0.45s');
   const selected = list.getByRole('option', { selected: true });
   expect(await selected.evaluate((el) => getComputedStyle(el).color)).toBe('rgb(11, 106, 132)');
-  const placement = await selected.evaluate((el) => {
+  // The list scales in for 450 ms: measure after it has settled.
+  const placement = () => selected.evaluate((el) => {
     const svg = el.querySelector('svg')!;
     const s = svg.getBoundingClientRect();
     const r = el.getBoundingClientRect();
     return { checkAtEnd: r.right - s.right < 16, count: el.querySelectorAll('svg').length };
   });
-  expect(placement).toEqual({ checkAtEnd: true, count: 1 });
+  await expect.poll(placement).toEqual({ checkAtEnd: true, count: 1 });
   // Closing: the list stays for its 120 ms exit, with data-closing, and is then gone.
   const leaving = page.locator(`[id="${await list.getAttribute('id')}"]`);
   await page.keyboard.press('Escape');
