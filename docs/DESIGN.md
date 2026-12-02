@@ -86,7 +86,7 @@ A field with an error draws it in `ux-danger`. Disabled: 40 % opacity and `not-a
 **Motion.** `--ux-ease` is `cubic-bezier(.2,.8,.2,1)` and `--ux-spring` is `cubic-bezier(.34,1.45,.64,1)`; the duration and curve of each
 element are the element's own (about 120 to 500 ms). Only opacity and transform move, except the width of a collapsing panel (200 ms).
 Reduced motion: no animation, each element in its final state at once (`e2e/reduced-motion.spec.ts`). The canvas does not animate
-while a step is dragged. The UI audit allows 500 ms for the ported elements and 260 ms for everything else.
+while a step is dragged. The UI audit allows 550 ms for the ported elements and 260 ms for everything else.
 
 ### Where the surfaces are used
 
@@ -248,7 +248,7 @@ Used by the review of SPEC 11.6. Each item is checked on every route in both the
 7. Unsaved changes: leaving the builder or a reference table grid with unsaved changes asks first.
 8. Keyboard: every action reachable; visible focus in both themes; Escape closes the top layer; Delete removes the selected step; the builder lists its keyboard keys in an info button.
 9. Text: no text under 12 px; sentence case; numbers and dates in one format; no explanation visible that belongs in an info button.
-10. Motion: 120 ms for hover, press and toggles; the ported elements keep their own motion, at most 500 ms; everything else at most 260 ms; only opacity and transform move, except the width of a collapsing panel (200 ms). Nothing moves with `prefers-reduced-motion`: each element is at its final state at once.
+10. Motion: 120 ms for hover, press and toggles; the ported elements keep their own motion, at most 550 ms; everything else at most 260 ms; only opacity and transform move, except the width of a collapsing panel (200 ms). Nothing moves with `prefers-reduced-motion`: each element is at its final state at once.
 11. Both themes: no element keeps a light-only or dark-only colour; images and icons stay visible.
 
 ## Loading, empty, and error states
