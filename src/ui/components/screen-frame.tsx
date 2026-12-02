@@ -6,7 +6,7 @@ export function ScreenFrame({ breadcrumb, title, subtitle, action, children }: {
   return (
     <>
       <PageHeader breadcrumb={breadcrumb} title={title} subtitle={subtitle} action={action} />
-      <div data-first-block style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+      <div data-first-block style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
         {children}
       </div>
     </>

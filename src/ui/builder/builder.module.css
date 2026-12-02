@@ -157,12 +157,6 @@
   padding: var(--space-2) var(--space-1) var(--space-1);
 }
 
-.stepButton {
-  justify-content: flex-start;
-  width: 100%;
-  cursor: grab;
-}
-
 .canvas {
   position: relative;
   flex: 1;

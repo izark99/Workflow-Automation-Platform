@@ -257,6 +257,15 @@
 .block {
   width: 100%;
   justify-content: flex-start;
+  padding-inline: var(--space-2); /* "Remove duplicates" fits the 184 px step list with its icon (UI_AUDIT_P11, finding 1) */
+}
+
+.block.sm {
+  padding-inline: var(--space-2);
+}
+
+.block .label {
+  gap: var(--space-1);
 }
 
 .icon {

@@ -129,7 +129,7 @@ function Content() {
           <p className={styles.note}>{t('dev.buttonsNote')}</p>
         </Card>
         <Card title={t('dev.fields')}>
-          <div className={styles.row} style={{ gap: 24, alignItems: 'flex-end' }}>
+          <div className={styles.row} style={{ gap: 'var(--space-5)', alignItems: 'flex-end' }}>
             <div style={{ width: 240 }}>
               <Field label={t('dev.demo.newColumnName')} defaultValue="OT flag" />
             </div>
@@ -192,7 +192,7 @@ function Content() {
           <EmptyState title={t('dev.demo.noFlowsYet')} text={t('dev.demo.createYourFirstFlow')} action={<Button>{t('dev.demo.createFlow')}</Button>} />
         </Card>
         <Card title={t('dev.panels')}>
-          <div className={styles.row} style={{ alignItems: 'flex-start', gap: 24 }}>
+          <div className={styles.row} style={{ alignItems: 'flex-start', gap: 'var(--space-5)' }}>
             <RailDemo id="demo-rail-open" initiallyCollapsed={false} label={t('dev.demo.panelOpen')} />
             <RailDemo id="demo-rail-collapsed" initiallyCollapsed label={t('dev.demo.panelCollapsed')} />
           </div>

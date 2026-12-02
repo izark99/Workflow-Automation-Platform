@@ -43,3 +43,20 @@ test('the canvas is on the scene: it has no fill of its own (the dots, edges and
   const flow = await page.locator('.react-flow').evaluate((el) => getComputedStyle(el).backgroundColor);
   expect(flow).toBe('rgba(0, 0, 0, 0)');
 });
+
+// T11.19 (UI_AUDIT_P11, finding 1): the label of every step button of the list fits its button, with the icon and some air on the right.
+test('every button of the step list shows its whole label with room on the right', async ({ page }) => {
+  await page.goto('/flows/flow-timesheet/versions/4');
+  await expect(page.locator('.react-flow__node').first()).toBeVisible();
+  const tight = await page.locator('#builder-steps button[draggable="true"]').evaluateAll((buttons) =>
+    buttons.flatMap((b) => {
+      const range = document.createRange();
+      range.selectNodeContents(b);
+      const text = Array.from(b.childNodes).filter((n) => n.nodeType === 3 || (n as Element).tagName !== 'svg').pop()!;
+      range.selectNodeContents(text);
+      const room = b.getBoundingClientRect().right - range.getBoundingClientRect().right;
+      return room < 8 ? [`${b.textContent}: ${Math.round(room)} px`] : [];
+    }),
+  );
+  expect(tight).toEqual([]);
+});
