@@ -51,6 +51,8 @@ export function Button({ variant = 'secondary', size = 'md', busy = false, morph
   const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>): void => {
     props.onKeyDown?.(e);
     if (!icon || e.key !== 'Escape' || e.defaultPrevented) return;
+    // A button that has opened a menu or a popover shows no tooltip, so Escape belongs to that layer, not to the tooltip.
+    if (e.currentTarget.getAttribute('aria-expanded') === 'true') return;
     if (Number(getComputedStyle(e.currentTarget, '::after').opacity) > 0) {
       e.preventDefault();
       setTipOff(true);

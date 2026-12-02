@@ -32,6 +32,7 @@ describe('the tooltip (#437)', () => {
     expect(rule(tip, ".tip[data-tip-near]:hover::after")).toContain('transition-delay: 0ms');
     expect(rule(tip, '.tip:focus-visible::after')).toContain('opacity: 1');
     expect(rule(tip, ".tip[data-tooltip-off]::after")).toContain('opacity: 0');
+    expect(rule(tip, ".tip[aria-expanded='true']::after")).toContain('opacity: 0');
   });
 
   it('reduced motion shows and hides it at once', () => {

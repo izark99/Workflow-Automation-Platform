@@ -48,6 +48,12 @@
   transition-delay: 0ms;
 }
 
+/* A button that has opened a menu or a popover shows no tooltip: the layer is the answer, and Escape closes the layer. */
+.tip[aria-expanded='true']::after {
+  opacity: 0;
+  transition-delay: 0ms;
+}
+
 /* Escape hides it until the pointer or the focus leaves. */
 .tip[data-tooltip-off]::after {
   opacity: 0;

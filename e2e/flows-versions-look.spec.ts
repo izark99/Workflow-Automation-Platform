@@ -26,3 +26,13 @@ test('the versions screen shows the state of each version as a badge with an ico
   const segment = await page.locator('main [class*="segment"]').first().evaluate((el) => ({ radius: getComputedStyle(el).borderTopLeftRadius, h: el.getBoundingClientRect().height }));
   expect(segment).toEqual({ radius: '12px', h: 64 });
 });
+
+// T11.11: the timeline of the versions is a ux-surface card with shadow-sm and no border of its own; a draft segment is dashed.
+test('the timeline card has no border and the segment in effect is the accent', async ({ page }) => {
+  await page.goto('/flows/flow-timesheet/versions');
+  const card = page.locator('main [class*="timelineCard"]').first();
+  await expect(card).toBeVisible();
+  expect(await card.evaluate((el) => ({ border: getComputedStyle(el).borderTopWidth, bg: getComputedStyle(el).backgroundColor, radius: getComputedStyle(el).borderTopLeftRadius }))).toEqual({ border: '0px', bg: 'rgb(255, 255, 255)', radius: '22px' });
+  const inEffect = page.locator('main [class*="inEffect"]').first();
+  expect(await inEffect.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(11, 106, 132)');
+});

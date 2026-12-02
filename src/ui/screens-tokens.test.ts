@@ -1,0 +1,21 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+// Phase 11: the style files of the screens name Harold Lucian tokens only. The list grows with every screen task (T11.11 to T11.16);
+// T11.17 makes the inventory test of tokens.test.ts cover every file and removes the aliases.
+const OLD = /var\(--(ink|ink-muted|primary|primary-hover|primary-text|primary-soft|on-primary|border|border-strong|surface-100|surface-200|surface-300|surface-overlay|neutral-fill|neutral-fill-hover|success|warning|danger|on-danger|info|accent|accent-soft|on-accent|scrim|scene-\d+)\)/;
+
+const FILES = [
+  // T11.11 Flows and Versions
+  './screens/flows.module.css',
+  './screens/versions.module.css',
+  './screens/flows.tsx',
+  './screens/versions.tsx',
+];
+
+describe('the screens use Harold Lucian tokens only', () => {
+  it.each(FILES)('%s has no old token name', (f) => {
+    const text = readFileSync(new URL(f, import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(text.match(OLD)?.[0]).toBeUndefined();
+  });
+});

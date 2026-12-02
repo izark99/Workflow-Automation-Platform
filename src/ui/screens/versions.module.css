@@ -1,4 +1,4 @@
-/* The timeline of versions: one segment per version. The version in effect is the primary fill; a draft is a dashed outline (Ember is kept for the Draft badge). */
+/* The timeline of versions: one segment per version. The version in effect is the ux-accent fill; a draft is a dashed outline (Ember is kept for the Draft badge). */
 .bar {
   display: flex;
   gap: var(--space-1);
@@ -10,8 +10,8 @@
   height: 64px;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
-  background: var(--surface-300);
-  color: var(--ink-muted);
+  background: var(--ux-surface-2);
+  color: var(--ux-ink-2);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -29,14 +29,14 @@
 }
 
 .inEffect {
-  background: var(--primary);
-  color: var(--on-primary);
+  background: var(--ux-accent);
+  color: var(--ux-accent-ink);
 }
 
 .draft {
-  border: 1px dashed var(--border-strong);
-  background: var(--surface-300);
-  color: var(--ink);
+  border: 1px dashed var(--ux-ink-3);
+  background: var(--ux-surface-2);
+  color: var(--ux-ink);
 }
 
 .axis {
@@ -44,7 +44,7 @@
   gap: var(--space-1);
   margin-top: var(--space-2);
   font: 400 12px/16px var(--family-sans);
-  color: var(--ink-muted);
+  color: var(--ux-ink-2);
 }
 
 .axis span {
@@ -58,8 +58,8 @@
   margin: var(--space-3) 0 0;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
-  background: var(--surface-300);
-  color: var(--ink);
+  background: var(--ux-surface-2);
+  color: var(--ux-ink);
 }
 
 .list {
@@ -81,13 +81,12 @@
   flex-wrap: wrap;
 }
 
-/* The timeline sits in a card of its own: glass, radius-lg, space-5 padding. */
+/* The timeline sits in a card of its own: ux-surface, shadow-sm (the hairline is in it), radius-lg, space-5 padding. */
 .timelineCard {
   min-width: 0;
   padding: var(--space-5);
-  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  background: var(--surface-200);
+  background: var(--ux-surface);
   box-shadow: var(--shadow-sm);
 }
 
