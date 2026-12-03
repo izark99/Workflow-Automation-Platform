@@ -1402,3 +1402,23 @@ Measured with `npm run build` (the plain build, files of `dist/assets/`) at the 
 | JavaScript, 6 files | 4 576 283 bytes (1 222 739 gzip) | 4 585 759 bytes (1 225 906 gzip) | +9 476 (+3 167 gzip) |
 
 The CSS grows by about 19 %: the 17 ported elements carry their own motion and states. The JavaScript grows by 0.2 %: the ports are small React components and the engine did not change. No dependency was added (`package.json` is the same as on `main`).
+
+## D159 Phase 12 plan: List columns, quick choice of required columns, minimum button width
+
+Harold asked (3 Dec 2026) for three things; SPEC 19 and the Phase 12 tasks of `PROGRESS.md` record them. Choices made by the plan, not asked, each in "Needs Harold" with its default:
+
+- The List columns step is a node, not a new output of the Input step. A node can read any step, goes through the same flow, preview, Output and version rules as the others, and needs no change to the Input settings. It reads the schema, not the rows. It adds a node type, so a definition that holds it is `schemaVersion` 7, as the steps of Phase 8 made version 4; that is the only change to the engine's flow files, and the acceptance flow stays at 1.
+- Correction of Harold (3 Dec 2026): the columns of an Input step get three modes, not two quick buttons: all columns (follows the file), a chosen list, a left-out list. The earlier plan (buttons that fill the list once, no saved mode) is dropped. The mode "all" checks nothing and follows the file; the person chose it.
+- Harold decided that "chosen" and "except" are mirrors: chosen reads only the listed columns (and each must exist), except leaves the listed columns out. So an old list `expect`, which also passed on the other columns, now leaves them out. Harold was asked and chose this over keeping the old behaviour with a switch. It changes the data of old flows that use a column outside their list; no migration can fix a flow definition, so the upgrade note in `docs/DEPLOY.md` and the log name it, and the tests that depended on the old behaviour are changed on purpose. `expect` keeps its name; only `exclude` (the new list) makes a definition `schemaVersion` 7. The acceptance flow has no list and is unchanged.
+- Switching modes keeps both lists in the form and saves only the active one, so a click never loses a typed list; this removes the need for an Undo toast.
+- The minimum button width is 64 px at 40 px and 56 px at 32 px, a token, never below the measured width of "Xoá" (Harold's reference; it is about 58 px at 40 px with its padding; the button "Mở" is the one that is too narrow now). 64 keeps the buttons in a row of dialog actions of equal weight without making "OK" look wide. Icon-only buttons, the morph circle, the info button and full-width buttons are exempt.
+- Phase 12 follows Phase 11 and starts when its pull request is merged.
+
+## D160 Phase 12: the answers of Harold to the open choices
+
+Asked on 3 Dec 2026 (Harold's rule from that day: a choice that must be settled is asked, it does not go to "Needs Harold"):
+
+- List columns output: two columns, `Position` and `Column name`; no type column.
+- List columns reads the columns of any step that is connected, not only an Input file step.
+- The step is in the group Quality of the step list and uses an icon that is already in the Harold set (the build's choice, small and easy to change; not a data choice).
+- The minimum width of a button was left to the plan by Harold: 64 px at 40 px high and 56 px at 32 px high, never below the measured width of "Xoá".

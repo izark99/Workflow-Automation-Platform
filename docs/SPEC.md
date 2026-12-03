@@ -126,7 +126,7 @@ preview of its first 100 rows.
 
 | Node | What it does | Main settings |
 | --- | --- | --- |
-| Input file | Loads one sheet of an xlsx file, or a csv file | Sheet, header row, rows to skip, fill down merged cells, add a row number column. From Phase 6: first and last column, a stop rule, rows to ignore, the columns the file must have (section 13.2) |
+| Input file | Loads one sheet of an xlsx file, or a csv file | Sheet, header row, rows to skip, fill down merged cells, add a row number column. From Phase 6: first and last column, a stop rule, rows to ignore, the columns the file must have (section 13.2; from Phase 12 with three modes: all columns, a list, all except a list; section 19.2) |
 | Column mapping | Selects, renames, and types columns in one grid | One grid row per source column: keep or drop, new name, data type. The grid accepts a paste from Excel |
 | Filter | Keeps rows that match a condition. Can send the other rows to a second output | Condition expression |
 | Formula column | Adds or replaces a column from an expression | Column name, expression |
@@ -144,6 +144,7 @@ preview of its first 100 rows.
 | Clean text | From Phase 8: tidies text columns | Columns, trim, spaces, case, remove Vietnamese marks |
 | Check | From Phase 8: tests rules on every row. Rows that fail go to a second output with the rule and the message | Rules (a condition and a message) |
 | Compare | From Phase 8: compares two tables by key: rows added, removed, changed | Key columns, columns to compare |
+| List columns | From Phase 12: lists the column names of the table that comes in, one row per column (section 19.1) | None |
 | SQL | Runs free SQL on the nodes before it | SQL text |
 
 ## 6. Formula language
@@ -242,6 +243,7 @@ fixed values in the flow.
 | 9. Print layout and linked reference tables | Section 16 | The same gates pass in one clean run, with migration 21 applied from zero; the acceptance flow and `testcase/` are unchanged |
 | 10. Print preview zoom and Output with several sheets | Section 17 | The same gates pass in one clean run; no migration; the acceptance flow and `testcase/` are unchanged |
 | 11. Harold Lucian design system | Section 18 | The same gates pass in one clean run, with no change to `src/engine/`, `src/store/`, `supabase/` and the flow file |
+| 12. List columns step, three modes for the columns of an Input step, minimum button width | Section 19 | The same gates pass in one clean run; no migration; no change to `src/store/` and `supabase/`; the acceptance flow and `testcase/` are unchanged |
 
 ## 11. Phase 4 additions
 
@@ -1047,3 +1049,98 @@ A file with that line is exempt from the tests of raw sizes, radii and shadows (
   the spacing scale of 18.2, the focus ring (2 px `ux-accent` with a 3 px offset), and axe.
 - The Pages build stays under its size limit with the new CSS and script; the size of the app's CSS and JS before and after is written in `docs/DECISIONS.md`.
   `npm run test:acceptance:pages` passes.
+
+## 19. Phase 12 additions
+
+Phase 12 adds one step, three modes for the columns of an Input step and one rule for buttons. It adds no migration and no table, does not edit `src/store/` or
+`supabase/`, and adds no dependency. Everything in sections 1 to 18 still holds. The acceptance flow, both datasets, `flows/monthly-timesheet.flow.json` and
+`testcase/` are not edited, the normal xlsx and csv output is not changed, and the drag budgets of section 13.1 still hold. Of `src/engine/` only the new step,
+its registration, the flow version (19.1) and the reading of an input file (19.2) change.
+
+### 19.1 The List columns step
+
+Request of Harold (3 Dec 2026): "a step that gets the list of all the column names of the configured input file".
+
+1. **What it does.** A step "List columns" has one input and one output. Its output is a table with one row for each column of the table that comes in,
+   in the order of the columns. It has two columns: `Position` (a whole number, 1 for the first column) and `Column name` (the name exactly as it is,
+   with the case and the spaces). It reads the names only, never the rows, so it is as fast on a file of 100,000 rows as on a file of 5 rows.
+2. **Where it is used.** Connected to an Input file step it lists the columns of the file as the step reads it (the sheet, the header row, the region and
+   the settings of section 13.2 applied; a column added by "add a row number column" is included, a column outside the region is not). Connected to any other
+   step it lists the columns that this step produces. The output can go to any step (Output, Filter, Lookup / Join, Compare, Check) like any other table.
+3. **No settings.** The step has no setting, so there is nothing to bind to a parameter. The Configure tab says so in one line and says what the output has.
+   The step name can be edited like any other.
+4. **The columns are read when the flow runs.** For a flow run on a Run screen the list is that of the file that was chosen for the run, so a run on a
+   file with another set of columns gives another list. A step with no input connected stops the run with a message that says to connect it; a test file
+   that is not chosen on the Test tab shows the message of the other steps ("Choose a test file").
+5. **Names with special characters.** Names with quotes, accents, Vietnamese marks, commas, brackets or only spaces are listed unchanged, in the preview and
+   in the xlsx and csv output. A name that is empty or repeated in the file is listed as the file gives it after the Input step's own naming rule (section 13.2);
+   this step adds no rule.
+6. **The step list and the card.** The step is in the group Quality of the step list (with Check and Compare), has a card, an icon of the Harold set, a Test tab
+   with the preview, help behind an info button, and catalog keys in English and Vietnamese.
+7. **Version.** A flow that holds a List columns step (or an Input step in the mode "all except", 19.2) is saved as `schemaVersion` 7 and older definitions (1 to 6) load and run unchanged, as in Phases 8 to 10.
+   `FLOW_SCHEMA_VERSION` becomes 7. The acceptance flow stays at 1.
+
+### 19.2 Three modes for the columns of an Input step
+
+Request of Harold (3 Dec 2026, corrected the same day): the columns the file must have (section 13.2, point 2) become three modes: **all columns (follows the file)**, **a list
+that is chosen**, **a list that is left out**.
+
+1. **The choice.** The Configure tab of an Input file step has a segmented choice "Columns" with three modes, in this order:
+   - **All columns** (the default; follows the file). Every column that the step reads is passed on, whatever the file has, and nothing is checked. A file that gets a new
+     column, or loses one, runs without a change to the step. This is the step as it works today with no list.
+   - **Chosen columns.** A list of column names. The file must contain each of them (case does not matter, order does not matter). When the file lacks one, the run stops
+     before any step runs and says which are missing and which columns the file has instead (the message of section 13.2). **Only the chosen columns are read into the table
+     of the step**, in the order of the file; every other column is left out. This is the mirror of "All columns except".
+     **Change for existing flows (decided by Harold, 3 Dec 2026):** until Phase 11 a list `expect` also passed on the other columns. From Phase 12 a step that has a list `expect`
+     passes on only those columns, so a later step that used another column of the file now stops with the message "Column ... does not exist in the input of this step".
+     The setting keeps its name (`expect`) and its place; the Input form shows an old step in the mode "Chosen columns". `docs/DEPLOY.md` says so for the upgrade.
+   - **All columns except.** A list of column names that are left out. Every other column is passed on, so a column that is added to the file later follows the file. A
+     name of the list that the file does not have is not an error (nothing is left out for it); the form says "not in the test file" beside it when a test file is
+     chosen. The left-out columns are not read into the table of the step, so no later step, no preview and no output has them.
+2. **Helping the choice.** In the two list modes the person adds names from the columns of the test file (read as the step reads it now, without the list itself) or types
+   a name, and each name can be removed, as the list of section 13.2 allows today. With no test file the person types the names, and the form says that choosing needs a test
+   file, with the message that is already used ("Choose a test file ..."). A button "Add all columns of the test file" fills the list of **Chosen columns** in one click (a
+   snapshot of the names; it is an ordinary list afterwards). The form keeps the list of each of the two modes while the person switches between them, so no list is lost
+   by a click; only the list of the mode that is selected is saved.
+3. **What is saved.** Mode "all": nothing (no list). Mode "chosen": the list `expect` (same name as before, new meaning above). Mode "except": a new list `exclude`, and the step is read as such by the
+   engine (`src/engine/input/load.ts`, xlsx and csv alike, the same table whichever way the file is read). A step never holds both lists: the form saves only the active one.
+   A definition that holds `exclude` is `schemaVersion` 7 (19.1, point 7); a definition with `expect` or none keeps its version, so a flow that does not use "except" keeps its version. The lists do not take a parameter (section 13.3 stays as it is). Names are matched without regard to case, as `expect` is.
+4. **"Except" and the other settings.** The left-out columns are removed after the header row is read and the names are made (so "except" works on the names that the step would
+   give), before "fill down merged cells" and the row number column; "fill down" or "rows to ignore" that name a left-out column is an error at run time that says so.
+   Leaving out every column is an error that says so ("The step would have no column ...").
+5. **The analysis of a sample file** keeps proposing a list of columns (section 13.2, point 3); "Apply to the step" puts it in the mode "Chosen columns". The list is the columns whose header cell is filled, so a column with an empty header is left out once it is applied; the analysis panel says so in its line for the list.
+6. A published version is read-only, so the choice and the lists are disabled there.
+
+### 19.3 A minimum width for buttons
+
+Request of Harold (3 Dec 2026): buttons have a minimum width, about the width of the word "Xoá", so a button with a short label is not too narrow.
+
+1. **The rule.** A button that holds a text label is never narrower than the button "Xoá" (the natural width of that label with the padding of the size, about 58 px at 40 px high); the build uses 64 px as the minimum at 40 px high and 56 px at 32 px high (a test checks that each is at least the measured width of "Xoá"). A button that holds a text label is at least 64 px wide at 40 px high and at least 56 px wide at 32 px high; a label that is longer is as wide as it needs,
+   with the padding of the size as before. The label is centred. The value is a token of the app (the default of "Needs Harold"), not a number in a component.
+2. **Exempt.** The icon-only button (square, its own size), the circle of the morph, the info button of 24 px, a button that is `block` (full width), and the controls
+   that are not buttons (tabs, chips, segmented switches, menu items). The 48 px buttons of the sign-in screens already have a longer label.
+3. **Where it matters.** "Mở" (the Open button of the lists, which is too narrow now), "Xoá", "Lưu", "Huỷ", "Sửa", "OK", "Up", "Undo" and similar short labels, in the toolbars, the dialogs, the tables and the toasts, in both languages and in
+   the pseudo-locale. Nothing else about a button changes: heights, radius, padding, focus ring and motion keep their values.
+
+### 19.4 What does not change
+
+- Flows, versions, runs, permissions, reference tables, texts and files behave as before; a flow that has no List columns step keeps its `schemaVersion`.
+- The Phase 11 look, the tokens (an added token follows the naming of `tokens.css`), the type, the motion and the control heights.
+- A step in the mode "all columns" is read exactly as before. A step with a list `expect` is read as "chosen columns", which now leaves the other columns out (19.2, point 1). The acceptance flow has no list, so it is unchanged.
+- No change to `src/store/`, `supabase/`, the migrations (still 1 to 21), `flows/` and `testcase/`.
+
+### 19.5 Gates for Phase 12
+
+- G1 has a generated flow Input file, List columns, Output run through the real engine in Chromium for an xlsx file and a csv file, with a region, a header row that is not
+  the first, a row number column, Vietnamese names, names with quotes and with only spaces, and 100 columns; the expected rows are computed in the test by a plain loop,
+  never from `testcase/`; the two acceptance datasets still pass with the same flow file. A run on a file with other columns gives another list.
+- G2 has unit tests for the node (settings, order, `Position`, special names, an input with no column), the flow version (7 only with the step, 1 to 6 unchanged), the
+  catalog (every key in both languages, the icon in the Harold set), the three modes in `src/engine/input/load.ts` (all: a file with another set of columns runs; chosen: the missing-column messages unchanged and the other columns left out; except: the columns are left out, a name that is not in
+  the file is ignored, names that differ only by case, every column excepted is an error, "fill down" on a left-out column is an error, xlsx and csv give the same table), the form
+  logic that keeps both lists and saves the active one, and the minimum width rule.
+- G3 has the journeys: build Input, List columns, Output and run it; the three modes on a file with a region and a run on a second file with other columns (the mode "all"
+  and "except" follow it, "chosen" stops with the message); the choice and the lists disabled on a published version; the drag budgets, which stay as they are.
+- G4 has a new rule `buttonMinWidth` (19.3) on every route in light at 1280 and 1440 px and in dark at 1440 px, with the pseudo-locale check, and the route
+  `/dev/components` with a row of short labels ("Mở", "Xoá", "OK", "Lưu"); every other rule is unchanged. The cards and the forms of the new step and the three modes of 19.2 are checked.
+- G5 and G6 are unchanged; `test:db` still applies the migrations 1 to 21 from zero. A search of the diff against `main` finds no change in `src/store/`,
+  `supabase/`, `flows/` and `testcase/`, and in `src/engine/` only the files of 19.1 and of the input reading of 19.2.
