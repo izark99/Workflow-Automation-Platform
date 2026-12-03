@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { Segmented, segmentedKey } from './segmented';
@@ -38,5 +39,14 @@ describe('Segmented choice', () => {
     expect(segmentedKey(1, 3, 'Home')).toBe(0);
     expect(segmentedKey(1, 3, 'End')).toBe(2);
     expect(segmentedKey(1, 3, 'a')).toBeNull();
+  });
+});
+
+describe('Segmented choice: hover', () => {
+  // UI_AUDIT_P12 finding 1: the hover colour (ux-ink) won over the chosen colour and made the chosen label the colour of its own pill.
+  const css = readFileSync(new URL('./segmented.module.css', import.meta.url), 'utf8');
+  it('the hover colour does not apply to the chosen option', () => {
+    const hover = css.match(/\.option:hover[^{]*\{/);
+    expect(hover?.[0]).toContain(":not([aria-checked='true'])");
   });
 });

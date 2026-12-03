@@ -19,7 +19,7 @@ async function measure(page: import('@playwright/test').Page): Promise<Finding[]
     const out: { item: number; what: string }[] = [];
     // A ported Lucian element keeps the spacing and the motion of the system (D150); the rest follows the scale of the app.
     const isPorted = (el: Element): boolean =>
-      el.closest('[class*="_button_"], [class*="_field_"], [class*="_checkbox_"], [class*="_switch_"], [class*="_dropdown_"], [class*="_picker_"], [class*="_dialog_"], [class*="_toast_"], [class*="_tabs_"], [class*="_chip"], [class*="_skeleton_"], [class*="_pagination_"], [class*="_tooltip_"], [class*="_search"], [class*="_nav_"], [class*="_pill_"], [class*="_thumb_"], [class*="_glide_"], [class*="_arrow_"], [class*="_number_"], [class*="_crumb"], [class*="_account"], [class*="_dismiss_"], [class*="_tip_"]') !== null;
+      el.closest('[class*="_button_"], [class*="_field_"], [class*="_checkbox_"], [class*="_switch_"], [class*="_dropdown_"], [class*="_picker_"], [class*="_dialog_"], [class*="_toast_"], [class*="_tabs_"], [class*="_chip"], [class*="_skeleton_"], [class*="_pagination_"], [class*="_tooltip_"], [class*="_search"], [class*="_nav_"], [class*="_pill_"], [class*="_thumb_"], [class*="_glide_"], [class*="_arrow_"], [class*="_number_"], [class*="_crumb"], [class*="_account"], [class*="_dismiss_"], [class*="_tip_"], [class*="_option_"]') !== null;
     const name = (el: Element): string => `${el.tagName.toLowerCase()}${typeof el.className === 'string' && el.className ? '.' + el.className.split(' ')[0] : ''}`;
     const visible = (el: Element): boolean => {
       const r = el.getBoundingClientRect();
