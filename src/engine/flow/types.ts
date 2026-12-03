@@ -21,8 +21,10 @@ export const STEPS_SCHEMA_VERSION = 4;
 export const PRINT_SCHEMA_VERSION = 5;
 /** Version 6: an Output step holds `sheets`, one card for each connection (SPEC 17.2). */
 export const SHEETS_SCHEMA_VERSION = 6;
-export const FLOW_SCHEMA_VERSION = 6;
-export const SUPPORTED_SCHEMA_VERSIONS = [1, 2, 3, 4, 5, 6] as const;
+/** Version 7: a List columns step, or an Input step with `exclude` (SPEC 19.1 and 19.2). */
+export const COLUMN_LIST_SCHEMA_VERSION = 7;
+export const FLOW_SCHEMA_VERSION = 7;
+export const SUPPORTED_SCHEMA_VERSIONS = [1, 2, 3, 4, 5, 6, 7] as const;
 
 /** A setting that takes its value from a parameter of the flow. */
 export interface ParamBinding {
@@ -49,6 +51,7 @@ export const NODE_TYPES = [
   'clean_text',
   'check',
   'compare',
+  'column_list',
 ] as const;
 
 /** The steps of Phase 8. A definition that holds one is schemaVersion 4; older definitions never do. */
@@ -137,6 +140,8 @@ export const NODE_PORTS: Readonly<Record<NodeType, NodePorts>> = {
   sort: { inputs: { kind: 'fixed', handles: [{ name: 'in', required: true }] }, outputs: ['out'] },
   dedupe: { inputs: { kind: 'fixed', handles: [{ name: 'in', required: true }] }, outputs: ['kept', 'removed'] },
   top_n: { inputs: { kind: 'fixed', handles: [{ name: 'in', required: true }] }, outputs: ['out'] },
+  // Phase 12: one row for each column of the input (SPEC 19.1).
+  column_list: { inputs: { kind: 'fixed', handles: [{ name: 'in', required: true }] }, outputs: ['out'] },
   split_column: { inputs: { kind: 'fixed', handles: [{ name: 'in', required: true }] }, outputs: ['out'] },
   clean_text: { inputs: { kind: 'fixed', handles: [{ name: 'in', required: true }] }, outputs: ['out'] },
   check: { inputs: { kind: 'fixed', handles: [{ name: 'in', required: true }] }, outputs: ['ok', 'errors'] },

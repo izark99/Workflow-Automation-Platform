@@ -1,4 +1,4 @@
-import { NEW_STEP_TYPES, PRINT_SCHEMA_VERSION, SHEETS_SCHEMA_VERSION, STEPS_SCHEMA_VERSION } from './types';
+import { COLUMN_LIST_SCHEMA_VERSION, NEW_STEP_TYPES, PRINT_SCHEMA_VERSION, SHEETS_SCHEMA_VERSION, STEPS_SCHEMA_VERSION } from './types';
 import type { FlowDefinition } from './types';
 
 /**
@@ -30,4 +30,19 @@ export function withSheetsVersion(definition: FlowDefinition): FlowDefinition {
   if (definition.schemaVersion >= SHEETS_SCHEMA_VERSION) return definition;
   if (!definition.nodes.some((n) => n.type === 'output' && n.settings.sheets !== undefined)) return definition;
   return { ...definition, schemaVersion: SHEETS_SCHEMA_VERSION };
+}
+
+/** True for a step that only a version 7 definition may hold: a List columns step, or an Input step that leaves columns out with `exclude`. */
+export function needsColumnListVersion(node: { type: string; settings: Record<string, unknown> }): boolean {
+  return node.type === 'column_list' || (node.type === 'input_file' && node.settings.exclude !== undefined);
+}
+
+/**
+ * The definition as schemaVersion 7 when it holds a List columns step or an Input step with `exclude`. A definition without one is returned as it is,
+ * so that opening a flow never rewrites it, and a version is never lowered (the step may be deleted again and the version stays 7).
+ */
+export function withColumnListVersion(definition: FlowDefinition): FlowDefinition {
+  if (definition.schemaVersion >= COLUMN_LIST_SCHEMA_VERSION) return definition;
+  if (!definition.nodes.some(needsColumnListVersion)) return definition;
+  return { ...definition, schemaVersion: COLUMN_LIST_SCHEMA_VERSION };
 }

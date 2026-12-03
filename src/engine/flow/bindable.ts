@@ -59,6 +59,7 @@ export const BINDABLE_SETTINGS: Readonly<Record<NodeType, readonly BindableSetti
   clean_text: [flag('trim'), flag('collapse'), flag('nonPrinting'), flag('removeMarks'), choice('caseMode', ['keep', 'upper', 'lower', 'proper'], true), choice('target', ['replace', 'suffix'], true), text('suffix', true, '_clean')],
   check: [flag('stop')],
   compare: [],
+  column_list: [],
 };
 
 /** Settings that never take a parameter, with the reason. */
@@ -82,6 +83,7 @@ export const NOT_BINDABLE_SETTINGS: Readonly<Record<NodeType, Readonly<Record<st
   clean_text: { columns: 'A list of columns of the data.' },
   check: { rules: 'The rows of a list: a name, a formula and a message.' },
   compare: { keys: 'The rows of a list: a key column of each input.', compare: 'A list of columns of the data.' },
+  column_list: {},
 };
 
 /**

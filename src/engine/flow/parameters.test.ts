@@ -15,16 +15,16 @@ const messageIds = (input: unknown): string[] => {
 const date: FlowParameter = { key: 'period_end', label: 'Period end', type: 'date', required: true, default: '2026-09-30', help: 'The last day of the period.' };
 
 describe('versions of the definition format', () => {
-  it('reads version 1, 2, 3, 4, 5 and 6, and says which versions it reads', () => {
-    expect([...SUPPORTED_SCHEMA_VERSIONS]).toEqual([1, 2, 3, 4, 5, 6]);
+  it('reads version 1, 2, 3, 4, 5, 6 and 7, and says which versions it reads', () => {
+    expect([...SUPPORTED_SCHEMA_VERSIONS]).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(BASE_SCHEMA_VERSION).toBe(1);
-    expect(FLOW_SCHEMA_VERSION).toBe(6);
+    expect(FLOW_SCHEMA_VERSION).toBe(7);
     expect(validateFlow({ schemaVersion: 1, ...base }).ok).toBe(true);
     expect(validateFlow(v2()).ok).toBe(true);
-    const r = validateFlow({ schemaVersion: 7, ...base });
+    const r = validateFlow({ schemaVersion: 8, ...base });
     expect(r.ok).toBe(false);
-    expect(!r.ok && r.errors[0]!.message).toMatch(/versions 1, 2, 3, 4, 5 and 6/);
-    expect([...flowJsonSchema.properties.schemaVersion.enum]).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(!r.ok && r.errors[0]!.message).toMatch(/versions 1, 2, 3, 4, 5, 6 and 7/);
+    expect([...flowJsonSchema.properties.schemaVersion.enum]).toEqual([1, 2, 3, 4, 5, 6, 7]);
   });
 
   it('an older definition loads with an empty list of parameters and is not changed', () => {

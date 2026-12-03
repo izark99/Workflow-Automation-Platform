@@ -33,7 +33,7 @@ export const STEP_GROUPS: { label: string; types: NodeType[] }[] = [
   { id: 'combine', types: ['lookup_join', 'append'] },
   { id: 'rows', types: ['sort', 'dedupe', 'top_n'] },
   { id: 'text', types: ['split_column', 'clean_text'] },
-  { id: 'quality', types: ['check', 'compare'] },
+  { id: 'quality', types: ['check', 'compare', 'column_list'] },
   { id: 'advanced', types: ['sql'] },
 ].map((g) => ({
   types: g.types as NodeType[],

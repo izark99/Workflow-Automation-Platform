@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { FLOW_SCHEMA_VERSION, flowJsonSchema, NEW_STEP_TYPES, NODE_PORTS, NODE_TYPES } from './types';
-import { withPrintVersion, withStepsVersion } from './steps-version';
+import { FLOW_SCHEMA_VERSION, flowJsonSchema, NEW_STEP_TYPES, NODE_PORTS, NODE_TYPES, SUPPORTED_SCHEMA_VERSIONS } from './types';
+import type { FlowDefinition } from './types';
+import { withColumnListVersion, withPrintVersion, withStepsVersion } from './steps-version';
 import { resolveEdgeHandles, topologicalOrder, validateFlow } from './validate';
 
 function node(id: string, type: string, settings: Record<string, unknown> = {}) {
@@ -264,6 +265,7 @@ describe('port registry and JSON schema', () => {
         'clean_text',
         'check',
         'compare',
+        'column_list',
       ].sort(),
     );
     for (const t of NODE_TYPES) expect(NODE_PORTS[t]).toBeDefined();
@@ -390,5 +392,53 @@ describe('the print layout in a definition', () => {
     expect(withPrintVersion(plain)).toBe(plain);
     const five = base(5);
     expect(withPrintVersion(five)).toBe(five);
+  });
+});
+
+describe('List columns and schemaVersion 7 (SPEC 19.1)', () => {
+  const def = (version: number, nodes: unknown[], edges: unknown[] = []) => ({ schemaVersion: version, nodes, edges }) as never;
+  const n = (id: string, type: string, settings: Record<string, unknown> = {}) => ({ id, type, settings });
+
+  it('the latest version is 7 and the versions 1 to 6 are still read', () => {
+    expect(FLOW_SCHEMA_VERSION).toBe(7);
+    expect([...SUPPORTED_SCHEMA_VERSIONS]).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(validateFlow({ schemaVersion: 1, nodes: [node('i', 'input_file')], edges: [] }).ok).toBe(true);
+  });
+
+  it('has one input and one output out', () => {
+    expect(NODE_PORTS.column_list).toEqual({ inputs: { kind: 'fixed', handles: [{ name: 'in', required: true }] }, outputs: ['out'] });
+  });
+
+  it('accepts a List columns step in a version 7 flow', () => {
+    expect(validateFlow(def(7, [n('i', 'input_file'), n('l', 'column_list'), n('o', 'output')], [{ source: 'i', target: 'l' }, { source: 'l', target: 'o' }])).ok).toBe(true);
+  });
+
+  it('refuses a List columns step below version 7 and says to set schemaVersion 7', () => {
+    for (const v of [1, 2, 3, 4, 5, 6]) {
+      const r = validateFlow(def(v, [n('i', 'input_file'), n('l', 'column_list')], [{ source: 'i', target: 'l' }]));
+      expect(r.ok, `v${v}`).toBe(false);
+      expect(!r.ok && r.errors.some((e) => e.nodeId === 'l' && /schemaVersion 7/.test(e.message))).toBe(true);
+    }
+  });
+
+  it('refuses an Input step with exclude below version 7, accepts it at 7, and a definition with neither keeps its version', () => {
+    const withExclude = (v: number) => def(v, [n('i', 'input_file', { exclude: ['A'] })]);
+    expect(validateFlow(withExclude(6)).ok).toBe(false);
+    expect(validateFlow(withExclude(7)).ok).toBe(true);
+    expect(validateFlow(def(1, [n('i', 'input_file', { expect: ['A'] })])).ok).toBe(true);
+  });
+});
+
+describe('withColumnListVersion', () => {
+  const d = (version: 1 | 4 | 6 | 7, nodes: unknown[]) => ({ schemaVersion: version, nodes, edges: [] }) as never as FlowDefinition;
+  it('makes a definition with a List columns step or an Input step with exclude version 7', () => {
+    expect(withColumnListVersion(d(1, [{ id: 'l', type: 'column_list', settings: {} }])).schemaVersion).toBe(7);
+    expect(withColumnListVersion(d(6, [{ id: 'i', type: 'input_file', settings: { exclude: ['A'] } }])).schemaVersion).toBe(7);
+  });
+  it('leaves every other definition as it is (the same object), and never lowers a version', () => {
+    const plain = d(1, [{ id: 'i', type: 'input_file', settings: { expect: ['A'] } }]);
+    expect(withColumnListVersion(plain)).toBe(plain);
+    const seven = d(7, [{ id: 'i', type: 'input_file', settings: {} }]);
+    expect(withColumnListVersion(seven)).toBe(seven);
   });
 });

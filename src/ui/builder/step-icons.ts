@@ -26,4 +26,5 @@ export const STEP_ICONS: Readonly<Record<NodeType, IconName>> = {
   clean_text: 'refresh-cw',
   check: 'circle-check',
   compare: 'chart-column',
+  column_list: 'menu',
 };

@@ -231,8 +231,8 @@ describe('the steps of Phase 8 in the builder', () => {
     expect(deleteSteps(four.definition, [four.id]).schemaVersion).toBe(4);
   });
   it('lists them in the groups Rows, Text and Quality after Combine, and before Advanced', () => {
-    expect(STEP_GROUPS.map((g) => g.types.length)).toEqual([3, 6, 2, 3, 2, 2, 1]);
-    expect(STEP_GROUPS.slice(3, 6).flatMap((g) => g.types)).toEqual(['sort', 'dedupe', 'top_n', 'split_column', 'clean_text', 'check', 'compare']);
+    expect(STEP_GROUPS.map((g) => g.types.length)).toEqual([3, 6, 2, 3, 2, 3, 1]);
+    expect(STEP_GROUPS.slice(3, 6).flatMap((g) => g.types)).toEqual(['sort', 'dedupe', 'top_n', 'split_column', 'clean_text', 'check', 'compare', 'column_list']);
   });
   it('gives each one default settings with the names of the settings registry and a name', () => {
     for (const t of NEW) {

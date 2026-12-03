@@ -1430,3 +1430,9 @@ Measured on `/dev/components` in Vietnamese at 1440 px, light theme, with `min-w
 - The value is the custom property `--button-min-width` in `src/ui/components/button.module.css` (64 px, 56 px on `.sm`), not a token of `tokens.css`: the parity test `src/ui/tokens.test.ts` refuses a `--*` name in `tokens.css` that is not in the snapshot, and the test is not loosened.
 - The rule `buttonMinWidth` (`ui-rules/rules.ts`, in `COMMON_RULES`) selects the app's Button through `data-variant`; the component now also sets `data-size`, `data-block` and `data-icon`. Exempt: `data-icon`, `data-block`, the info button, the morph circle (`data-s` other than `idle`), and any height other than 40 or 32 (`buttonHeights` judges those). It measures `offsetWidth`, so the press transform does not count.
 - The icon button and the morph circle set `min-width: 0` in the CSS.
+
+## D162 Phase 12, T12.2: one more engine file, and the text of the version error
+
+- Asked and answered by Harold on 3 Dec 2026: `src/engine/flow/bindable.ts` may change, with one empty entry for `column_list` (no setting takes a parameter), because `bindable.test.ts` requires an entry for every step type; the test is not loosened. The list of engine files of Phase 12 in `PROGRESS.md` names it.
+- The error for a List columns step, or an Input step with `exclude`, in a definition below schemaVersion 7 is plain English with the code `unsupported_schema_version`, like the error for an unsupported version. A new catalog id would have needed `src/engine/messages.ts`, which is not on the list. Only a definition written by hand can be in that state, since the app stamps version 7 itself (T12.3).
+- The node builds its rows from the schema of its input, with `VALUES`. Two names that differ only by case cannot be in a DuckDB table, so the unit test for them runs the SQL of the node on its own.
