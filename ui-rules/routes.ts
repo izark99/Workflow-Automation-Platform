@@ -652,13 +652,18 @@ export const ROUTES: RuleRoute[] = [
       ['an empty-rows stop and a fixed row', { key: 'people', headerRow: 1, stopAt: { kind: 'blank_rows', count: 2 } }, 'draft', undefined],
       ['errors', { key: 'people', headerRow: 1 }, 'draft', 'A1'],
       ['read-only', { key: 'people', headerRow: 1, firstColumn: 'B', stopAt: { kind: 'row', row: 9 } }, 'published', undefined],
+      // Phase 12 (SPEC 19.2): the three modes of the columns, with a long list of names (Vietnamese and long ones wrap in the 380 px panel).
+      ['columns: chosen, a long list', { key: 'people', headerRow: 1, expect: ['Mã nhân viên', 'Họ và tên', 'Số giờ làm thêm trong tháng', 'Department', 'Overtime hours', 'Ghi chú', 'Employee ID', 'Date of joining', 'Line manager', 'Cost centre', 'Shift', 'Grade'] }, 'draft', undefined],
+      ['columns: all except, a long list', { key: 'people', headerRow: 1, exclude: ['Mã nhân viên', 'Họ và tên', 'Số giờ làm thêm trong tháng', 'Department', 'Overtime hours', 'Ghi chú', 'Employee ID', 'Date of joining', 'Line manager', 'Cost centre', 'Shift', 'Grade'] }, 'draft', undefined],
+      ['columns: all except, read-only', { key: 'people', headerRow: 1, exclude: ['Note'] }, 'published', undefined],
+      ['columns: chosen, read-only', { key: 'people', headerRow: 1, expect: ['Code', 'Amount'] }, 'published', undefined],
     ] as const
   ).map(
     ([state, inputSettings, status, typed]): RuleRoute => ({
       path: REF_FLOW,
       name: `${REF_FLOW} (region settings, ${state})`,
       sidebar: false,
-      before: (page) => seedReferenceStep(page, { status, nodes: [{ id: 'in', type: 'input_file', label: 'People', position: { x: 0, y: 0 }, settings: { ...inputSettings } }] }),
+      before: (page) => seedReferenceStep(page, { status, ...('exclude' in inputSettings ? { schemaVersion: 7 } : {}), nodes: [{ id: 'in', type: 'input_file', label: 'People', position: { x: 0, y: 0 }, settings: { ...inputSettings } }] }),
       // Without names that depend on the language, so the pseudo-locale check runs on these states too.
       prepare: async (page) => {
         await page.locator('.react-flow__node').first().click();

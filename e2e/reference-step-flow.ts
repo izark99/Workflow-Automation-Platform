@@ -10,6 +10,8 @@ export interface ReferenceStepSeed {
   /** The signed-in user. The flow belongs to this user. Default: the admin. */
   user?: 'user-harold' | 'user-lan';
   status?: 'draft' | 'published';
+  /** The format version of the definition; 7 for a step that holds `exclude` or a List columns step. */
+  schemaVersion?: number;
   /** The steps of the saved version. Default: one Reference table step with no table. */
   nodes?: { id: string; type: string; label: string; position: { x: number; y: number }; settings: Record<string, unknown> }[];
   /** The connections of the saved version. Default: none. */
@@ -53,7 +55,7 @@ export async function seedReferenceStep(page: Page, opts: ReferenceStepSeed = {}
         validTo: opts.validTo === undefined ? null : opts.validTo,
         status: opts.status ?? 'draft',
         changeNote: '',
-        definition: { schemaVersion: opts.parameters ? 3 : 1, ...(opts.parameters ? { parameters: opts.parameters } : {}), nodes: opts.nodes ?? [{ id: 'ref', type: 'reference_table', label: 'Reference table', position: { x: 0, y: 0 }, settings: {} }], edges: opts.edges ?? [] },
+        definition: { schemaVersion: opts.schemaVersion ?? (opts.parameters ? 3 : 1), ...(opts.parameters ? { parameters: opts.parameters } : {}), nodes: opts.nodes ?? [{ id: 'ref', type: 'reference_table', label: 'Reference table', position: { x: 0, y: 0 }, settings: {} }], edges: opts.edges ?? [] },
       },
     ],
   });

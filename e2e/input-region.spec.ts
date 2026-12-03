@@ -27,7 +27,9 @@ test('the form starts with the defaults: no first or last column, and reading to
   await expect(field(page, 'Last column of the table')).toHaveValue('');
   await expect(settings(page).getByRole('button', { name: /^Stop reading at: The end of the sheet/ })).toBeVisible();
   await expect(settings(page).getByRole('group', { name: 'Rows to ignore' })).toBeVisible();
-  await expect(settings(page).getByRole('group', { name: 'Columns the file must have' })).toBeVisible();
+  // Phase 12 (SPEC 19.2): the default is All columns, so there is no list until "Chosen columns" is picked.
+  await expect(settings(page).getByRole('radiogroup', { name: 'Columns' }).getByRole('radio', { name: 'All columns', exact: true })).toHaveAttribute('aria-checked', 'true');
+  await expect(settings(page).getByRole('group', { name: 'Columns the file must have' })).toHaveCount(0);
   await expect(page.getByText('Unsaved changes')).toHaveCount(0);
 });
 
@@ -121,6 +123,7 @@ test('the number of total rows to remove is saved, read back, and checked', asyn
 
 test('the columns the file must have are typed, or loaded from the test file and picked, and removed', async ({ page }) => {
   await open(page);
+  await settings(page).getByRole('radio', { name: 'Chosen columns' }).click();
   const group = settings(page).getByRole('group', { name: 'Columns the file must have' });
   await group.getByRole('textbox', { name: 'Column name' }).fill('Code');
   await group.getByRole('button', { name: 'Add', exact: true }).click();
