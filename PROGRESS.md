@@ -621,7 +621,7 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 ### 2026-12-03 T12.4 Generated flows for List columns
 Changed: `acceptance/column-list.spec.ts` (new, five tests), `acceptance/new-steps-kit.ts` (a file may be xlsx bytes, `inputSettings` per Input step, version 7 when the flow holds the step or `exclude`). The tests: an xlsx file with a title block above, the header on row 4, the table from column B, a row number column and nine hard names (Vietnamese, quotes, a comma, brackets, only spaces); a csv file with two lines above the header; 100 columns; the same flow on two files with other columns; Input, List columns, Check (the `ok` output) as a real use. The expected rows come from a plain loop over the names written into the file.
 Finding, not changed (outside Phase 12): a header cell of only spaces becomes `Column N` in an xlsx file, but a csv file keeps the spaces as the name. The tests state what each reader does. Harold may want the two to agree; it is a change to the reading of names in `src/engine/input/load.ts`.
-Gates run: check PASS (174 files, 2531 tests); `npm run test:acceptance` exit 0 (58 passed, 1 skipped: cdn.spec.ts, which runs in the Pages build; both datasets equal: September 2026 and October 2026).
+Gates run: check FAILED at the first commit (an unused import in the new spec, 1 lint error) and PASSED after the fix in the next commit (174 files, 2531 tests); `npm run test:acceptance` exit 0 (58 passed, 1 skipped: cdn.spec.ts, which runs in the Pages build; both datasets equal: September 2026 and October 2026).
 Next: T12.5.
 
 ### 2026-12-03 T12.3 The List columns step in the builder

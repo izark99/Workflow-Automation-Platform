@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { test } from '@playwright/test';
 import { xlsxBytes } from '../scripts/lib/refimport-fixtures';
 import type { FixtureCell } from '../scripts/lib/refimport-fixtures';
 import { csvOf, expectWorkbook, runGenerated } from './new-steps-kit';
