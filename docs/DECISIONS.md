@@ -1436,3 +1436,15 @@ Measured on `/dev/components` in Vietnamese at 1440 px, light theme, with `min-w
 - Asked and answered by Harold on 3 Dec 2026: `src/engine/flow/bindable.ts` may change, with one empty entry for `column_list` (no setting takes a parameter), because `bindable.test.ts` requires an entry for every step type; the test is not loosened. The list of engine files of Phase 12 in `PROGRESS.md` names it.
 - The error for a List columns step, or an Input step with `exclude`, in a definition below schemaVersion 7 is plain English with the code `unsupported_schema_version`, like the error for an unsupported version. A new catalog id would have needed `src/engine/messages.ts`, which is not on the list. Only a definition written by hand can be in that state, since the app stamps version 7 itself (T12.3).
 - The node builds its rows from the schema of its input, with `VALUES`. Two names that differ only by case cannot be in a DuckDB table, so the unit test for them runs the SQL of the node on its own.
+
+## D163 Phase 12, T12.4 to T12.7: how the three modes of the Input columns behave
+
+- A list `expect` leaves the other columns out ("chosen"); `exclude` removes the listed ones ("all except"); no list reads every column. Names match without case and without spaces at the ends. Both lists in one step is an error.
+- A column that is left out cannot be used in fill down or rows to ignore: the error says "left out". Leaving out every column is an error ("the step would have no column").
+- The form keeps both lists while it is open, but saves only the list of the active mode. A mode with an empty list saves no list, so it reads as All columns when the step is opened again; the note of each mode says so.
+- Applying an analysis ("Apply to the step") removes `exclude` and puts the step in Chosen columns.
+- A header of only spaces is `Column N` in xlsx and stays spaces in csv. Found, not changed (out of scope).
+
+## D164 Phase 12, T12.8: Pages size
+
+- Main file 2,039,873 bytes before Phase 12 and 2,047,914 after (limit 2,300,000); `dist` 3,460,912 and 3,470,084 bytes.
