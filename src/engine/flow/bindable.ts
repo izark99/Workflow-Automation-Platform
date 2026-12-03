@@ -64,7 +64,7 @@ export const BINDABLE_SETTINGS: Readonly<Record<NodeType, readonly BindableSetti
 
 /** Settings that never take a parameter, with the reason. */
 export const NOT_BINDABLE_SETTINGS: Readonly<Record<NodeType, Readonly<Record<string, string>>>> = {
-  input_file: { key: 'The name of the file slot: the Run screen asks for one file per key before any parameter has a value.', fillDown: 'A list of columns of the data.', stopAt: 'Where to stop: a choice with its own settings.', ignoreRows: 'The rows of a list.', dropLastRows: 'A count of the total rows under the table, found by the analysis of a sample file: it does not change from one run to the next.', expect: 'A list of column names.' },
+  input_file: { key: 'The name of the file slot: the Run screen asks for one file per key before any parameter has a value.', fillDown: 'A list of columns of the data.', stopAt: 'Where to stop: a choice with its own settings.', ignoreRows: 'The rows of a list.', dropLastRows: 'A count of the total rows under the table, found by the analysis of a sample file: it does not change from one run to the next.', expect: 'A list of column names.', exclude: 'A list of column names.' },
   reference_table: { table: 'The name of the table. The flow must name it when it is saved: what a person may read depends on it (SPEC 12.1).' },
   column_mapping: { columns: 'The rows of a grid.' },
   filter: { condition: 'A formula. Use PARAM("key").' },

@@ -26,8 +26,10 @@ export interface InputFileSettings {
   stopAt: StopRule;
   /** Rows inside the table to leave out: those that have the text in the column. */
   ignoreRows: { column: string; text: string }[];
-  /** The columns that the file must have (case and order do not matter). Nothing is required when empty. */
+  /** Chosen columns (SPEC 19.2): the columns that the file must have, and the only ones that are read (case does not matter, the order of the file is kept). All columns when empty. */
   expect: string[];
+  /** All columns except (SPEC 19.2): the columns to leave out (case does not matter; a name that is not in the file is ignored). None when empty. */
+  exclude: string[];
   /** The last rows of the table to leave out (total rows under the data), counted after the stop rule, the rows to ignore and the empty rows. */
   dropLastRows: number;
 }
@@ -105,6 +107,13 @@ export function parseInputSettings(raw: Record<string, unknown>, nodeId: string)
   if (!Array.isArray(expectRaw)) bad('expect', 'must be a list of column names');
   const expectNames = (expectRaw as unknown[]).map((c, i) => nonEmpty(c, `expect ${i + 1}`));
 
+  const excludeRaw = raw.exclude ?? [];
+  if (!Array.isArray(excludeRaw)) bad('exclude', 'must be a list of column names');
+  const excludeNames = (excludeRaw as unknown[]).map((c, i) => nonEmpty(c, `exclude ${i + 1}`));
+  if (expectNames.length > 0 && excludeNames.length > 0) {
+    bad('expect', 'and "exclude" cannot both hold names: choose the columns to read, or the columns to leave out, not both. Keep one of the two lists');
+  }
+
   let dropLast = 0;
   if (raw.dropLastRows !== undefined) {
     const v = raw.dropLastRows;
@@ -124,6 +133,7 @@ export function parseInputSettings(raw: Record<string, unknown>, nodeId: string)
     stopAt,
     ignoreRows,
     expect: expectNames,
+    exclude: excludeNames,
     dropLastRows: dropLast,
   };
 }
@@ -155,12 +165,38 @@ function headerNames(cells: readonly unknown[], nodeId: string): string[] {
   return names;
 }
 
+const sameName = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/**
+ * The columns that are read (SPEC 19.2), as positions in `names`, in the order of the file: all of them when no list is set, the listed ones for
+ * `expect` (chosen columns), all but the listed ones for `exclude` (all columns except). Names match without regard to case. A step that would
+ * have no column, and a fill down or a rows-to-ignore rule on a column that is left out, are errors that say what to change.
+ */
+export function keptColumns(names: string[], s: Pick<InputFileSettings, 'expect' | 'exclude' | 'fillDown' | 'ignoreRows'>, nodeId: string): number[] {
+  const keep = names.map((_, i) => i).filter((i) => (s.expect.length > 0 ? s.expect.some((e) => sameName(e, names[i]!)) : !s.exclude.some((e) => sameName(e, names[i]!))));
+  if (keep.length === 0) {
+    throw new EngineError('invalid_settings', `Input step "${nodeId}": the step would have no column, because every column of the file is left out. Leave out fewer columns, or choose "All columns".`, nodeId);
+  }
+  const left = (name: string): boolean => names.includes(name) && !keep.includes(names.indexOf(name));
+  for (const c of s.fillDown) {
+    if (left(c)) throw new EngineError('invalid_settings', `Input step "${nodeId}": "Fill down" names the column "${c}", which is left out. Remove it from "Fill down", or keep the column.`, nodeId);
+  }
+  for (const r of s.ignoreRows) {
+    if (left(r.column)) throw new EngineError('invalid_settings', `Input step "${nodeId}": "Rows to ignore" names the column "${r.column}", which is left out. Remove the rule, or keep the column.`, nodeId);
+  }
+  return keep;
+}
+
 function checkSettingsAgainstHeader(names: string[], s: InputFileSettings, nodeId: string): void {
   const columns: Column[] = names.map((name) => ({ name, type: 'text' }));
   for (const c of s.fillDown) requireColumn(columns, c, nodeId);
   for (const r of s.ignoreRows) requireColumn(columns, r.column, nodeId);
   if (s.stopAt.kind === 'marker' && s.stopAt.column !== undefined) requireColumn(columns, s.stopAt.column, nodeId);
-  if (s.rowNumberColumn !== undefined && names.includes(s.rowNumberColumn)) {
+}
+
+/** The row number column may not have the name of a column that stays; a column that is left out does not count. */
+function checkRowNumberName(kept: string[], s: InputFileSettings, nodeId: string): void {
+  if (s.rowNumberColumn !== undefined && kept.includes(s.rowNumberColumn)) {
     throw new EngineError(
       'invalid_settings',
       `The file already has a column "${s.rowNumberColumn}". Choose another name for the row number column.`,
@@ -224,6 +260,9 @@ export interface LoadStats {
 
 async function loadXlsx(runner: SqlRunner, file: FileSource, s: InputFileSettings, relation: string, nodeId: string, stats?: LoadStats) {
   const stage = `${relation}_stage`;
+  // `allNames` are the columns of the region as the file has them; `names` are the ones that are read (SPEC 19.2) and `keep` their positions.
+  let allNames: string[] = [];
+  let keep: number[] = [];
   let names: string[] | undefined;
   let kinds: Kinds[] = [];
   let stageColumns: Column[] = [];
@@ -238,7 +277,7 @@ async function loadXlsx(runner: SqlRunner, file: FileSource, s: InputFileSetting
   };
   const countKinds = (region: (CellValue | undefined)[], values: (string | null)[]): void => {
     names!.forEach((_, i) => {
-      const raw = region[i];
+      const raw = region[keep[i]!];
       const k = kinds[i]!;
       // A filled-down value keeps the kind of the cell it came from, which is already counted.
       if (raw === undefined || raw === '') {
@@ -269,11 +308,14 @@ async function loadXlsx(runner: SqlRunner, file: FileSource, s: InputFileSetting
       if (stats) stats.rowsRead++;
       if (row < s.headerRow) continue;
       if (row === s.headerRow) {
-        names = headerNames(cells.slice(from, s.lastColumn), nodeId);
-        checkExpected(names, s.expect, file.name, nodeId);
-        checkSettingsAgainstHeader(names, s, nodeId);
-        ignore = s.ignoreRows.map((r) => ({ index: names!.indexOf(r.column), text: r.text }));
-        markerIndex = s.stopAt.kind === 'marker' && s.stopAt.column !== undefined ? names.indexOf(s.stopAt.column) : undefined;
+        allNames = headerNames(cells.slice(from, s.lastColumn), nodeId);
+        checkExpected(allNames, s.expect, file.name, nodeId);
+        checkSettingsAgainstHeader(allNames, s, nodeId);
+        keep = keptColumns(allNames, s, nodeId);
+        names = keep.map((i) => allNames[i]!);
+        checkRowNumberName(names, s, nodeId);
+        ignore = s.ignoreRows.map((r) => ({ index: allNames.indexOf(r.column), text: r.text }));
+        markerIndex = s.stopAt.kind === 'marker' && s.stopAt.column !== undefined ? allNames.indexOf(s.stopAt.column) : undefined;
         kinds = names.map(() => ({ number: false, date: false, boolean: false, text: false, any: false }));
         fillIndexes = s.fillDown.map((c) => names!.indexOf(c));
         last = names.map(() => null);
@@ -301,7 +343,8 @@ async function loadXlsx(runner: SqlRunner, file: FileSource, s: InputFileSetting
           break;
         }
       }
-      const region = names.map((_, i) => cells[from + i]);
+      // The whole region: the empty rows, the rows to ignore and the stop rule look at every column of the table, also at the ones that are left out.
+      const region = allNames.map((_, i) => cells[from + i]);
       // A row to ignore is not empty, whatever it holds: it neither ends the table nor adds a row to it.
       if (ignore.some(({ index, text }) => !emptyCell(region[index]) && textMatches(toText(region[index]!), text, 'contains'))) {
         blankRun = 0;
@@ -315,7 +358,7 @@ async function loadXlsx(runner: SqlRunner, file: FileSource, s: InputFileSetting
       blankRun = 0;
 
       const values: (string | null)[] = names.map((_, i) => {
-        const v = region[i];
+        const v = region[keep[i]!];
         return v === undefined || v === '' ? null : toText(v);
       });
       names.forEach((_, i) => {
@@ -404,25 +447,29 @@ async function loadCsv(runner: SqlRunner, file: FileSource, s: InputFileSettings
     }
     // The region: the columns from the first to the last of the file, as positions in the cells of a row.
     const from = s.firstColumn - 1;
-    const names = headerNames(headCells.slice(from, s.lastColumn), nodeId);
-    checkExpected(names, s.expect, file.name, nodeId);
-    checkSettingsAgainstHeader(names, s, nodeId);
+    // `allNames` are the columns of the region as the file has them; `names` are the ones that are read (SPEC 19.2) and `keep` their positions.
+    const allNames = headerNames(headCells.slice(from, s.lastColumn), nodeId);
+    checkExpected(allNames, s.expect, file.name, nodeId);
+    checkSettingsAgainstHeader(allNames, s, nodeId);
+    const keep = keptColumns(allNames, s, nodeId);
+    const names = keep.map((i) => allNames[i]!);
+    checkRowNumberName(names, s, nodeId);
     const src = (i: number) => quoteIdent(head.columns[from + i]!);
     const cell = (i: number) => `NULLIF(${src(i)}, '')`;
     const allColumns = head.columns.map((c) => quoteIdent(c));
-    const blank = names.map((_, i) => `${cell(i)} IS NULL`).join(' AND ') || 'TRUE';
-    const ignored = s.ignoreRows.length === 0 ? 'FALSE' : s.ignoreRows.map((r) => `(${cell(names.indexOf(r.column))} IS NOT NULL AND ${sqlMatches(cell(names.indexOf(r.column)), r.text, 'contains')})`).join(' OR ');
+    const blank = allNames.map((_, i) => `${cell(i)} IS NULL`).join(' AND ') || 'TRUE';
+    const ignored = s.ignoreRows.length === 0 ? 'FALSE' : s.ignoreRows.map((r) => `(${cell(allNames.indexOf(r.column))} IS NOT NULL AND ${sqlMatches(cell(allNames.indexOf(r.column)), r.text, 'contains')})`).join(' OR ');
     const stop = s.stopAt;
     const markerTest =
       stop.kind !== 'marker'
         ? 'FALSE'
         : stop.column !== undefined
-          ? sqlMatches(cell(names.indexOf(stop.column)), stop.text, stop.match)
+          ? sqlMatches(cell(allNames.indexOf(stop.column)), stop.text, stop.match)
           : allColumns.map((c) => `(NULLIF(${c}, '') IS NOT NULL AND ${sqlMatches(c, stop.text, stop.match)})`).join(' OR ') || 'FALSE';
 
     // The rows after the header and the rows to skip, with the flags that the stop rule and the rows to ignore need.
     await runner.exec(
-      `CREATE OR REPLACE TABLE ${quoteIdent(rows)} AS SELECT "__rn", ${names.map((n, i) => `${cell(i)} AS ${quoteIdent(`c${i}`)}`).join(', ')}, ` +
+      `CREATE OR REPLACE TABLE ${quoteIdent(rows)} AS SELECT "__rn", ${allNames.map((_, i) => `${cell(i)} AS ${quoteIdent(`c${i}`)}`).join(', ')}, ` +
         `${blank} AS "__blank", (${ignored}) AS "__ignored", (${markerTest}) AS "__marker" FROM ${quoteIdent(raw)} WHERE "__rn" > ${s.headerRow + s.skipRows}`,
     );
     // The first row that is not read, when a stop rule ends the table.
@@ -445,12 +492,12 @@ async function loadCsv(runner: SqlRunner, file: FileSource, s: InputFileSettings
     }
     const limit = stopAtRow === null ? '' : ` AND "__rn" < ${Number(stopAtRow)}`;
     const filled = (i: number) =>
-      s.fillDown.includes(names[i]!)
+      s.fillDown.includes(allNames[i]!)
         ? `last_value(${quoteIdent(`c${i}`)} IGNORE NULLS) OVER (ORDER BY "__rn" ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)`
         : quoteIdent(`c${i}`);
     // The last rows of the table are dropped after the empty rows are gone: the n-th row from the end is not read for n up to the setting.
     const dropLast = s.dropLastRows > 0 ? ` QUALIFY row_number() OVER (ORDER BY "__rn_internal" DESC) > ${s.dropLastRows}` : '';
-    const select = names.map((n, i) => `${filled(i)} AS ${quoteIdent(n)}`).join(', ');
+    const select = keep.map((k) => `${filled(k)} AS ${quoteIdent(allNames[k]!)}`).join(', ');
     const rowNo = s.rowNumberColumn === undefined ? '' : `, "__rn" AS ${quoteIdent(s.rowNumberColumn)}`;
     await runner.exec(
       `CREATE OR REPLACE TABLE ${quoteIdent(stage)} AS SELECT * FROM (` +

@@ -58,12 +58,16 @@ describe('every clear layout is analysed as its truth says', () => {
       const settings = { key: 'k', ...(t.sheet === undefined ? {} : { sheet: t.sheet }), ...proposalToSettings(a) };
       const table = await loadInputFile(runner, { name: layout.file.name, size: layout.file.bytes.length, blob: new Blob([layout.file.bytes as BlobPart]) }, parseInputSettings(settings, 'n'), `an_${Math.random().toString(36).slice(2, 8)}`);
       const rows = (await runner.query(`SELECT * FROM "${table.relation}"`)).rows;
-      expect(table.columns.map((c) => c.name), layout.name).toEqual(t.columns);
+      // Phase 12 (SPEC 19.2, point 5): the proposed list `expect` now leaves the other columns out, and a column with an empty header has no name to
+      // list, so it is left out once the proposal is applied. Changed on purpose: the columns are the truth's columns that have a name.
+      const named = t.columns.map((_, i) => i).filter((i) => !/^Column \d+$/.test(t.columns[i]!));
+      expect(table.columns.map((c) => c.name), layout.name).toEqual(named.map((i) => t.columns[i]!));
       expect(rows.length, layout.name).toBe(t.rows.length);
       // Compare the first column and the amounts: the rows are the same rows, in the same order.
       rows.forEach((r, i) => {
-        expect(r[0], `${layout.name} row ${i + 1}`).toBe(t.rows[i]![0]);
-        expect(Number(r[3]), `${layout.name} row ${i + 1}`).toBeCloseTo(Number(t.rows[i]![3]), 9);
+        const at = (truthColumn: number): unknown => r[named.indexOf(truthColumn)];
+        expect(at(0), `${layout.name} row ${i + 1}`).toBe(t.rows[i]![0]);
+        if (named.includes(3)) expect(Number(at(3)), `${layout.name} row ${i + 1}`).toBeCloseTo(Number(t.rows[i]![3]), 9);
       });
     }
   }, 60_000);
