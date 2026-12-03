@@ -1422,3 +1422,11 @@ Asked on 3 Dec 2026 (Harold's rule from that day: a choice that must be settled 
 - List columns reads the columns of any step that is connected, not only an Input file step.
 - The step is in the group Quality of the step list and uses an icon that is already in the Harold set (the build's choice, small and easy to change; not a data choice).
 - The minimum width of a button was left to the plan by Harold: 64 px at 40 px high and 56 px at 32 px high, never below the measured width of "Xoá".
+
+## D161 Phase 12, T12.1: the minimum width of a button, measured
+
+Measured on `/dev/components` in Vietnamese at 1440 px, light theme, with `min-width` off: the button "Xoá" is 60 px wide at 40 px high and 50 px wide at 32 px high (the SPEC's "about 58 px" was an estimate). The minimums are 64 px (md) and 56 px (sm), so each is at least the width of "Xoá" (`ui-rules/button-min-width.spec.ts` asserts it and prints the widths; after the change "Xoá" is 64 and 56 px).
+
+- The value is the custom property `--button-min-width` in `src/ui/components/button.module.css` (64 px, 56 px on `.sm`), not a token of `tokens.css`: the parity test `src/ui/tokens.test.ts` refuses a `--*` name in `tokens.css` that is not in the snapshot, and the test is not loosened.
+- The rule `buttonMinWidth` (`ui-rules/rules.ts`, in `COMMON_RULES`) selects the app's Button through `data-variant`; the component now also sets `data-size`, `data-block` and `data-icon`. Exempt: `data-icon`, `data-block`, the info button, the morph circle (`data-s` other than `idle`), and any height other than 40 or 32 (`buttonHeights` judges those). It measures `offsetWidth`, so the press transform does not count.
+- The icon button and the morph circle set `min-width: 0` in the CSS.

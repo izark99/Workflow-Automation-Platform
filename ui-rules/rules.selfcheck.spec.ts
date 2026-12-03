@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { axeSeriousOrCritical, buttonHeights, dangerSpacing, noHintParagraphs, untranslatedText, duplicateButtonNames, forbiddenElements, headerPosition, keyboardFocusRing, noBackdropBlur, noGradient, noStripe, fontSizes, noHorizontalScroll, onePrimary, panelWidth, railShape, sidebarWidth, tableRows } from './rules';
+import { axeSeriousOrCritical, buttonHeights, buttonMinWidth, dangerSpacing, noHintParagraphs, untranslatedText, duplicateButtonNames, forbiddenElements, headerPosition, keyboardFocusRing, noBackdropBlur, noGradient, noStripe, fontSizes, noHorizontalScroll, onePrimary, panelWidth, railShape, sidebarWidth, tableRows } from './rules';
 
 // Each rule must fail on a page that breaks it, and pass on a page that does not.
 const bad = (html: string) => `<!doctype html><html lang="en"><head><title>t</title></head><body style="margin:0">${html}</body></html>`;
@@ -25,6 +25,18 @@ test('button heights: 24, 32 and 40 pass; 48 passes only on a sign-in screen; 36
   expect(await buttonHeights(page)).toEqual([]);
   await page.setContent(bad(`<main data-auth-screen>${b(44)}</main>`));
   expect((await buttonHeights(page)).length).toBe(1);
+});
+
+test('button minimum width: 64 at 40 px and 56 at 32 px pass; narrower fails; icon-only, block, morph circle and info are exempt', async ({ page }) => {
+  const b = (h: number, w: number, extra = '') => `<button data-variant="secondary" ${extra} style="box-sizing:border-box;height:${h}px;width:${w}px;padding:0;border:0">x</button>`;
+  await page.setContent(bad(b(40, 64) + b(32, 56) + b(40, 120)));
+  expect(await buttonMinWidth(page)).toEqual([]);
+  await page.setContent(bad(b(40, 50)));
+  expect((await buttonMinWidth(page)).length).toBe(1);
+  await page.setContent(bad(b(32, 50)));
+  expect((await buttonMinWidth(page)).length).toBe(1);
+  await page.setContent(bad(b(40, 40, 'data-icon') + b(40, 40, 'data-s="busy"') + b(40, 30, 'data-block') + b(24, 24, 'data-infotip') + '<button style="width:20px;height:40px">tab</button>'));
+  expect(await buttonMinWidth(page)).toEqual([]);
 });
 
 test('info button: 24 x 24 px passes, 26 x 26 and 24 x 36 fail', async ({ page }) => {
