@@ -259,3 +259,19 @@ describe('outputSheetCount (UI audit P10, finding 1)', () => {
     expect(outputSheetCount({ ...def, nodes: [def.nodes[0]!] })).toBe(0);
   });
 });
+
+describe('List columns in the builder (schemaVersion 7)', () => {
+  it('a new List columns step starts with no settings and makes the definition version 7', () => {
+    const { definition, id } = addStep(emptyDefinition(), 'column_list', { x: 0, y: 0 });
+    expect(definition.nodes.find((n) => n.id === id)!.settings).toEqual({});
+    expect(definition.schemaVersion).toBe(7);
+  });
+  it('another step leaves the version as it was, and a version is never lowered', () => {
+    expect(addStep(emptyDefinition(), 'filter', { x: 0, y: 0 }).definition.schemaVersion).toBe(1);
+    const seven = { ...emptyDefinition(), schemaVersion: 7 as const };
+    expect(addStep(seven, 'filter', { x: 0, y: 0 }).definition.schemaVersion).toBe(7);
+  });
+  it('is in the group Quality, after Compare', () => {
+    expect(STEP_GROUPS[5]!.types).toEqual(['check', 'compare', 'column_list']);
+  });
+});

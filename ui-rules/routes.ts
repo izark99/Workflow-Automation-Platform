@@ -24,7 +24,7 @@ function stepRoute(name: string, type: string, settings: Record<string, unknown>
       s.flows.push({
         id, name: `Step ${type}`, ownerId: 'user-harold', scope: 'personal', deletedAt: null, groupIds: [],
         versions: [{ versionNo: 1, validFrom: '2026-01-01', validTo: null, status: 'draft', changeNote: '', definition: {
-          schemaVersion: settings.print ? 5 : 4,
+          schemaVersion: type === 'column_list' ? 7 : settings.print ? 5 : 4,
           ...(parameters ? { parameters } : {}),
           nodes: [
             { id: 'a', type: 'input_file', label: 'Alpha', position: { x: 0, y: 100 }, settings: { key: 'a', headerRow: 1 } },
@@ -829,6 +829,8 @@ export const ROUTES: RuleRoute[] = [
   stepRoute('Compare: new step', 'compare', { keys: [], compare: [] }, 'configure'),
   stepRoute('Compare: two keys, listed columns', 'compare', { keys: [{ new: 'Id', old: 'Code' }, { new: 'Dept', old: 'Dept' }], compare: ['Hours', 'Name'] }, 'configure'),
   stepRoute('Compare: Test tab with three outputs', 'compare', { keys: [{ new: 'Id', old: 'Id' }], compare: [] }, 'test'),
+  stepRoute('List columns: the Configure tab', 'column_list', {}, 'configure'),
+  stepRoute('List columns: the Test tab', 'column_list', {}, 'test'),
   stepRoute('Top N: defaults', 'top_n', { n: 10, order: 'largest', groupBy: [] }, 'configure'),
   stepRoute('Top N: smallest by a formula, grouped', 'top_n', { n: 3, order: 'smallest', by: { expression: '[hours] * 2' }, groupBy: ['dept'] }, 'configure'),
   stepRoute('Top N: first rows', 'top_n', { n: 5, order: 'first', groupBy: [] }, 'configure'),

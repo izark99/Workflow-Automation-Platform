@@ -1003,6 +1003,8 @@ export const vi: Record<MessageKey, string> = {
   'builder.step.compare.hint': 'So sánh hai bảng theo khoá: dòng thêm, dòng bỏ và dòng đổi.',
   'builder.step.column_list.label': 'Liệt kê cột',
   'builder.step.column_list.hint': 'Liệt kê các cột của một bảng, mỗi cột một dòng.',
+  'builder.columnList.helpTitle': 'Liệt kê cột',
+  'builder.columnList.help': 'Dùng bước này để xem một tệp có những cột nào, ví dụ khi các cột thay đổi theo từng tháng. Nối nó với bước Kiểm tra hoặc So sánh để kiểm tra danh sách.',
   'builder.columnList.output': 'Kết quả có một dòng cho mỗi cột của đầu vào, với hai cột Position và Column name.',
   'builder.stepGroup.rows': 'Dòng',
   'builder.stepGroup.text': 'Văn bản',

@@ -1,5 +1,5 @@
 // Pure operations on the flow definition. The canvas reads and writes the same JSON that the engine runs (one format).
-import { withStepsVersion } from '../../engine/flow/steps-version';
+import { withColumnListVersion, withStepsVersion } from '../../engine/flow/steps-version';
 import { arrangeLayout, pointOf } from '../../engine/flow/arrange';
 import { BASE_SCHEMA_VERSION, NODE_PORTS, NODE_TYPES, VARIADIC_HANDLE, normalInputHandle } from '../../engine/flow/types';
 import { translate } from '../i18n';
@@ -170,7 +170,8 @@ export function addStep(def: FlowDefinition, type: NodeType, position: { x: numb
   const id = nextStepId(def, type);
   const step: FlowNode = { id, type, label: nextLabel(def, type), position: { x: Math.round(position.x), y: Math.round(position.y) }, settings: defaultSettings(type, id) };
   // A definition that holds a step of Phase 8 is schemaVersion 4 (SPEC 15.4); others keep their version.
-  return { definition: withStepsVersion({ ...def, nodes: [...def.nodes, step] }), id };
+  // A List columns step makes it schemaVersion 7 (SPEC 19.1).
+  return { definition: withColumnListVersion(withStepsVersion({ ...def, nodes: [...def.nodes, step] })), id };
 }
 
 export function moveStep(def: FlowDefinition, id: string, position: { x: number; y: number }): FlowDefinition {

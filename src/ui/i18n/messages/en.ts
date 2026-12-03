@@ -1028,6 +1028,8 @@ export const en = {
   'builder.step.compare.hint': 'Compares two tables by key: added, removed and changed rows.',
   'builder.step.column_list.label': 'List columns',
   'builder.step.column_list.hint': 'Lists the columns of a table, one row for each.',
+  'builder.columnList.helpTitle': 'List columns',
+  'builder.columnList.help': 'Use this step to see which columns a file has, for example when the columns change from month to month. Connect it to a Check or a Compare step to test the list.',
   'builder.columnList.output': 'The output has one row for each column of the input, with the columns Position and Column name.',
   'builder.stepGroup.rows': 'Rows',
   'builder.stepGroup.text': 'Text',
