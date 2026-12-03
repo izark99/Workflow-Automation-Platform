@@ -1402,3 +1402,13 @@ Measured with `npm run build` (the plain build, files of `dist/assets/`) at the 
 | JavaScript, 6 files | 4 576 283 bytes (1 222 739 gzip) | 4 585 759 bytes (1 225 906 gzip) | +9 476 (+3 167 gzip) |
 
 The CSS grows by about 19 %: the 17 ported elements carry their own motion and states. The JavaScript grows by 0.2 %: the ports are small React components and the engine did not change. No dependency was added (`package.json` is the same as on `main`).
+
+## D159 Phase 12 plan: List columns, quick choice of required columns, minimum button width
+
+Harold asked (3 Dec 2026) for three things; SPEC 19 and the Phase 12 tasks of `PROGRESS.md` record them. Choices made by the plan, not asked, each in "Needs Harold" with its default:
+
+- The List columns step is a node, not a new output of the Input step. A node can read any step, goes through the same flow, preview, Output and version rules as the others, and needs no change to the Input settings. It reads the schema, not the rows. It adds a node type, so a definition that holds it is `schemaVersion` 7, as the steps of Phase 8 made version 4; that is the only change to the engine's flow files, and the acceptance flow stays at 1.
+- "All columns" and "All columns except" fill the existing list `expect` once. A saved mode ("all columns except X") was rejected: for a check that the file must have its columns, "all columns of the file" is always true, and a mode would hide the check from the person who reads the flow. A snapshot keeps the flow format and its meaning; the cost is that a column added to the file later is not required, which the person can see in the list.
+- The new list replaces the old one with an Undo in the toast, because a quick choice that silently throws away a typed list would be a trap, and a merge would not give "all columns except" its meaning.
+- The minimum button width is 64 px at 40 px and 56 px at 32 px, a token. "Xoá" at 40 px is about 58 px wide with its padding; 64 keeps the buttons in a row of dialog actions of equal weight without making "OK" look wide. Icon-only buttons, the morph circle, the info button and full-width buttons are exempt.
+- Phase 12 follows Phase 11 and starts when its pull request is merged.
