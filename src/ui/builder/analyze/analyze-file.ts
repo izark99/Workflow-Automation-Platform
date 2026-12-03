@@ -52,8 +52,8 @@ export async function analyzeFile(file: NamedBlob, options: { signal?: AbortSign
   return { sheet: chosen, sheets, analysis: pick.analysis, grid: pick.grid };
 }
 
-/** The settings that a proposal sets (the others of the step are not touched). */
-const REGION_KEYS = ['sheet', 'headerRow', 'firstColumn', 'lastColumn', 'stopAt', 'expect', 'fillDown', 'ignoreRows', 'dropLastRows'] as const;
+/** The settings that a proposal sets (the others of the step are not touched). `exclude` goes too: a proposal lists the columns to read, so the step is in the mode Chosen columns and never holds both lists (SPEC 19.2). */
+const REGION_KEYS = ['sheet', 'headerRow', 'firstColumn', 'lastColumn', 'stopAt', 'expect', 'exclude', 'fillDown', 'ignoreRows', 'dropLastRows'] as const;
 
 /**
  * The settings of a step with the proposal written over its region settings. What the proposal leaves out is a default, so it

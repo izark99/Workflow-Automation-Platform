@@ -8,7 +8,7 @@ import { ColumnList, LoadColumnsBar, SectionLabel } from './column-pickers';
 import type { SourceColumns } from './use-source-columns';
 import pickers from './column-pickers.module.css';
 import { Bind } from '../parameter-control/bind';
-import { MARKER_MATCHES, STOP_KINDS, toFormValues, validateInputForm } from './input-file-logic';
+import { MARKER_MATCHES, STOP_KINDS, columnsLoadSettings, toFormValues, validateInputForm } from './input-file-logic';
 import type { MarkerMatch, StopKind } from './input-file-logic';
 import type { InputFormErrors, InputFormValues } from './input-file-logic';
 import type { FormProps } from './types';
@@ -27,8 +27,7 @@ function useOwnColumns({ step, definition, context }: Pick<FormProps, 'step' | '
       const file = context.testFiles[key];
       if (!file) throw new Error(translate('builder.form.mapping.loadNeedsFile'));
       // Without the list of columns that the file must have: the list is what is being filled in.
-      const { expect: _expect, ...settings } = step.settings;
-      void _expect;
+      const settings = columnsLoadSettings(step.settings);
       const alone = { ...definition, nodes: [{ ...step, settings }], edges: [] };
       const data = await runPreview({ definition: alone, nodeId: step.id, handle: 'out', files: { [key]: { name: file.name, size: file.size, blob: file } }, refTables: [], effectiveDate: todayIso(), parameterValues: context.parameterValues });
       setColumns(data.columns);
@@ -132,7 +131,7 @@ export function InputFileForm(props: FormProps) {
       </div>
       <Field label={t('builder.form.input.dropLastRows')} hint={t('builder.form.input.dropLastRowsHint')} inputMode="numeric" value={values.dropLastRows} disabled={readOnly} error={errors.dropLastRows} onChange={(e) => change({ dropLastRows: e.target.value })} />
       <LoadColumnsBar source={own} label={t('builder.form.input.loadOwn')} />
-      <ColumnList label={t('builder.form.input.expect')} values={values.expect} columns={own.columns ? own.columns.map((c) => c.name) : null} disabled={readOnly} onChange={(expect) => change({ expect })} />
+      <ColumnList label={t('builder.form.input.expect')} values={values.expect} columns={own.columns ? own.columns.map((c) => c.name) : null} disabled={readOnly} onChange={(expect) => change({ expect, columnsMode: 'chosen' })} />
       <Field label={t('builder.form.input.fillDown')} hint={t('builder.form.input.fillDownHint')} value={values.fillDown} disabled={readOnly} onChange={(e) => change({ fillDown: e.target.value })} />
       <Checkbox checked={values.addRowNumber} disabled={readOnly} onChange={(checked) => change({ addRowNumber: checked })}>
         {t('builder.form.input.addRowNumber')}

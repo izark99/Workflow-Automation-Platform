@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseNameList, toFormValues, validateInputForm } from './input-file-logic';
+import { addAllColumns, columnsLoadSettings, missingFromTestFile, parseNameList, toFormValues, validateInputForm } from './input-file-logic';
 
 describe('Input file form values', () => {
   it('reads settings into text values with the defaults of the engine', () => {
@@ -84,12 +84,12 @@ describe('Input file form: the region (T6.15b)', () => {
     expect(settingsOf({ stopKind: 'end', blankCount: '99', markerText: '', stopRow: 'x' }).errors).toEqual({});
   });
   it('writes the rows to ignore and the columns the file must have, and refuses a row with a column or a text missing', () => {
-    expect(settingsOf({ ignoreRows: [{ column: ' Label ', text: ' Subtotal ' }], expect: ['Code', 'Amount'] }).settings).toMatchObject({ ignoreRows: [{ column: 'Label', text: 'Subtotal' }], expect: ['Code', 'Amount'] });
+    expect(settingsOf({ ignoreRows: [{ column: ' Label ', text: ' Subtotal ' }], columnsMode: 'chosen', expect: ['Code', 'Amount'] }).settings).toMatchObject({ ignoreRows: [{ column: 'Label', text: 'Subtotal' }], expect: ['Code', 'Amount'] });
     expect(settingsOf({ ignoreRows: [{ column: 'Label', text: '' }] }).errors.ignoreRows).toMatch(/Row 1 of the rows to ignore needs a column and a text/);
     expect(settingsOf({ ignoreRows: [{ column: 'a', text: 'b' }, { column: '', text: 'x' }] }).errors.ignoreRows).toMatch(/Row 2/);
   });
   it('keeps the settings that the form does not edit, and what the parser of the engine accepts', () => {
-    const r = settingsOf({ firstColumn: 'B', stopKind: 'blank_rows', blankCount: '1', expect: ['x'] }, { key: 'k', other: 1 });
+    const r = settingsOf({ firstColumn: 'B', stopKind: 'blank_rows', blankCount: '1', columnsMode: 'chosen', expect: ['x'] }, { key: 'k', other: 1 });
     expect(r.settings).toMatchObject({ other: 1, firstColumn: 'B', stopAt: { kind: 'blank_rows', count: 1 }, expect: ['x'] });
   });
 });
@@ -111,5 +111,62 @@ describe('Input file form: total rows at the bottom (dropLastRows)', () => {
       expect(r.errors.dropLastRows, bad).toMatch(/not a number of rows.*0 to 10/);
       expect(r.settings).toBeUndefined();
     }
+  });
+});
+
+describe('Input file form: the three modes of the columns (T12.6, SPEC 19.2)', () => {
+  const ok = toFormValues({ key: 'k' });
+  const save = (patch: Partial<typeof ok>, previous: Record<string, unknown> = {}) => validateInputForm({ ...ok, ...patch }, [], previous);
+
+  it('opens an old step in the mode that its settings say: a list expect is Chosen, a list exclude is All except, neither is All', () => {
+    expect(toFormValues({ key: 'k' })).toMatchObject({ columnsMode: 'all', expect: [], exclude: [] });
+    expect(toFormValues({ key: 'k', expect: ['Code', 'Amount'] })).toMatchObject({ columnsMode: 'chosen', expect: ['Code', 'Amount'], exclude: [] });
+    expect(toFormValues({ key: 'k', exclude: ['Note'] })).toMatchObject({ columnsMode: 'except', exclude: ['Note'], expect: [] });
+    expect(toFormValues({ key: 'k', expect: [], exclude: [] }).columnsMode).toBe('all');
+  });
+
+  it('saves only the active list: Chosen writes expect, All except writes exclude, All writes none', () => {
+    const both = { columnsMode: 'all' as const, expect: ['Code'], exclude: ['Note'] };
+    expect(save({ ...both, columnsMode: 'chosen' }).settings).toMatchObject({ expect: ['Code'] });
+    expect('exclude' in save({ ...both, columnsMode: 'chosen' }).settings!).toBe(false);
+    expect(save({ ...both, columnsMode: 'except' }).settings).toMatchObject({ exclude: ['Note'] });
+    expect('expect' in save({ ...both, columnsMode: 'except' }).settings!).toBe(false);
+    const all = save(both).settings!;
+    expect('expect' in all || 'exclude' in all).toBe(false);
+  });
+
+  it('removes the list of the other mode from the settings that were saved before, so a step never holds both lists', () => {
+    expect('exclude' in save({ columnsMode: 'chosen', expect: ['A'] }, { key: 'k', exclude: ['B'] }).settings!).toBe(false);
+    expect('expect' in save({ columnsMode: 'except', exclude: ['B'] }, { key: 'k', expect: ['A'] }).settings!).toBe(false);
+  });
+
+  it('keeps both lists in the form values while the mode changes, and loses neither', () => {
+    const v = { ...ok, expect: ['A', 'B'], exclude: ['C'] };
+    const there = { ...v, columnsMode: 'except' as const };
+    const back = { ...there, columnsMode: 'chosen' as const };
+    expect(back.expect).toEqual(['A', 'B']);
+    expect(back.exclude).toEqual(['C']);
+  });
+
+  it('Add all columns of the test file fills the chosen list in the order of the file, as a snapshot, and keeps the other list', () => {
+    const v = { ...ok, columnsMode: 'chosen' as const, expect: ['Old'], exclude: ['X'] };
+    const filled = addAllColumns(v, ['Code', 'Name', 'Amount']);
+    expect(filled.expect).toEqual(['Code', 'Name', 'Amount']);
+    expect(filled.exclude).toEqual(['X']);
+    expect(v.expect).toEqual(['Old']);
+  });
+
+  it('Add all columns keeps two names that differ only by case, and drops a name that is exactly repeated', () => {
+    expect(addAllColumns(ok, ['Hours', 'hours', 'Hours']).expect).toEqual(['Hours', 'hours']);
+  });
+
+  it('says which names of a list are not in the test file, without regard to case and spaces at the ends', () => {
+    expect(missingFromTestFile(['code', ' AMOUNT ', 'Salary'], ['Code', 'Name', 'Amount'])).toEqual(['Salary']);
+    expect(missingFromTestFile(['Code'], [])).toEqual(['Code']);
+  });
+
+  it('the settings used to read the columns of the test file have neither list, so the file shows all its columns', () => {
+    const s = columnsLoadSettings({ key: 'k', headerRow: 2, expect: ['A'], exclude: ['B'], fillDown: ['C'] });
+    expect(s).toEqual({ key: 'k', headerRow: 2, fillDown: ['C'] });
   });
 });
