@@ -1088,9 +1088,12 @@ that is chosen**, **a list that is left out**.
 1. **The choice.** The Configure tab of an Input file step has a segmented choice "Columns" with three modes, in this order:
    - **All columns** (the default; follows the file). Every column that the step reads is passed on, whatever the file has, and nothing is checked. A file that gets a new
      column, or loses one, runs without a change to the step. This is the step as it works today with no list.
-   - **Chosen columns.** A list of column names. The file must contain each of them (case does not matter, order does not matter, other columns are allowed and are passed
-     on). When the file lacks one, the run stops before any step runs and says which are missing and which columns the file has instead. This is the list of section 13.2
-     and works as before; a step that has one is in this mode.
+   - **Chosen columns.** A list of column names. The file must contain each of them (case does not matter, order does not matter). When the file lacks one, the run stops
+     before any step runs and says which are missing and which columns the file has instead (the message of section 13.2). **Only the chosen columns are read into the table
+     of the step**, in the order of the file; every other column is left out. This is the mirror of "All columns except".
+     **Change for existing flows (decided by Harold, 3 Dec 2026):** until Phase 11 a list `expect` also passed on the other columns. From Phase 12 a step that has a list `expect`
+     passes on only those columns, so a later step that used another column of the file now stops with the message "Column ... does not exist in the input of this step".
+     The setting keeps its name (`expect`) and its place; the Input form shows an old step in the mode "Chosen columns". `docs/DEPLOY.md` says so for the upgrade.
    - **All columns except.** A list of column names that are left out. Every other column is passed on, so a column that is added to the file later follows the file. A
      name of the list that the file does not have is not an error (nothing is left out for it); the form says "not in the test file" beside it when a test file is
      chosen. The left-out columns are not read into the table of the step, so no later step, no preview and no output has them.
@@ -1099,14 +1102,13 @@ that is chosen**, **a list that is left out**.
    file, with the message that is already used ("Choose a test file ..."). A button "Add all columns of the test file" fills the list of **Chosen columns** in one click (a
    snapshot of the names; it is an ordinary list afterwards). The form keeps the list of each of the two modes while the person switches between them, so no list is lost
    by a click; only the list of the mode that is selected is saved.
-3. **What is saved.** Mode "all": nothing (no list). Mode "chosen": the list `expect`, as before. Mode "except": a new list `exclude`, and the step is read as such by the
+3. **What is saved.** Mode "all": nothing (no list). Mode "chosen": the list `expect` (same name as before, new meaning above). Mode "except": a new list `exclude`, and the step is read as such by the
    engine (`src/engine/input/load.ts`, xlsx and csv alike, the same table whichever way the file is read). A step never holds both lists: the form saves only the active one.
-   A definition that holds `exclude` is `schemaVersion` 7 (19.1, point 7); a definition with `expect` or none keeps its version, so every flow of Phases 1 to 12 that does not
-   use "except" opens in an older app as before. The lists do not take a parameter (section 13.3 stays as it is). Names are matched without regard to case, as `expect` is.
+   A definition that holds `exclude` is `schemaVersion` 7 (19.1, point 7); a definition with `expect` or none keeps its version, so a flow that does not use "except" keeps its version. The lists do not take a parameter (section 13.3 stays as it is). Names are matched without regard to case, as `expect` is.
 4. **"Except" and the other settings.** The left-out columns are removed after the header row is read and the names are made (so "except" works on the names that the step would
    give), before "fill down merged cells" and the row number column; "fill down" or "rows to ignore" that name a left-out column is an error at run time that says so.
    Leaving out every column is an error that says so ("The step would have no column ...").
-5. **The analysis of a sample file** keeps proposing a list of columns (section 13.2, point 3); "Apply to the step" puts it in the mode "Chosen columns".
+5. **The analysis of a sample file** keeps proposing a list of columns (section 13.2, point 3); "Apply to the step" puts it in the mode "Chosen columns". The list is the columns whose header cell is filled, so a column with an empty header is left out once it is applied; the analysis panel says so in its line for the list.
 6. A published version is read-only, so the choice and the lists are disabled there.
 
 ### 19.3 A minimum width for buttons
@@ -1124,7 +1126,7 @@ Request of Harold (3 Dec 2026): buttons have a minimum width, about the width of
 
 - Flows, versions, runs, permissions, reference tables, texts and files behave as before; a flow that has no List columns step keeps its `schemaVersion`.
 - The Phase 11 look, the tokens (an added token follows the naming of `tokens.css`), the type, the motion and the control heights.
-- A step in the mode "all columns" or "chosen columns" is read exactly as before (the acceptance flow uses neither new mode).
+- A step in the mode "all columns" is read exactly as before. A step with a list `expect` is read as "chosen columns", which now leaves the other columns out (19.2, point 1). The acceptance flow has no list, so it is unchanged.
 - No change to `src/store/`, `supabase/`, the migrations (still 1 to 21), `flows/` and `testcase/`.
 
 ### 19.5 Gates for Phase 12
@@ -1133,7 +1135,7 @@ Request of Harold (3 Dec 2026): buttons have a minimum width, about the width of
   the first, a row number column, Vietnamese names, names with quotes and with only spaces, and 100 columns; the expected rows are computed in the test by a plain loop,
   never from `testcase/`; the two acceptance datasets still pass with the same flow file. A run on a file with other columns gives another list.
 - G2 has unit tests for the node (settings, order, `Position`, special names, an input with no column), the flow version (7 only with the step, 1 to 6 unchanged), the
-  catalog (every key in both languages, the icon in the Harold set), the three modes in `src/engine/input/load.ts` (all: a file with another set of columns runs; chosen: unchanged messages; except: the columns are left out, a name that is not in
+  catalog (every key in both languages, the icon in the Harold set), the three modes in `src/engine/input/load.ts` (all: a file with another set of columns runs; chosen: the missing-column messages unchanged and the other columns left out; except: the columns are left out, a name that is not in
   the file is ignored, names that differ only by case, every column excepted is an error, "fill down" on a left-out column is an error, xlsx and csv give the same table), the form
   logic that keeps both lists and saves the active one, and the minimum width rule.
 - G3 has the journeys: build Input, List columns, Output and run it; the three modes on a file with a region and a run on a second file with other columns (the mode "all"

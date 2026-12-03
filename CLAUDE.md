@@ -66,6 +66,7 @@ Task T0.1 creates these scripts. Keep the names.
 - Input file content never leaves the browser.
 - One small task per iteration. Tests first. Commit only when the touched gates pass.
 - Report gate results exactly as they ran.
+- A choice that must be settled (a behaviour, a data change, a scope) is asked to the user in the conversation and written to `docs/DECISIONS.md` with the answer. It is never parked in "Needs Harold"; that list holds only defaults that are cosmetic or reversible and that the user already saw.
 - English only in code, comments and commit messages. Default UI text is English; from Phase 4 other languages live as data in the catalog.
 - No deployment and no real credentials. Local Supabase only.
 
@@ -89,5 +90,5 @@ This project is built in Claude Code cloud sessions that clone the GitHub reposi
 - Every user-visible error says what failed and what to do next.
 - From Phase 7: colours, radii, shadows, blur and spacing only through the Harold tokens (no raw value outside `tokens.css`; from Phase 11 the tokens of Harold Lucian, and a file that holds a Lucian element starts with its license line and is exempt from the size, radius and shadow scans only; `print-paper.css` holds the white and black of a printed page); fonts only through `@fontsource` (no font CDN); icons only from the Harold set. Phase 7 changes no behaviour: `src/engine/`, `src/store/`, `supabase/` and `flows/` stay as they are.
 - Phase 10 has no migration and does not edit `src/store/` or `supabase/`; Phase 11 changes the look only and edits none of `src/engine/`, `src/store/`, `supabase/` and `flows/`. In both, `flows/monthly-timesheet.flow.json` and `testcase/` are not edited.
-- Phase 12 has no migration and does not edit `src/store/`, `supabase/`, `flows/` or `testcase/`; in `src/engine/` it adds only the List columns node, its registration, the flow version 7 and the `exclude` mode of the input reading (`src/engine/input/load.ts`). Buttons with a text label have a minimum width (the token of the minimum button width, SPEC 19.3).
+- Phase 12 has no migration and does not edit `src/store/`, `supabase/`, `flows/` or `testcase/`; in `src/engine/` it adds only the List columns node, its registration, the flow version 7 and the input reading of `src/engine/input/load.ts` (the mode `exclude`, and a list `expect` that now leaves the other columns out). Buttons with a text label have a minimum width (the token of the minimum button width, SPEC 19.3).
 - Phase 8 has no migration and does not edit `src/store/` or `supabase/`. Phase 9 adds migration 21 and ExcelJS (a dynamic import, only for a print layout). In both, `flows/monthly-timesheet.flow.json` and `testcase/` are not edited and the normal xlsx and csv output is not changed.
