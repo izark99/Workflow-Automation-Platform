@@ -459,6 +459,27 @@ needs only the app. A fresh deployment does not need any of this list.
    open in the older app (it says the schema version is not supported); the flow itself is not damaged and opens again after the app is
    deployed again. Flows without sheets are not affected. Do not undo a migration: there is none.
 
+## Upgrade to Phase 11
+
+Phase 11 changed the look of the app to the design system Harold Lucian (solid cards on a warm page, one cyan accent, capsule buttons and
+a spring of motion). It changes no behaviour and has no server part. A deployment that is on Phase 10 (migrations 1 to 21) needs only the
+app. A fresh deployment does not need any of this list.
+
+1. **There is no migration.** The database is the same (migrations 1 to 21). Do not run `npx supabase db push` for this upgrade.
+2. **There is no new function.** `admin-users` stays as it is; do not deploy it again.
+3. **A backup is not needed.** Nothing in the database changes, and a flow definition is not rewritten.
+4. **Deploy the app.** Pushing to the branch that Cloudflare Pages builds starts the build (`npm run build:pages`). Wait for it to
+   finish. There is no new dependency; the fonts are the ones of Phase 7, built into the files, and no font host is called.
+5. **Check it**, in this order:
+   - Themes: the first time a browser opens the app it is light. In the sidebar, Theme has Light, Dark and System; each one changes the
+     whole app at once, and the choice is kept after a reload. Text is readable on the cards in both themes.
+   - Fonts: the text is Be Vietnam Pro and the formulas are JetBrains Mono. In the browser's network list there is no request to a font
+     host.
+   - Dragging: open a flow of 60 steps or more in the builder and drag a step across the canvas; the step follows the pointer and every
+     other step stays visible. Collapse the step list and the settings panel and drag again.
+   - A run: run a flow on the files of a past month and download the result. The file equals the one that the older app wrote.
+6. **If something is wrong,** roll back the app in Cloudflare Pages. Nothing else changed, so there is nothing else to undo.
+
 ## Limits
 
 - There is no sign-up and no email invitation. The admin creates accounts in the app (Admin, Users, Add user) with a

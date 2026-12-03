@@ -1,7 +1,8 @@
-/* Skeleton (design/harold/components/Skeleton): blocks in the final layout on the inset tint, radius-sm, with a shimmer of 1.4 s.
-   The shimmer also runs under reduced motion (it is not movement of the content). */
+/* Lucian UX/UI Prompt #439 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#439 */
+/* Skeleton (design/harold-lucian/components/Skeleton, Lucian element 439): blocks in the final layout on ux-surface-3 with a sheen that
+   sweeps over them in 1.25 s. The sheen is a flat band, not a gradient. Reduced motion shows the blocks at rest. */
 .box {
-  background: var(--surface-200);
+  background: var(--ux-surface);
   border-radius: var(--radius-lg);
   overflow: hidden;
 }
@@ -16,12 +17,12 @@
 
 .head {
   height: 41px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--ux-line);
 }
 
 .row {
   height: 45px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--ux-line);
 }
 
 .dense {
@@ -37,7 +38,7 @@
   display: block;
   height: 12px;
   border-radius: var(--radius-sm);
-  background: var(--surface-300);
+  background: var(--ux-surface-3);
   overflow: hidden;
 }
 
@@ -49,9 +50,9 @@
   left: 0;
   width: 40%;
   transform: translateX(-100%);
-  /* A soft band of the text colour: no gradient (the scene is the only one). */
-  background: color-mix(in srgb, var(--ink) 7%, transparent);
-  animation: shimmer 1.4s ease-in-out infinite;
+  /* A flat band: lighter than the block in the light theme, a veil of ink in the dark one. */
+  background: light-dark(color-mix(in srgb, var(--ux-surface) 75%, transparent), color-mix(in srgb, var(--ux-ink) 7%, transparent));
+  animation: shimmer 1250ms ease-in-out infinite;
 }
 
 .headBar {
@@ -68,13 +69,9 @@
   }
 }
 
-/* Reduced motion keeps the shimmer: it tells that something is loading and moves nothing that can be read. */
+/* Reduced motion: the blocks are at rest. */
 @media (prefers-reduced-motion: reduce) {
   .bar::after {
-    animation: shimmer 1.4s ease-in-out infinite !important;
-  }
-
-  .headBar::after {
-    animation: none !important;
+    animation: none;
   }
 }

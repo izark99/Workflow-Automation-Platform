@@ -71,6 +71,8 @@ test('a step is added by dragging it from the list onto the canvas', async ({ pa
 test('two steps are connected by dragging from an output to an input; the connection is a visible edge', async ({ page }) => {
   await newFlow(page);
   await addStep(page, 'Column mapping');
+  // Clearing the selection keeps the steps apart (with a step selected, the next one is connected to it: this test was flaky without it).
+  await page.locator('.react-flow__pane').click({ position: { x: 5, y: 5 } });
   await addStep(page, 'Output');
   await expect(page.locator('.react-flow__edge')).toHaveCount(0);
   await connect(page, 'Column mapping', 'Output');
@@ -105,7 +107,7 @@ test('clicking a card selects it with a 2 px primary-text ring; Backspace delete
   // The ring is a 2 px shadow (D111), so the card keeps its size when it is selected.
   const ring = await target.locator('div').first().evaluate((el) => getComputedStyle(el).boxShadow);
   expect(ring).toContain('0px 0px 0px 2px');
-  expect(ring).toContain('rgb(26, 86, 192)');
+  expect(ring).toContain('rgb(11, 106, 132)');
   await page.keyboard.press('Backspace');
   await expect(cards(page)).toHaveCount(1);
   await expect(page.locator('.react-flow__edge')).toHaveCount(0);

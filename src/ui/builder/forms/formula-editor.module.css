@@ -34,7 +34,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 8px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--ux-line);
 }
 
 .itemText {
@@ -51,19 +51,19 @@
 .text {
   font-size: 12px;
   line-height: 18px;
-  color: var(--ink-muted);
+  color: var(--ux-ink-2);
 }
 
 .group {
   padding: var(--space-2) var(--space-2) var(--space-1);
   font-size: 12px;
   font-weight: 500;
-  color: var(--ink-muted);
+  color: var(--ux-ink-2);
 }
 
 .dialogBody {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  color: var(--ink);
+  color: var(--ux-ink);
 }

@@ -5,12 +5,14 @@ import type { Page } from '@playwright/test';
 // against design/screens/*.html with getBoundingClientRect: title y 23, first block y 88 from Phase 7 (63 and 123 before), table row 57, buttons 40/36.
 // Phase 7 (T7.10): the 64 px page header (3 px, a 20 px breadcrumb line, the 38 px title) and 24 px (space-5) to the first block.
 export const TITLE_Y = 23;
-export const FIRST_BLOCK_Y = 88;
+export const FIRST_BLOCK_Y = 86; // the 64 px header and a space-5 of 22 px (Harold Lucian, D156); it was 88 with the 24 px of Phase 7
 /** Harold: rows of 44 px plus a 1 px divider; dense rows (a grid where the same data is edited) of 36 px plus 1. */
 export const ROW_HEIGHT = 45;
 export const DENSE_ROW_HEIGHT = 37;
 /** Harold: 40 (md) and 32 (sm), and the 24 px info button (checked apart). */
-export const BUTTON_HEIGHTS = [32, 40];
+// 24 (a small icon target), 32 and 40; 48 only for the buttons of the sign-in and change-password screens (Harold Lucian, T11.6b).
+export const BUTTON_HEIGHTS = [24, 32, 40];
+export const AUTH_BUTTON_HEIGHT = 48;
 
 export type Rule = (page: Page) => Promise<string[]>;
 
@@ -20,7 +22,7 @@ export async function settleAnimations(page: Page): Promise<void> {
 }
 
 export const buttonHeights: Rule = async (page) =>
-  page.evaluate((allowed) => {
+  page.evaluate(([allowed, auth]) => {
     const bad: string[] = [];
     for (const el of document.querySelectorAll('button')) {
       const r = el.getBoundingClientRect();
@@ -35,12 +37,14 @@ export const buttonHeights: Rule = async (page) =>
         if (r.width !== 40 || r.height !== 24) bad.push(`switch "${el.getAttribute('aria-label') ?? ''}" is ${r.width} x ${r.height} px; it must be 40 x 24`);
         continue;
       }
-      if (!allowed.includes(Math.round(r.height * 10) / 10)) {
-        bad.push(`button "${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim()}" is ${r.height} px high; allowed: ${allowed.join(', ')}`);
+      const height = Math.round(r.height * 10) / 10;
+      if (height === auth && el.closest('[data-auth-screen]')) continue;
+      if (!allowed.includes(height)) {
+        bad.push(`button "${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim()}" is ${r.height} px high; allowed: ${allowed.join(', ')} (${auth} only on the sign-in screens)`);
       }
     }
     return bad;
-  }, BUTTON_HEIGHTS);
+  }, [BUTTON_HEIGHTS, AUTH_BUTTON_HEIGHT] as const);
 
 /**
  * SPEC 11.2: explanations live behind an info button. A visible element whose CSS class is named "hint" is an explanation
@@ -203,19 +207,19 @@ export const keyboardFocusRing: Rule = async (page) => {
     const info = await page.evaluate(() => {
       const el = document.activeElement as HTMLElement | null;
       if (!el || el === document.body) return null;
-      // The colour of the ring is the token `primary-text`, as the browser computes it.
+      // The colour of the ring is the token `ux-accent`, as the browser computes it.
       const probe = document.createElement('span');
-      probe.style.color = 'var(--primary-text)';
+      probe.style.color = 'var(--ux-accent)';
       document.body.append(probe);
       const ring = getComputedStyle(probe).color;
-      probe.style.color = 'var(--danger)';
+      probe.style.color = 'var(--ux-danger)';
       const danger = getComputedStyle(probe).color;
       probe.remove();
-      // Harold: a 2 px `primary-text` outline with a 2 px gap on every interactive element; a text field draws a 1 px
-      // `primary-text` ring (a shadow) on its box instead, so the shadow may sit on the field or on the box that wraps it.
+      // Harold: a 2 px `ux-accent` outline with a 3 px gap on every interactive element; a text field draws a 1 px
+      // `ux-accent` ring (a shadow) on its box instead, so the shadow may sit on the field or on the box that wraps it.
       const outlined = (e: Element): boolean => {
         const s = getComputedStyle(e);
-        return s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) === 2 && s.outlineColor === ring && parseFloat(s.outlineOffset) === 2;
+        return s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) === 2 && s.outlineColor === ring && parseFloat(s.outlineOffset) === 3;
       };
       // A field with an error draws its ring in `danger`.
       const shadowed = (e: Element): boolean => {
@@ -231,17 +235,16 @@ export const keyboardFocusRing: Rule = async (page) => {
     if (!info) break; // focus left the page: every control had its turn
     if (seen.has(info.id)) break; // came round to the first control again
     seen.add(info.id);
-    if (info.visible && !info.ok) bad.push(`${info.name} does not show the Harold focus ring (2 px primary-text, 2 px gap) when it has keyboard focus`);
+    if (info.visible && !info.ok) bad.push(`${info.name} does not show the Harold focus ring (2 px ux-accent, 3 px gap) when it has keyboard focus`);
   }
   return bad;
 };
 
-/** Harold: the scene is the only gradient (the page background), and there is no gradient text. */
+/** Harold Lucian: no gradient anywhere, the page included (the scene is gone, T11.4); the print paper has none either. */
 export const noGradient: Rule = async (page) =>
   page.evaluate(() => {
     const bad: string[] = [];
     for (const el of document.querySelectorAll('*')) {
-      if (el === document.body || el === document.documentElement) continue;
       for (const pseudo of [null, '::before', '::after'] as const) {
         const image = getComputedStyle(el, pseudo).backgroundImage;
         if (image.includes('gradient')) bad.push(`${el.tagName.toLowerCase()}${pseudo ?? ''} "${String(el.className).slice(0, 30)}" has a gradient`);
@@ -269,7 +272,7 @@ export const noStripe: Rule = async (page) =>
  * in the print preview (`[data-drawing]`, DESIGN "Print layout": text at a scale of 8 px) is a picture of a sheet, not interface text,
  * so it is left out, as an svg is (D138).
  */
-export const FONT_SIZES = [12, 13, 14, 15, 16, 18, 22, 28];
+export const FONT_SIZES = [12, 13, 14, 15, 16, 18, 20, 22, 28];
 export const fontSizes: Rule = async (page) =>
   page.evaluate((allowed) => {
     const bad = new Map<string, number>();
@@ -284,24 +287,15 @@ export const fontSizes: Rule = async (page) =>
     return [...bad.keys()];
   }, FONT_SIZES);
 
-/**
- * Harold: a blurred element never changes size by animation. An element with a backdrop blur must have no transition on
- * width, height, their min and max, or `all` (a collapsing panel keeps its 200 ms and has no blur while it moves).
- */
-export const noBlurAnimation: Rule = async (page) =>
+/** Harold Lucian: there is no glass. No element, and no pseudo-element, has a backdrop filter (T11.4). */
+export const noBackdropBlur: Rule = async (page) =>
   page.evaluate(() => {
-    const SIZE = new Set(['all', 'width', 'height', 'min-width', 'max-width', 'min-height', 'max-height', 'inline-size', 'block-size']);
     const bad: string[] = [];
     for (const el of document.querySelectorAll('*')) {
-      const cs = getComputedStyle(el);
-      const blur = cs.backdropFilter || (cs as unknown as { webkitBackdropFilter?: string }).webkitBackdropFilter || 'none';
-      if (blur === 'none') continue;
-      const props = cs.transitionProperty.split(',').map((p) => p.trim());
-      const times = cs.transitionDuration.split(',').map((t) => parseFloat(t));
-      const moves = props.filter((p, i) => SIZE.has(p) && (times[i % times.length] ?? 0) > 0);
-      if (moves.length > 0) {
-        const name = el.getAttribute('aria-label') ?? el.className?.toString().slice(0, 40) ?? el.tagName;
-        bad.push(`${el.tagName.toLowerCase()} "${name}" has a backdrop blur and a transition on ${moves.join(', ')}`);
+      for (const pseudo of [null, '::before', '::after'] as const) {
+        const cs = getComputedStyle(el, pseudo);
+        const blur = cs.backdropFilter || (cs as unknown as { webkitBackdropFilter?: string }).webkitBackdropFilter || 'none';
+        if (blur !== 'none') bad.push(`${el.tagName.toLowerCase()}${pseudo ?? ''} "${String(el.className).slice(0, 40)}" has a backdrop filter`);
       }
     }
     return bad;
@@ -319,8 +313,8 @@ export const COMMON_RULES: Record<string, Rule> = {
   'danger buttons are 8 px from their neighbours': dangerSpacing,
   'keyboard focus ring': keyboardFocusRing,
   'accessibility (axe)': axeSeriousOrCritical,
-  'no blur animation': noBlurAnimation,
-  'no gradient but the scene': noGradient,
+  'no backdrop blur': noBackdropBlur,
+  'no gradient': noGradient,
   'no card with a stripe on one side': noStripe,
   'font sizes from the type table': fontSizes,
 };

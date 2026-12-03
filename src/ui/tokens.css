@@ -1,10 +1,14 @@
 /* Design tokens (docs/DESIGN.md). Components use these variables and never a raw colour, radius or shadow value. The Harold tokens
    below have the names and values of design/harold/tokens.json (src/ui/tokens.test.ts keeps them equal). The three widths of the
-   panels are layout, not part of the design system: the names start with --layout-. */
+   panels are layout, not part of the design system: the names start with --layout-.
+   Phase 11: the --ux-* names are the tokens of design/harold-lucian/tokens.json (src/ui/tokens-lucian.test.ts keeps them equal).
+   A name that Spatial and Lucian both define with different values keeps its Spatial value until the task that owns it
+   (the DEFERRED list of that test, decision D150). */
 :root {
   --layout-sidebar: 240px;
   --layout-step-list: 184px;
   --layout-settings: 380px;
+  --layout-header: 64px;
 }
 
 :root[data-theme='dark'] {
@@ -18,46 +22,44 @@
 /* Harold tokens: theme-independent tokens live in plain :root so that a page with no data-theme attribute still has them. Light is
    also the fallback of a page with no data-theme attribute. */
 :root {
-  /* Families and type styles (design/harold/tokens.json, "type"). src/ui/type.css builds the classes on these. */
+  /* Families and type styles (design/harold-lucian/tokens.json, "type"; weight 650 is written as 600, T11.2). src/ui/type.css builds the classes on these. */
   --family-sans: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
   --family-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
   --type-display-xl-size: 56px;
   --type-display-xl-line-height: 68px;
-  --type-display-xl-weight: 700;
+  --type-display-xl-weight: 800;
   --type-display-xl-letter-spacing: -0.02em;
   --type-display-size: 40px;
   --type-display-line-height: 50px;
   --type-display-weight: 700;
-  --type-display-letter-spacing: -0.015em;
-  --type-kpi-size: 36px;
-  --type-kpi-line-height: 44px;
-  --type-kpi-weight: 600;
-  --type-kpi-letter-spacing: -0.01em;
+  --type-display-letter-spacing: -0.02em;
+  --type-kpi-size: 32px;
+  --type-kpi-line-height: 40px;
+  --type-kpi-weight: 800;
+  --type-kpi-letter-spacing: -0.02em;
   --type-h1-size: 28px;
   --type-h1-line-height: 38px;
-  --type-h1-weight: 600;
-  --type-h2-size: 22px;
-  --type-h2-line-height: 32px;
+  --type-h1-weight: 700;
+  --type-h1-letter-spacing: -0.01em;
+  --type-h2-size: 20px;
+  --type-h2-line-height: 30px;
   --type-h2-weight: 600;
-  --type-h3-size: 18px;
-  --type-h3-line-height: 28px;
+  --type-h3-size: 16px;
+  --type-h3-line-height: 24px;
   --type-h3-weight: 600;
-  --type-body-lg-size: 18px;
-  --type-body-lg-line-height: 28px;
-  --type-body-lg-weight: 400;
-  --type-body-size: 16px;
-  --type-body-line-height: 24px;
+  --type-body-size: 15px;
+  --type-body-line-height: 23px;
   --type-body-weight: 400;
   --type-label-size: 14px;
   --type-label-line-height: 20px;
-  --type-label-weight: 500;
-  --type-small-size: 14px;
-  --type-small-line-height: 20px;
+  --type-label-weight: 600;
+  --type-small-size: 13px;
+  --type-small-line-height: 19px;
   --type-small-weight: 400;
   --type-caption-size: 12px;
   --type-caption-line-height: 16px;
   --type-caption-weight: 500;
-  --type-caption-letter-spacing: 0.02em;
+  --type-caption-letter-spacing: 0.01em;
   --type-mono-size: 13px;
   --type-mono-line-height: 20px;
   --type-mono-weight: 400;
@@ -67,16 +69,16 @@
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
-  --space-5: 24px;
+  --space-5: 22px;
   --space-6: 32px;
   --space-7: 48px;
-  --space-8: 64px;
+  --space-8: 72px;
 
   /* radius */
   --radius-sm: 8px;
-  --radius-md: 14px;
+  --radius-md: 12px;
   --radius-lg: 22px;
-  --radius-xl: 32px;
+  --radius-xl: 28px;
   --radius-full: 999px;
 
   /* size */
@@ -84,89 +86,76 @@
   --control-md: 40px;
   --control-lg: 48px;
 
-  /* blur */
-  --blur-sm: 12px;
-  --blur-md: 24px;
-  --blur-lg: 40px;
+
+  /* Harold Lucian motion (design/harold-lucian/components/core.css) */
+  --ux-ease: cubic-bezier(.2,.8,.2,1);
+  --ux-spring: cubic-bezier(.34,1.45,.64,1);
+
+  /* The knob of a switch is white in both themes (element 433) */
+  --ux-knob: #ffffff;
 }
 
 :root,
 :root[data-theme='light'] {
-  --scene-100: #e6edf7;
-  --scene-200: #f7faff;
-  --scene-glow-blue: rgba(47,111,232,0.12);
-  --scene-glow-warm: rgba(255,150,90,0.12);
-  --surface-100: var(--scene-100);
-  --surface-200: rgba(255,255,255,0.72);
-  --surface-300: rgba(15,26,43,0.05);
-  --surface-overlay: rgba(255,255,255,0.95);
-  --border: rgba(15,26,43,0.10);
-  --border-strong: rgba(15,26,43,0.55);
-  --neutral-fill: rgba(15,26,43,0.08);
-  --neutral-fill-hover: rgba(15,26,43,0.12);
-  --ink: #0f1a2b;
-  --ink-muted: #465468;
-  --primary: #1d5fd1;
-  --primary-hover: #164bb0;
-  --primary-text: #1a56c0;
-  --primary-soft: rgba(47,111,232,0.14);
-  --on-primary: #ffffff;
-  --accent: #9e3f0c;
-  --accent-soft: rgba(158,63,12,0.10);
-  --on-accent: #ffffff;
-  --success: #17683a;
-  --warning: #7a4f00;
-  --danger: #b3261e;
-  --on-danger: #ffffff;
-  --info: #1a559a;
-  --scrim: rgba(15,26,43,0.35);
-  --thumb: #ffffff;
-  --chart-1: #1d5fd1;
-  --chart-2: var(--accent);
-  --chart-3: #0f8f84;
-  --chart-4: #6a5acd;
-  --chart-5: #7b8aa0;
-  --shadow-sm: 0 2px 8px rgba(15,26,43,0.08), inset 0 1px 0 rgba(255,255,255,0.85);
-  --shadow-md: 0 12px 32px rgba(15,26,43,0.14), inset 0 1px 0 rgba(255,255,255,0.9);
-  --shadow-lg: 0 24px 64px rgba(15,26,43,0.22), inset 0 1px 0 rgba(255,255,255,0.95);
+  --shadow-sm: 0 0 0 1px rgba(22,21,27,.09), 0 1px 2px rgba(16,42,52,.14), 0 20px 40px -26px rgba(16,42,52,.3);
+  --shadow-lg: 0 0 0 1px rgba(22,21,27,.09), 0 24px 60px -20px rgba(16,42,52,.3);
+
+  /* Harold Lucian, light */
+  --chart-1: var(--ux-accent);
+  --chart-2: #B87A0C;
+  --chart-3: #4F46E5;
+  --chart-4: #BE185D;
+  --chart-5: #B8B3AA;
+  --ux-page: #F4F2EE;
+  --ux-surface: #FFFFFF;
+  --ux-surface-2: #F5F3EF;
+  --ux-surface-3: #EAE7E1;
+  --ux-ink: #16151B;
+  --ux-ink-2: #57535F;
+  --ux-ink-3: #6E6A78;
+  --ux-line: rgba(22,21,27,.09);
+  --ux-line-2: rgba(22,21,27,.17);
+  --ux-accent: #0B6A84;
+  --ux-accent-2: #4F46E5;
+  --ux-accent-soft: rgba(11,106,132,.12);
+  --ux-accent-ink: #FFFFFF;
+  --ux-mint: #157A3B;
+  --ux-warn: #A9560F;
+  --ux-danger: #C42744;
+  --ux-glass: rgba(255,255,255,.58);
+  --ux-glass-line: rgba(255,255,255,.85);
+  --ux-shadow: rgba(16,42,52,.14);
+  --ux-shadow-strong: rgba(16,42,52,.3);
 }
 
 :root[data-theme='dark'] {
-  --scene-100: #0a111d;
-  --scene-200: #14233d;
-  --scene-glow-blue: rgba(61,131,255,0.22);
-  --scene-glow-warm: rgba(255,150,90,0.10);
-  --surface-100: var(--scene-100);
-  --surface-200: rgba(22,31,48,0.78);
-  --surface-300: rgba(255,255,255,0.07);
-  --surface-overlay: rgba(24,34,54,0.95);
-  --border: rgba(255,255,255,0.14);
-  --border-strong: rgba(255,255,255,0.55);
-  --neutral-fill: rgba(255,255,255,0.12);
-  --neutral-fill-hover: rgba(255,255,255,0.18);
-  --ink: #f4f7fc;
-  --ink-muted: #c3cee0;
-  --primary: #2f6fe8;
-  --primary-hover: #2560d0;
-  --primary-text: #8cc4ff;
-  --primary-soft: rgba(76,141,255,0.18);
-  --on-primary: #ffffff;
-  --accent: #ffae82;
-  --accent-soft: rgba(255,174,130,0.16);
-  --on-accent: #1a0e08;
-  --success: #7ee0a6;
-  --warning: #f2c94c;
-  --danger: #ffb0a9;
-  --on-danger: #1a0a09;
-  --info: #9cc9ff;
-  --scrim: rgba(4,9,18,0.6);
-  --thumb: #ffffff;
-  --chart-1: #4d94ff;
-  --chart-2: var(--accent);
-  --chart-3: #5ed0c4;
-  --chart-4: #a79bff;
-  --chart-5: #8191a8;
-  --shadow-sm: 0 2px 8px rgba(0,0,0,0.30), inset 0 1px 0 rgba(255,255,255,0.10);
-  --shadow-md: 0 12px 32px rgba(0,0,0,0.40), inset 0 1px 0 rgba(255,255,255,0.12);
-  --shadow-lg: 0 24px 64px rgba(0,0,0,0.50), inset 0 1px 0 rgba(255,255,255,0.14);
+  --shadow-sm: 0 0 0 1px rgba(255,255,255,.08), 0 1px 2px rgba(0,0,0,.45), 0 20px 40px -26px rgba(0,0,0,.72);
+  --shadow-lg: 0 0 0 1px rgba(255,255,255,.08), 0 24px 60px -20px rgba(0,0,0,.72);
+
+  /* Harold Lucian, dark */
+  --chart-1: var(--ux-accent);
+  --chart-2: #FFC56B;
+  --chart-3: #A5B4FC;
+  --chart-4: #F9A8D4;
+  --chart-5: #5A5B68;
+  --ux-page: #07080D;
+  --ux-surface: #13141C;
+  --ux-surface-2: #1A1B25;
+  --ux-surface-3: #252632;
+  --ux-ink: #F4F0E8;
+  --ux-ink-2: rgba(244,240,232,.68);
+  --ux-ink-3: rgba(244,240,232,.55);
+  --ux-line: rgba(255,255,255,.08);
+  --ux-line-2: rgba(255,255,255,.16);
+  --ux-accent: #67E8F9;
+  --ux-accent-2: #A5B4FC;
+  --ux-accent-soft: rgba(103,232,249,.15);
+  --ux-accent-ink: #0B0C12;
+  --ux-mint: #86EFAC;
+  --ux-warn: #FFB26B;
+  --ux-danger: #FF7D8C;
+  --ux-glass: rgba(255,255,255,.07);
+  --ux-glass-line: rgba(255,255,255,.18);
+  --ux-shadow: rgba(0,0,0,.45);
+  --ux-shadow-strong: rgba(0,0,0,.72);
 }

@@ -1,0 +1,248 @@
+/* Lucian UX/UI Prompt #431 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#431 */
+/* Date picker (design/harold-lucian/components/DatePicker, Lucian element 431): the control is a 40 px box on ux-surface-2 with its
+   boundary in ux-ink-3; the calendar is a ux-surface layer with shadow-lg that opens on a spring. The days are circles, the selected
+   day is the accent, today has a dot, and the month slides in from the side it moves to. */
+.anchor {
+  position: relative;
+  display: inline-block;
+}
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--control-md);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--ux-ink-3);
+  border-radius: var(--radius-md);
+  background: var(--ux-surface-2);
+  color: var(--ux-ink);
+  font: 400 15px var(--family-sans);
+  cursor: pointer;
+  transition:
+    border-color 250ms var(--ux-ease),
+    box-shadow 250ms var(--ux-ease);
+}
+
+.trigger:hover:not(:disabled) {
+  border-color: var(--ux-ink-2);
+}
+
+.trigger:focus-visible,
+.trigger[aria-expanded='true'] {
+  outline: 0;
+  border-color: var(--ux-accent);
+  box-shadow:
+    0 0 0 1px var(--ux-accent),
+    0 0 0 5px var(--ux-accent-soft);
+}
+
+.trigger svg {
+  flex: none;
+  color: var(--ux-ink-3);
+}
+
+.trigger:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.popover {
+  /* Drawn in a layer on document.body: `useFloating` sets position, top and left (see floating.ts). */
+  position: fixed;
+  z-index: 30; /* above a dialog (20) */
+  background: var(--ux-surface);
+  border: 1px solid var(--ux-line-2);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: var(--space-1);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transform-origin: top left;
+  overscroll-behavior: contain;
+  animation: pop-in 450ms var(--ux-spring);
+}
+
+.popover[data-closing='true'] {
+  pointer-events: none;
+  animation: pop-out 120ms ease-in forwards;
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scaleY(0.92);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pop-out {
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+.calendar {
+  width: 280px;
+  padding: var(--space-3);
+  gap: var(--space-2);
+}
+
+.monthRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.monthTitle {
+  font: 700 15px/20px var(--family-sans);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ux-ink);
+}
+
+.nav {
+  --k: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-sm);
+  height: var(--control-sm);
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ux-ink-2);
+  padding: 0; /* the browser default is 1 px 6 px, which is off the grid and not needed in a fixed-size box */
+  cursor: pointer;
+  transform: scale(var(--k));
+  transition:
+    background-color 150ms var(--ux-ease),
+    color 150ms var(--ux-ease),
+    transform 400ms cubic-bezier(0.34, 1.7, 0.5, 1);
+}
+
+.nav:hover:not(:disabled) {
+  background: var(--ux-surface-2);
+  color: var(--ux-ink);
+}
+
+.nav:active:not(:disabled) {
+  --k: 0.86;
+  transition: transform 100ms var(--ux-ease);
+}
+
+.weekRow,
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: center;
+}
+
+.grid {
+  gap: 2px;
+}
+
+.weekday {
+  text-align: center;
+  font: 600 12px/24px var(--family-sans);
+  color: var(--ux-ink-3);
+}
+
+/* The month that is shown slides in from the side it moves to. */
+.slideNext {
+  animation: slide-next 420ms cubic-bezier(0.25, 1, 0.4, 1);
+}
+
+.slidePrev {
+  animation: slide-prev 420ms cubic-bezier(0.25, 1, 0.4, 1);
+}
+
+@keyframes slide-next {
+  from {
+    opacity: 0;
+    transform: translateX(44px);
+  }
+}
+
+@keyframes slide-prev {
+  from {
+    opacity: 0;
+    transform: translateX(-44px);
+  }
+}
+
+.day {
+  position: relative;
+  justify-self: center;
+  width: var(--control-sm);
+  height: var(--control-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--ux-ink);
+  font: 500 13px var(--family-sans);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition:
+    color 200ms var(--ux-ease),
+    background-color 150ms var(--ux-ease);
+}
+
+.day:hover {
+  background: color-mix(in srgb, var(--ux-ink) 7%, transparent);
+}
+
+.day[aria-pressed='true'] {
+  background: var(--ux-accent);
+  color: var(--ux-accent-ink);
+  font-weight: 700;
+}
+
+/* Today is the accent with a dot under the number. */
+.day[data-today='true'] {
+  color: var(--ux-accent);
+  font-weight: 700;
+}
+
+.day[data-today='true']::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: var(--radius-full);
+  background: currentColor;
+}
+
+.day[data-today='true'][aria-pressed='true'] {
+  color: var(--ux-accent-ink);
+}
+
+/* Reduced motion: every animation ends in its final state at once. */
+@media (prefers-reduced-motion: reduce) {
+  .trigger,
+  .nav,
+  .day {
+    transition: none;
+  }
+
+  .popover,
+  .popover[data-closing='true'],
+  .slideNext,
+  .slidePrev {
+    animation: none;
+  }
+
+  .nav:active:not(:disabled) {
+    --k: 1;
+  }
+}

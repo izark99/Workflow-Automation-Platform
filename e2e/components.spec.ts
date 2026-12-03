@@ -178,7 +178,7 @@ test.describe('the wide dialog and the preview table (T8.6)', () => {
     await page.getByRole('button', { name: 'Wide dialog' }).click();
     const dialog = page.getByRole('dialog', { name: 'Preview of Rows' });
     await expect(dialog).toBeVisible();
-    await page.waitForTimeout(400);
+    await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)).then(() => undefined)); // the entry spring takes 500 ms (Lucian #436)
     return dialog;
   }
 

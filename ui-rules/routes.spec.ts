@@ -8,7 +8,8 @@ test('the app runs in the theme of the project, and the page colours differ betw
   await page.goto('/flows');
   expect(await page.evaluate(() => document.documentElement.getAttribute('data-theme'))).toBe(wanted);
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(bg).toBe(wanted === 'dark' ? 'rgb(10, 17, 29)' : 'rgb(230, 237, 247)');
+  // The page of Harold Lucian, ux-page (T11.3b).
+  expect(bg).toBe(wanted === 'dark' ? 'rgb(7, 8, 13)' : 'rgb(244, 242, 238)');
 });
 
 for (const route of ROUTES) {

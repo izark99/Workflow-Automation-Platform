@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { axeSeriousOrCritical, buttonHeights, dangerSpacing, noHintParagraphs, untranslatedText, duplicateButtonNames, forbiddenElements, headerPosition, keyboardFocusRing, noBlurAnimation, noGradient, noStripe, fontSizes, noHorizontalScroll, onePrimary, panelWidth, railShape, sidebarWidth, tableRows } from './rules';
+import { axeSeriousOrCritical, buttonHeights, dangerSpacing, noHintParagraphs, untranslatedText, duplicateButtonNames, forbiddenElements, headerPosition, keyboardFocusRing, noBackdropBlur, noGradient, noStripe, fontSizes, noHorizontalScroll, onePrimary, panelWidth, railShape, sidebarWidth, tableRows } from './rules';
 
 // Each rule must fail on a page that breaks it, and pass on a page that does not.
 const bad = (html: string) => `<!doctype html><html lang="en"><head><title>t</title></head><body style="margin:0">${html}</body></html>`;
@@ -9,6 +9,22 @@ test('hint paragraphs: a visible element with a hint class fails, a note and a h
   expect((await noHintParagraphs(page)).length).toBe(1);
   await page.setContent(bad('<p class="_note_x1">State</p><p class="_hint_x1" style="display:none">h</p>'));
   expect(await noHintParagraphs(page)).toEqual([]);
+});
+
+test('button heights: 24, 32 and 40 pass; 48 passes only on a sign-in screen; 36 and 44 fail', async ({ page }) => {
+  const b = (h: number) => `<button style="height:${h}px;padding:0 8px;border:0">x</button>`;
+  await page.setContent(bad(b(24) + b(32) + b(40)));
+  expect(await buttonHeights(page)).toEqual([]);
+  await page.setContent(bad(b(36)));
+  expect((await buttonHeights(page)).length).toBe(1);
+  await page.setContent(bad(b(44)));
+  expect((await buttonHeights(page)).length).toBe(1);
+  await page.setContent(bad(b(48)));
+  expect((await buttonHeights(page)).length).toBe(1);
+  await page.setContent(bad(`<main data-auth-screen>${b(48)}</main>`));
+  expect(await buttonHeights(page)).toEqual([]);
+  await page.setContent(bad(`<main data-auth-screen>${b(44)}</main>`));
+  expect((await buttonHeights(page)).length).toBe(1);
 });
 
 test('info button: 24 x 24 px passes, 26 x 26 and 24 x 36 fail', async ({ page }) => {
@@ -80,11 +96,13 @@ test('table rows: 44 and 57 px fail, 45 px passes; a dense table takes 37 px and
   expect((await tableRows(page)).length).toBe(1);
 });
 
-test('header position: a title at y 0 fails, y 23 and block at y 88 pass', async ({ page }) => {
+test('header position: a title at y 0 fails, y 23 and block at y 86 pass, and a block at y 88 (the Phase 7 value) fails', async ({ page }) => {
   await page.setContent(bad('<h1>t</h1><div data-first-block>b</div>'));
   expect((await headerPosition(page)).length).toBe(2);
-  await page.setContent(bad('<div style="height:23px"></div><h1 style="margin:0;height:38px">t</h1><div style="height:27px"></div><div data-first-block>b</div>'));
+  await page.setContent(bad('<div style="height:23px"></div><h1 style="margin:0;height:38px">t</h1><div style="height:25px"></div><div data-first-block>b</div>'));
   expect(await headerPosition(page)).toEqual([]);
+  await page.setContent(bad('<div style="height:23px"></div><h1 style="margin:0;height:38px">t</h1><div style="height:27px"></div><div data-first-block>b</div>'));
+  expect((await headerPosition(page)).length).toBe(1);
 });
 
 test('axe: an image without alt text fails', async ({ page }) => {
@@ -146,26 +164,24 @@ test('rail shape: a wide button or an unnamed button fails, a named icon button 
   expect(await railShape(page, '#p')).toEqual([]);
 });
 
-test('no blur animation: a blurred panel that animates its width fails; a blurred panel that animates opacity, and a plain panel that animates its width, pass', async ({ page }) => {
+test('no backdrop blur: an element or a pseudo-element with a backdrop filter fails; a plain panel passes', async ({ page }) => {
   const panel = (style: string) => `<div style="width:100px;height:40px;${style}">p</div>`;
-  await page.setContent(bad(panel('backdrop-filter:blur(24px);transition:width 200ms')));
-  expect((await noBlurAnimation(page)).length).toBe(1);
-  await page.setContent(bad(panel('backdrop-filter:blur(24px);transition:all 200ms')));
-  expect((await noBlurAnimation(page)).length).toBe(1);
-  await page.setContent(bad(panel('backdrop-filter:blur(24px);transition:opacity 200ms, transform 120ms')));
-  expect(await noBlurAnimation(page)).toEqual([]);
-  await page.setContent(bad(panel('transition:width 200ms')));
-  expect(await noBlurAnimation(page)).toEqual([]);
-  await page.setContent(bad(panel('backdrop-filter:blur(24px);transition:width 0s')));
-  expect(await noBlurAnimation(page)).toEqual([]);
+  await page.setContent(bad(panel('backdrop-filter:blur(24px)')));
+  expect((await noBackdropBlur(page)).length).toBe(1);
+  await page.setContent(bad(`<style>#g::before{content:'';position:absolute;inset:0;backdrop-filter:blur(4px)}</style><div id="g" style="position:relative;width:100px;height:40px">p</div>`));
+  expect((await noBackdropBlur(page)).length).toBe(1);
+  await page.setContent(bad(panel('background:#fff;transition:width 200ms')));
+  expect(await noBackdropBlur(page)).toEqual([]);
 });
 
-test('no gradient: a gradient on a card or on text fails; the page background (the scene) and a flat fill pass', async ({ page }) => {
+test('no gradient: a gradient on a card, on text or on the page fails; a flat fill passes', async ({ page }) => {
   await page.setContent(bad('<div style="background-image:linear-gradient(red,blue);width:40px;height:40px">a</div>'));
   expect((await noGradient(page)).length).toBe(1);
   await page.setContent(bad('<p style="background:linear-gradient(90deg,red,blue);-webkit-background-clip:text;color:transparent">t</p>'));
   expect((await noGradient(page)).length).toBe(1);
   await page.setContent('<!doctype html><html><head><title>t</title></head><body style="background-image:radial-gradient(red,blue)"><div style="background:#ccc;width:40px;height:40px">a</div></body></html>');
+  expect((await noGradient(page)).length).toBe(1);
+  await page.setContent('<!doctype html><html><head><title>t</title></head><body><div style="background:#ccc;width:40px;height:40px">a</div></body></html>');
   expect(await noGradient(page)).toEqual([]);
 });
 
@@ -176,25 +192,25 @@ test('no stripe: a card with a thick border on one side fails; a card with a bor
   expect(await noStripe(page)).toEqual([]);
 });
 
-test('font sizes: 11, 17 and 20 px fail; 12, 14, 15 and 28 px pass', async ({ page }) => {
-  await page.setContent(bad('<p style="font-size:11px">a</p><p style="font-size:17px">b</p><p style="font-size:20px">c</p>'));
+test('font sizes: 11, 17 and 19 px fail; 12, 14, 15, 20 and 28 px pass', async ({ page }) => {
+  await page.setContent(bad('<p style="font-size:11px">a</p><p style="font-size:17px">b</p><p style="font-size:19px">c</p>'));
   expect((await fontSizes(page)).length).toBe(3);
-  await page.setContent(bad('<p style="font-size:12px">a</p><p style="font-size:14px">b</p><p style="font-size:15px">c</p><p style="font-size:28px">d</p>'));
+  await page.setContent(bad('<p style="font-size:12px">a</p><p style="font-size:14px">b</p><p style="font-size:15px">c</p><p style="font-size:20px">e</p><p style="font-size:28px">d</p>'));
   expect(await fontSizes(page)).toEqual([]);
 });
 
-test('the Harold focus ring: no outline fails, a 2 px primary-text outline at 2 px passes, a ring on the box of a field passes', async ({ page }) => {
-  const root = ':root{--primary-text:rgb(26,86,192)}';
+test('the Harold focus ring: no outline fails, a 2 px ux-accent outline at 3 px passes, a ring on the box of a field passes', async ({ page }) => {
+  const root = ':root{--ux-accent:rgb(26,86,192)}';
   await page.setContent(`<!doctype html><html><head><title>t</title><style>${root} button{outline:none}</style></head><body><button>a</button></body></html>`);
   expect((await keyboardFocusRing(page)).length).toBe(1);
-  await page.setContent(`<!doctype html><html><head><title>t</title><style>${root} button:focus-visible{outline:2px solid var(--primary-text);outline-offset:2px}</style></head><body><button>a</button></body></html>`);
+  await page.setContent(`<!doctype html><html><head><title>t</title><style>${root} button:focus-visible{outline:2px solid var(--ux-accent);outline-offset:3px}</style></head><body><button>a</button></body></html>`);
   expect(await keyboardFocusRing(page)).toEqual([]);
-  await page.setContent(`<!doctype html><html><head><title>t</title><style>${root} .box:focus-within{box-shadow:0 0 0 1px var(--primary-text)} input{outline:none}</style></head><body><div class="box"><input aria-label="x"></div></body></html>`);
+  await page.setContent(`<!doctype html><html><head><title>t</title><style>${root} .box:focus-within{box-shadow:0 0 0 1px var(--ux-accent)} input{outline:none}</style></head><body><div class="box"><input aria-label="x"></div></body></html>`);
   expect(await keyboardFocusRing(page)).toEqual([]);
-  await page.setContent(`<!doctype html><html><head><title>t</title><style>:root{--primary-text:rgb(26,86,192);--danger:rgb(179,38,30)} .box:focus-within{box-shadow:0 0 0 1px var(--danger)} input{outline:none}</style></head><body><div class="box"><input aria-label="x" aria-invalid="true"></div></body></html>`);
+  await page.setContent(`<!doctype html><html><head><title>t</title><style>:root{--ux-accent:rgb(26,86,192);--ux-danger:rgb(179,38,30)} .box:focus-within{box-shadow:0 0 0 1px var(--ux-danger)} input{outline:none}</style></head><body><div class="box"><input aria-label="x" aria-invalid="true"></div></body></html>`);
   expect(await keyboardFocusRing(page)).toEqual([]);
-  await page.setContent(`<!doctype html><html><head><title>t</title><style>:root{--primary-text:rgb(26,86,192);--danger:rgb(179,38,30)} .box:focus-within{box-shadow:0 0 0 1px var(--danger)} input{outline:none}</style></head><body><div class="box"><input aria-label="x"></div></body></html>`);
+  await page.setContent(`<!doctype html><html><head><title>t</title><style>:root{--ux-accent:rgb(26,86,192);--ux-danger:rgb(179,38,30)} .box:focus-within{box-shadow:0 0 0 1px var(--ux-danger)} input{outline:none}</style></head><body><div class="box"><input aria-label="x"></div></body></html>`);
   expect((await keyboardFocusRing(page)).length).toBe(1);
-  await page.setContent(`<!doctype html><html><head><title>t</title><style>${root} button:focus-visible{outline:3px solid var(--primary-text);outline-offset:2px}</style></head><body><button>a</button></body></html>`);
+  await page.setContent(`<!doctype html><html><head><title>t</title><style>${root} button:focus-visible{outline:3px solid var(--ux-accent);outline-offset:3px}</style></head><body><button>a</button></body></html>`);
   expect((await keyboardFocusRing(page)).length).toBe(1);
 });

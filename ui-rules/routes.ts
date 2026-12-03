@@ -115,7 +115,7 @@ function printPreviewRoute(name: string, rows: number, large: boolean): RuleRout
       if (rows > 150) await panel.locator('[class*=pages] [role=img]').nth(1).waitFor({ timeout: 60_000 });
       if (large) {
         await panel.locator('button[data-open-large]').click();
-        await page.getByRole('dialog').waitFor();
+        await page.locator('[role="dialog"][aria-modal="true"]').waitFor(); // a modal one: the open date picker of /dev/components is a dialog too
       }
     },
   };
@@ -347,7 +347,7 @@ export const ROUTES: RuleRoute[] = [
     prepare: async (page) => {
       await page.locator('tbody tr').first().waitFor();
       await page.clock.fastForward(40_000);
-      await page.getByRole('dialog').waitFor();
+      await page.locator('[role="dialog"][aria-modal="true"]').waitFor(); // a modal one: the open date picker of /dev/components is a dialog too
     },
   },
   {
@@ -390,7 +390,7 @@ export const ROUTES: RuleRoute[] = [
     prepare: async (page) => {
       await page.getByRole('tab', { name: /Texts/ }).click();
       await page.getByRole('button', { name: /Edit nav\.flows/ }).click();
-      await page.getByRole('dialog').waitFor();
+      await page.locator('[role="dialog"][aria-modal="true"]').waitFor(); // a modal one: the open date picker of /dev/components is a dialog too
     },
   },
   { path: '/flows', sidebar: true, table: true, skeleton: true },
@@ -758,7 +758,7 @@ export const ROUTES: RuleRoute[] = [
     // The empty dialog: the file button, the target chips, the reason that Import is off.
     prepare: async (page) => {
       await page.getByRole('button', { name: /Import file|^\W*Nhập tệp/ }).click();
-      await page.getByRole('dialog').waitFor();
+      await page.locator('[role="dialog"][aria-modal="true"]').waitFor(); // a modal one: the open date picker of /dev/components is a dialog too
     },
   },
   {
@@ -799,7 +799,7 @@ export const ROUTES: RuleRoute[] = [
     // The button after the danger button of the Confirm card opens the wide dialog (by position: the pseudo-locale check changes every name).
     prepare: async (page) => {
       await page.locator('main [data-variant=danger]').last().locator('xpath=following-sibling::button').click();
-      await page.getByRole('dialog').waitFor();
+      await page.locator('[role="dialog"][aria-modal="true"]').waitFor(); // a modal one: the open date picker of /dev/components is a dialog too
     },
   },
   { path: '/reference-tables', name: '/reference-tables (list collapsed)', sidebar: true, table: true, before: collapsePanels('refList') },
@@ -1247,7 +1247,7 @@ export const ROUTES: RuleRoute[] = [
     before: seedNotice,
     prepare: async (page) => {
       await page.getByRole('button', { name: /Publish/ }).first().click();
-      await page.getByRole('dialog').waitFor();
+      await page.locator('[role="dialog"][aria-modal="true"]').waitFor(); // a modal one: the open date picker of /dev/components is a dialog too
     },
   },
   { path: '/reference-tables?table=ref-linked&v=1', name: '/reference-tables (notice of a linked table, sidebar rail)', sidebar: true, railSidebar: true, table: true, before: async (page) => { await seedNotice(page); await collapsePanels('sidebar')(page); } },
@@ -1369,7 +1369,7 @@ export const ROUTES: RuleRoute[] = [
     prepare: async (page) => {
       await page.getByRole('button', { name: /More actions for\W*Lan/ }).click();
       await page.getByRole('option').nth(1).click();
-      await page.getByRole('dialog').waitFor();
+      await page.locator('[role="dialog"][aria-modal="true"]').waitFor(); // a modal one: the open date picker of /dev/components is a dialog too
     },
   },
   {
@@ -1379,7 +1379,7 @@ export const ROUTES: RuleRoute[] = [
     prepare: async (page) => {
       await page.getByRole('button', { name: /More actions for\W*Lan/ }).click();
       await page.getByRole('option').first().click();
-      await page.getByRole('dialog').waitFor();
+      await page.locator('[role="dialog"][aria-modal="true"]').waitFor(); // a modal one: the open date picker of /dev/components is a dialog too
     },
   },
   {

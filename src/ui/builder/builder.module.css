@@ -9,10 +9,10 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  height: var(--space-8);
+  height: var(--layout-header); /* 64 px: the header bar of the builder (it was var(--space-8) while that was 64 px) */
   padding: 0 var(--space-5);
-  background: var(--surface-overlay);
-  box-shadow: inset 0 -1px 0 var(--border);
+  background: var(--ux-surface);
+  box-shadow: inset 0 -1px 0 var(--ux-line);
 }
 
 .crumb {
@@ -20,12 +20,12 @@
   align-items: center;
   height: var(--control-md);
   font-weight: 500;
-  color: var(--ink-muted);
+  color: var(--ux-ink-2);
   text-decoration: none;
 }
 
 .slash {
-  color: var(--ink-muted);
+  color: var(--ux-ink-2);
 }
 
 .title {
@@ -40,7 +40,7 @@
 .dirty {
   font-size: 12px;
   font-weight: 700;
-  color: var(--ink-muted);
+  color: var(--ux-ink-2);
   white-space: nowrap;
 }
 
@@ -50,16 +50,16 @@
   justify-content: space-between;
   gap: 12px;
   padding: var(--space-2) var(--space-5);
-  background: var(--primary-soft);
-  border-bottom: 1px solid var(--border);
-  color: var(--primary-text);
+  background: var(--ux-accent-soft);
+  border-bottom: 1px solid var(--ux-line);
+  color: var(--ux-accent);
 }
 
 .dialogBody {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  color: var(--ink);
+  color: var(--ux-ink);
 }
 
 .barActions {
@@ -81,8 +81,8 @@
   width: var(--layout-step-list);
   box-sizing: border-box;
   isolation: isolate;
-  border-right: 1px solid var(--border);
-  /* The panel does not scroll: the glass fill (.glass) would scroll away with the content and leave the rest of the panel bare.
+  border-right: 1px solid var(--ux-line);
+  /* The panel does not scroll: the glass fill (.fill) would scroll away with the content and leave the rest of the panel bare.
      The content scrolls in .stepListScroll, which is on top of the fill. */
   overflow: hidden;
   transition: width 200ms ease-out;
@@ -97,34 +97,13 @@
 }
 
 /* The step list is glass as its own layer, with no blur while its width changes (usePanelMotion). */
-.glass {
+.fill {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: var(--surface-200);
-  -webkit-backdrop-filter: blur(var(--blur-md)) saturate(1.5);
-  backdrop-filter: blur(var(--blur-md)) saturate(1.5);
+  background: var(--ux-surface);
 }
 
-.stepList[data-moving] .glass {
-  background: var(--surface-overlay);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass {
-    background: var(--surface-overlay);
-  }
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .glass {
-    background: var(--surface-overlay);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
 
 .stepListBody {
   /* A fixed width, so the contents are clipped and never wrapped while the panel changes width. */
@@ -169,19 +148,13 @@
   margin: 0;
   font-size: 13px;
   line-height: 20px;
-  color: var(--ink-muted);
+  color: var(--ux-ink-2);
 }
 
 .group {
   font: 500 12px/16px var(--family-sans);
-  color: var(--ink-muted);
+  color: var(--ux-ink-2);
   padding: var(--space-2) var(--space-1) var(--space-1);
-}
-
-.stepButton {
-  justify-content: flex-start;
-  width: 100%;
-  cursor: grab;
 }
 
 .canvas {
@@ -193,25 +166,25 @@
 /* React Flow gets its colours from the tokens, so its own light-dark() defaults never decide (docs/DESIGN.md, Theme rules). */
 .canvas :global(.react-flow) {
   --xy-background-color: transparent;
-  --xy-background-pattern-color: var(--border);
-  --xy-edge-stroke: var(--ink-muted);
-  --xy-edge-stroke-selected: var(--primary-text);
-  --xy-connectionline-stroke: var(--primary-text);
-  --xy-handle-background-color: var(--surface-overlay);
-  --xy-handle-border-color: var(--border-strong);
-  --xy-selection-background-color: var(--primary-soft);
-  --xy-selection-border: 1px dotted var(--primary-text);
-  --xy-attribution-background-color: var(--surface-overlay);
+  --xy-background-pattern-color: var(--ux-line);
+  --xy-edge-stroke: var(--ux-ink-2);
+  --xy-edge-stroke-selected: var(--ux-accent);
+  --xy-connectionline-stroke: var(--ux-accent);
+  --xy-handle-background-color: var(--ux-surface);
+  --xy-handle-border-color: var(--ux-ink-3);
+  --xy-selection-background-color: var(--ux-accent-soft);
+  --xy-selection-border: 1px dotted var(--ux-accent);
+  --xy-attribution-background-color: var(--ux-surface);
 }
 
 .canvas :global(.react-flow__attribution) {
-  color: var(--ink-muted);
+  color: var(--ux-ink-2);
   font-size: 12px;
   line-height: 16px;
 }
 
 .canvas :global(.react-flow__attribution a) {
-  color: var(--ink-muted);
+  color: var(--ux-ink-2);
 }
 
 .toolbar {
@@ -219,11 +192,11 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2);
-  /* surface-overlay, not glass: the canvas moves under the controls during a drag, and a blur there is repainted every frame */
-  background: var(--surface-overlay);
-  border: 1px solid var(--border);
+  /* ux-surface, not glass: the canvas moves under the controls during a drag, and a blur there is repainted every frame */
+  background: var(--ux-surface);
+  border: 0;
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-sm); /* the hairline is in it */
 }
 
 /* The toolbar of the selected steps: a floating layer above their box (DESIGN, Auto arrange). It never moves a card. */
@@ -232,22 +205,22 @@
   align-items: center;
   gap: var(--space-1);
   padding: var(--space-1);
-  background: var(--surface-overlay);
-  border: 1px solid var(--border);
+  background: var(--ux-surface);
+  border: 0;
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
+  box-shadow: var(--shadow-lg); /* the hairline is in it */
 }
 
 .toolbarDivider {
   width: 1px;
   height: 20px;
   margin: 0 var(--space-1);
-  background: var(--border);
+  background: var(--ux-line);
 }
 
 .toolbar button[aria-pressed='true'] {
-  background: var(--primary-soft);
-  color: var(--primary-text);
+  background: var(--ux-accent-soft);
+  color: var(--ux-accent);
 }
 
 .zoom {
@@ -258,7 +231,7 @@
 
 .summary {
   padding: 0 8px;
-  color: var(--ink-muted);
+  color: var(--ux-ink-2);
   font-size: 13px;
 }
 
@@ -271,7 +244,7 @@
   max-width: 560px;
 }
 
-/* Step card: 240 x 56 px on surface-overlay (not glass: it moves in a drag), radius-md, a 2 px primary-text ring when selected. */
+/* Step card: 240 x 56 px on ux-surface (it moves in a drag), radius-md, a 2 px ux-accent ring when selected. */
 .card {
   box-sizing: border-box;
   width: 240px;
@@ -280,16 +253,16 @@
   align-items: center;
   gap: 12px;
   padding: 0 var(--space-3);
-  background: var(--surface-overlay);
-  border: 1px solid var(--border);
+  background: var(--ux-surface);
+  border: 0;
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
-  color: var(--ink);
+  box-shadow: var(--shadow-sm); /* the hairline is in it */
+  color: var(--ux-ink);
 }
 
 /* The ring is a shadow, so the card does not change size when it is selected. */
 .cardSelected {
-  box-shadow: 0 0 0 2px var(--primary-text);
+  box-shadow: 0 0 0 2px var(--ux-accent);
 }
 
 .number {
@@ -300,8 +273,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  background: var(--primary-soft);
-  color: var(--primary-text);
+  background: var(--ux-accent-soft);
+  color: var(--ux-accent);
   font: 600 12px/16px var(--family-sans);
 }
 
@@ -316,7 +289,7 @@
 .cardIcon {
   flex: none;
   display: inline-flex;
-  color: var(--ink-muted);
+  color: var(--ux-ink-2);
 }
 
 .cardTitle {
@@ -329,7 +302,7 @@
 .cardSub {
   font-size: 12px;
   line-height: 16px;
-  color: var(--ink-muted);
+  color: var(--ux-ink-2);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -340,8 +313,8 @@
   font-size: 12px;
   line-height: 16px;
   padding: 0 2px;
-  background: var(--surface-overlay);
-  color: var(--ink-muted);
+  background: var(--ux-surface);
+  color: var(--ux-ink-2);
   white-space: nowrap;
   pointer-events: none;
 }
@@ -357,7 +330,7 @@
 
 /* A step type dragged over an edge that it can split: the edge turns primary and thicker, a pill says where it goes. */
 .canvas :global(.react-flow__edge.dropTarget .react-flow__edge-path) {
-  stroke: var(--primary);
+  stroke: var(--ux-accent);
   stroke-width: 3px;
 }
 
@@ -367,8 +340,8 @@
   transform: translate(-50%, -50%);
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-md);
-  background: var(--primary);
-  color: var(--on-primary);
+  background: var(--ux-accent);
+  color: var(--ux-accent-ink);
   font-size: 13px;
   font-weight: 500;
   line-height: 20px;

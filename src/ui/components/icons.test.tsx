@@ -60,6 +60,13 @@ describe('the icons the app uses', () => {
     expect([...names].filter((n) => !(ICON_NAMES as string[]).includes(n))).toEqual([]);
   });
 
+  it('the stroke is 1.6 to 2 px at every size the app uses', () => {
+    for (const size of [16, 20, 24]) {
+      expect(strokeFor(size)).toBeGreaterThanOrEqual(1.6);
+      expect(strokeFor(size)).toBeLessThanOrEqual(2);
+    }
+  });
+
   it('no icon is smaller than 16 px, and every size is 16, 20 or 24', () => {
     expect(sizes.length).toBeGreaterThan(0);
     expect(sizes.filter((s) => ![16, 20, 24].includes(s))).toEqual([]);

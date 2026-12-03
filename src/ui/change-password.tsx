@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Button, Card, ErrorState, Field, Icon, InfoTip } from './components';
+import { Wordmark } from './components/wordmark';
+import { Button, Card, ErrorState, Field, InfoTip } from './components';
 import { errorText, useT } from './i18n';
 import { LanguageSwitch } from './language-switch';
 import { MIN_PASSWORD_LENGTH } from '../store/accounts';
@@ -46,7 +47,7 @@ export function NewPasswordForm({ onSave, submitLabel }: { onSave: (password: st
       <Field label={t('signIn.change.new')} hint={t('signIn.change.newHint')} secret autoFocus autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
       <Field label={t('signIn.change.confirm')} secret autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
       {problem ? <ErrorState what={t('signIn.change.failed')} next={problem} /> : null}
-      <Button variant="primary" type="submit" busy={busy} block>
+      <Button variant="primary" size="lg" type="submit" busy={busy} block>
         {submitLabel}
       </Button>
     </form>
@@ -57,16 +58,13 @@ export function NewPasswordForm({ onSave, submitLabel }: { onSave: (password: st
 export function ChangePasswordScreen({ onSave, onSignOut }: { onSave: (password: string) => Promise<void>; onSignOut: () => void }) {
   const t = useT();
   return (
-    <main className={styles.page}>
+    <main className={styles.page} data-auth-screen>
       <div className={styles.prefs}>
         <LanguageSwitch width={140} />
         <ThemeSwitch width={140} />
       </div>
       <div className={styles.card}>
-        <div className={styles.brand}>
-          <span className={styles.mark} aria-hidden="true"><Icon name="workflow" size={16} /></span>
-          {t('app.brand')}
-        </div>
+        <Wordmark>{t('app.brand')}</Wordmark>
         <Card>
           <div className={styles.form}>
             <div className={styles.titleRow}>
@@ -88,21 +86,18 @@ export function ChangePasswordScreen({ onSave, onSignOut }: { onSave: (password:
 export function LockedScreen({ onSignOut }: { onSignOut: () => void }) {
   const t = useT();
   return (
-    <main className={styles.page}>
+    <main className={styles.page} data-auth-screen>
       <div className={styles.prefs}>
         <LanguageSwitch width={140} />
         <ThemeSwitch width={140} />
       </div>
       <div className={styles.card}>
-        <div className={styles.brand}>
-          <span className={styles.mark} aria-hidden="true"><Icon name="workflow" size={16} /></span>
-          {t('app.brand')}
-        </div>
+        <Wordmark>{t('app.brand')}</Wordmark>
         <Card>
           <div className={styles.form}>
             <h1 className={styles.title}>{t('signIn.locked.title')}</h1>
             <ErrorState what={t('signIn.locked.what')} next={t('signIn.locked.text')} />
-            <Button variant="primary" onClick={onSignOut}>
+            <Button variant="primary" size="lg" onClick={onSignOut}>
               {t('nav.signOut')}
             </Button>
           </div>

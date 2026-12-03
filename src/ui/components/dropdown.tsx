@@ -7,7 +7,7 @@ import { isTypeAheadKey, moveIndex, typeAhead } from './list-keys';
 import type { ListKey } from './list-keys';
 import { useEscapeLayer } from './layers';
 import { useOutsideClose, usePresence } from './popover';
-import styles from './popover.module.css';
+import styles from './dropdown.module.css';
 
 export interface DropdownOption {
   value: string;
@@ -120,7 +120,7 @@ export function Dropdown({ label, options, value, onChange, width = 260, disable
         onClick={() => (open ? close(false) : openList())}
         onKeyDown={onTriggerKey}
       >
-        {iconTrigger ? <Icon name={iconTrigger} /> : <><span className={styles.triggerText}>{buttonLabel ?? current}</span><Icon name="chevron-down" /></>}
+        {iconTrigger ? <Icon name={iconTrigger} /> : <><span className={styles.triggerText} title={typeof (buttonLabel ?? current) === 'string' ? (buttonLabel ?? current) : undefined}>{buttonLabel ?? current}</span><Icon name="chevron-down" /></>}
       </button>
       {mounted && popoverLayer()
         ? createPortal(
@@ -136,6 +136,7 @@ export function Dropdown({ label, options, value, onChange, width = 260, disable
           style={{ ...floating.style, minWidth: (floating.anchorWidth || (typeof width === 'number' ? width : 0)) + 20, width: 'max-content', maxWidth: 'calc(100vw - 16px)' }}
           onKeyDown={onListKey}
         >
+          <span className={styles.glide} aria-hidden="true" style={{ transform: `translateY(${Math.max(active, 0) * 34}px)`, opacity: active >= 0 ? 1 : 0 }} />
           {options.map((o, i) => (
             <button
               key={o.value}
@@ -148,6 +149,7 @@ export function Dropdown({ label, options, value, onChange, width = 260, disable
               tabIndex={i === active ? 0 : -1}
               className={styles.option}
               data-user-content={userContent ? '' : undefined}
+              onMouseEnter={() => setActive(i)}
               onClick={() => choose(i)}
             >
               {o.label}

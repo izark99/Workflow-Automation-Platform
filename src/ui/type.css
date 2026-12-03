@@ -1,4 +1,4 @@
-/* Type styles of docs/DESIGN.md ("Type"), built on the variables of tokens.css. One class per style of the Harold scale. */
+/* Type styles of the Harold Lucian system (docs/DESIGN.md, "Harold Lucian design system (Phase 11)"), built on the variables of tokens.css. One class per style. */
 
 .type-display-xl {
   font-family: var(--family-sans);
@@ -29,6 +29,7 @@
   font-size: var(--type-h1-size);
   line-height: var(--type-h1-line-height);
   font-weight: var(--type-h1-weight);
+  letter-spacing: var(--type-h1-letter-spacing);
 }
 
 .type-h2 {
@@ -43,13 +44,6 @@
   font-size: var(--type-h3-size);
   line-height: var(--type-h3-line-height);
   font-weight: var(--type-h3-weight);
-}
-
-.type-body-lg {
-  font-family: var(--family-sans);
-  font-size: var(--type-body-lg-size);
-  line-height: var(--type-body-lg-line-height);
-  font-weight: var(--type-body-lg-weight);
 }
 
 .type-body {

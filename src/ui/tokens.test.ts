@@ -86,30 +86,23 @@ function norm(value: string): string {
   return value.replace(/\s+/g, ' ').replace(/\s*,\s*/g, ',').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').trim();
 }
 
-function expectedHarold(theme: 'light' | 'dark'): Record<string, string> {
+function expectedHarold(): Record<string, string> {
   const ref = (s: string): string => (/^\{(.+)\}$/.test(s) ? `var(--${s.slice(1, -1)})` : s);
   const out: Record<string, string> = {};
   out['--family-sans'] = harold.type.families.sans;
   out['--family-mono'] = harold.type.families.mono;
-  for (const g of harold.type.groups) {
-    for (const s of g.styles) {
-      out[`--type-${s.name}-size`] = s.fontSize;
-      out[`--type-${s.name}-line-height`] = s.lineHeight;
-      out[`--type-${s.name}-weight`] = String(s.fontWeight);
-      if (s.letterSpacing) out[`--type-${s.name}-letter-spacing`] = s.letterSpacing;
-    }
-  }
-  for (const k of ['spacing', 'radius', 'size', 'blur'] as const) {
+  // The --type-* styles are the Lucian ones from T11.2 (src/ui/tokens-lucian.test.ts and type.test.ts check them).
+  for (const k of ['size'] as const) {
     for (const t of harold[k].tokens) out[`--${t.name}`] = ref(t.value);
   }
-  for (const t of harold.color.tokens) out[`--${t.name}`] = ref(t.value[theme]);
-  for (const t of harold.shadow.tokens) out[`--${t.name}`] = t.value[theme];
+  // The colours of Spatial are aliases of the Lucian tokens from T11.3b (tokens-lucian.test.ts checks the aliases).
+  // The shadows are the Lucian ones from T11.4 and the blur tokens are gone (no-glass.test.ts, tokens-lucian.test.ts).
   return out;
 }
 
 describe.each(['light', 'dark'] as const)('Harold tokens, %s theme: parity with design/harold/tokens.json', (theme) => {
   const actual = allTokens(theme);
-  const expected = expectedHarold(theme);
+  const expected = expectedHarold();
 
   it('has every token of the snapshot', () => {
     const missing = Object.keys(expected).filter((name) => !(name in actual));
@@ -125,15 +118,17 @@ describe.each(['light', 'dark'] as const)('Harold tokens, %s theme: parity with 
 });
 
 /** The widths of the panels (layout, not design tokens). */
-const LAYOUT_NAME = /^--layout-(sidebar|step-list|settings)$/;
+const LAYOUT_NAME = /^--layout-(sidebar|step-list|settings|header)$/;
+/** The Lucian tokens and motion variables (Phase 11): src/ui/tokens-lucian.test.ts keeps them equal to the snapshot. */
+const LUCIAN_NAME = /^--(ux-|type-|space-\d$|radius-(sm|md|lg|xl|full)$|shadow-(sm|lg)$)/;
 
 describe('Harold tokens: nothing in tokens.css claims to be a Harold token and is not', () => {
-  it('every custom property is a token of the snapshot or a --layout-* width', () => {
-    const known = new Set([...Object.keys(expectedHarold('light')), ...Object.keys(expectedHarold('dark'))]);
+  it('every custom property is a token of the snapshot, a --ux-* token of Phase 11 or a --layout-* width', () => {
+    const known = new Set([...Object.keys(expectedHarold()), ...harold.color.tokens.map((t) => `--${t.name}`)]);
     const strays = new Set<string>();
     for (const b of blocks(css)) {
       for (const name of Object.keys(b.decls)) {
-        if (!known.has(name) && !LAYOUT_NAME.test(name)) strays.add(name);
+        if (!known.has(name) && !LAYOUT_NAME.test(name) && !LUCIAN_NAME.test(name)) strays.add(name);
       }
     }
     expect([...strays]).toEqual([]);
@@ -142,126 +137,21 @@ describe('Harold tokens: nothing in tokens.css claims to be a Harold token and i
   it('the theme-independent tokens are in plain :root, so a page with no data-theme still has them', () => {
     const plain: Record<string, string> = {};
     for (const b of blocks(css)) if (b.selectors.includes(':root') && b.selectors.length === 1) Object.assign(plain, b.decls);
-    for (const k of ['spacing', 'radius', 'size', 'blur'] as const) {
+    for (const k of ['size'] as const) {
       for (const t of harold[k].tokens) expect(plain, `--${t.name}`).toHaveProperty(`--${t.name}`);
     }
     expect(plain).toHaveProperty('--family-sans');
-    expect(plain).toHaveProperty('--type-h1-size');
+    
   });
 });
 
-// ---- contrast of the Harold pairs -----------------------------------------------------------------------------------
-
-type Rgba = [number, number, number, number];
-
-function parseColour(value: string, tokens: Record<string, string>): Rgba {
-  const v = value.trim();
-  const alias = v.match(/^var\(--([\w-]+)\)$/);
-  if (alias) return parseColour(tokens[`--${alias[1]}`]!, tokens);
-  if (/^#[0-9a-f]{6}$/i.test(v)) {
-    const n = parseInt(v.slice(1), 16);
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255, 1];
-  }
-  const m = v.match(/^rgba?\(([^)]+)\)$/);
-  if (!m) throw new Error(`Not a colour: ${value}`);
-  const p = m[1]!.split(',').map((x) => Number(x.trim()));
-  return [p[0]!, p[1]!, p[2]!, p[3] ?? 1];
-}
-
-/** `top` drawn over `bottom` (alpha compositing). The result is opaque when `bottom` is. */
-function over(top: Rgba, bottom: Rgba): Rgba {
-  const a = top[3];
-  const mix = (i: 0 | 1 | 2): number => top[i] * a + bottom[i] * (1 - a);
-  return [mix(0), mix(1), mix(2), a + bottom[3] * (1 - a)];
-}
-
-function lum(c: Rgba): number {
-  const ch = c.slice(0, 3).map((v) => {
-    const s = v / 255;
-    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * ch[0]! + 0.7152 * ch[1]! + 0.0722 * ch[2]!;
-}
-
-function ratio(a: Rgba, b: Rgba): number {
-  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
-  return (hi! + 0.05) / (lo! + 0.05);
-}
-
-/** Pairs that fail their own target, with the measured ratio. Empty means every pair passes (the measurement of T7.1). */
-const KNOWN_FAILURES: Record<string, number> = {};
-
-describe.each(['light', 'dark'] as const)('Harold contrast, %s theme', (theme) => {
-  const tokens = allTokens(theme);
-  const c = (name: string): Rgba => parseColour(tokens[`--${name}`]!, tokens);
-
-  // The page is the scene: `scene-200` (the lightest part) and `scene-100`, each also with a glow drawn on it.
-  const scenes: Record<string, Rgba> = {
-    'scene-100': c('scene-100'),
-    'scene-200': c('scene-200'),
-    'scene-100 + blue glow': over(c('scene-glow-blue'), c('scene-100')),
-    'scene-200 + blue glow': over(c('scene-glow-blue'), c('scene-200')),
-    'scene-100 + warm glow': over(c('scene-glow-warm'), c('scene-100')),
-    'scene-200 + warm glow': over(c('scene-glow-warm'), c('scene-200')),
-  };
-
-  // Every ground a text sits on: the scene, a glass panel, an overlay, and the tints inside a panel.
-  const grounds: Array<[string, Rgba]> = [];
-  for (const [sceneName, scene] of Object.entries(scenes)) {
-    const panel = over(c('surface-200'), scene);
-    grounds.push([`scene (${sceneName})`, scene]);
-    grounds.push([`surface-200 over ${sceneName}`, panel]);
-    grounds.push([`surface-overlay over ${sceneName}`, over(c('surface-overlay'), scene)]);
-    grounds.push([`surface-300 in a panel over ${sceneName}`, over(c('surface-300'), panel)]);
-    grounds.push([`neutral-fill in a panel over ${sceneName}`, over(c('neutral-fill'), panel)]);
-    grounds.push([`primary-soft in a panel over ${sceneName}`, over(c('primary-soft'), panel)]);
-    grounds.push([`accent-soft in a panel over ${sceneName}`, over(c('accent-soft'), panel)]);
-  }
-
-  const TEXT = ['ink', 'ink-muted', 'primary-text', 'accent', 'success', 'warning', 'danger', 'info'];
-  const textCases = TEXT.flatMap((fg) => grounds.map(([name, ground]) => [fg, name, ground] as const));
-
-  it.each(textCases)('%s on %s is at least 4.5:1', (fg, name, ground) => {
-    const measured = ratio(c(fg), ground);
-    const key = `${theme}: ${fg} on ${name}`;
-    if (key in KNOWN_FAILURES) expect(measured).toBeCloseTo(KNOWN_FAILURES[key]!, 1);
-    else expect(measured).toBeGreaterThanOrEqual(4.5);
-  });
-
-  const FILLS: Array<[string, string]> = [
-    ['on-primary', 'primary'],
-    ['on-primary', 'primary-hover'],
-    ['thumb', 'primary'],
-    ['on-accent', 'accent'],
-    ['on-danger', 'danger'],
-  ];
-  it.each(FILLS)('%s on the %s fill is at least 4.5:1', (fg, bg) => {
-    expect(ratio(c(fg), c(bg))).toBeGreaterThanOrEqual(4.5);
-  });
-
-  // `border-strong` is translucent: it is drawn over the ground it sits on, then compared with that ground (3:1).
-  it.each(grounds)('border-strong on %s is at least 3:1', (_name, ground) => {
-    expect(ratio(over(c('border-strong'), ground), ground)).toBeGreaterThanOrEqual(3);
-  });
-
-  // The focus ring is `primary-text`; its 2 px gap is drawn in the scene colour, so the ring is judged against the ground.
-  it.each(grounds)('the focus ring (primary-text) on %s is at least 3:1', (_name, ground) => {
-    expect(ratio(c('primary-text'), ground)).toBeGreaterThanOrEqual(3);
-  });
-
-  it('meaningful icons (ink-muted) hold 3:1 on every ground', () => {
-    for (const [, ground] of grounds) expect(ratio(c('ink-muted'), ground)).toBeGreaterThanOrEqual(3);
-  });
-});
-
-it('the contrast helper agrees with the one above on opaque colours', () => {
-  expect(ratio([0, 0, 0, 1], [255, 255, 255, 1])).toBeCloseTo(contrast('#000000', '#ffffff'), 6);
-});
+// The contrast of the colours is tested for Harold Lucian in tokens-lucian-contrast.test.ts (T11.1b). The Spatial pairs on the scene
+// are gone with the scene (T11.3b): the old names are aliases of the Lucian tokens now (tokens-lucian.test.ts).
 
 // ---- inventory of the old names ----------------------------------------------------------------------------------------
 
-/** Names of Phases 2 to 6. They stay until T7.17, which removes them and sets OLD_NAMES_IN_USE to an empty list. */
-const OLD_NAME = /^--(color-|font-|radius-(control|step|card)$|size-(button|button-compact|sidebar|step-list|settings|builder-header)$|shadow-popover$)/;
+/** Names of Phases 2 to 6 and the colour names of Harold Spatial (aliases until T11.17, gone now): no file may read one. */
+const OLD_NAME = /^--(ink|ink-muted|primary|primary-hover|primary-text|primary-soft|on-primary|border|border-strong|surface-100|surface-200|surface-300|surface-overlay|neutral-fill|neutral-fill-hover|success|warning|danger|on-danger|info|accent|accent-soft|on-accent|scrim|scene-\d+|scene-glow-(blue|warm))$|^--(color-|font-|radius-(control|step|card)$|size-(button|button-compact|sidebar|step-list|settings|builder-header)$|shadow-popover$)/;
 
 const OLD_NAMES_IN_USE: string[] = [];
 
@@ -302,16 +192,18 @@ describe('colours, radii, shadows and spacing come from the tokens', () => {
     const found: string[] = [];
     for (const f of styleFiles) {
       // icons.tsx holds path data, which has no colour; strings of the catalog are not read here.
-      const text = readFileSync(f, 'utf8');
+      // The license line of a Lucian element names its id (`#438`), which is not a colour.
+      const text = readFileSync(f, 'utf8').replace(/Lucian UX\/UI Prompt #\d+[^\n]*/g, '');
       for (const m of text.matchAll(/#[0-9a-fA-F]{3,8}\b(?![\w-])|\brgba?\(|\bhsla?\(/g)) found.push(`${f.split('/src/')[1]}: ${m[0]}`);
     }
     expect(found).toEqual([]);
   });
 
-  it('no raw border radius or box shadow outside tokens.css', () => {
+  it('no raw border radius or box shadow outside tokens.css (a file that holds a Lucian element keeps the radii and shadows of the element)', () => {
     const found: string[] = [];
     for (const f of styleFiles) {
       const text = readFileSync(f, 'utf8');
+      if (/^(\/\*|\/\/) Lucian UX\/UI Prompt #\d+ · MIT License/.test(text)) continue;
       for (const m of text.matchAll(/border-radius:\s*([^;]+);|borderRadius:\s*([^,}]+)/g)) {
         const value = (m[1] ?? m[2] ?? '').trim();
         if (!/^(var\(--radius-(sm|md|lg|xl|full)\)|0|inherit|50%)$/.test(value.replace(/['"]/g, ''))) found.push(`${f.split('/src/')[1]}: border-radius ${value}`);
@@ -328,7 +220,10 @@ describe('colours, radii, shadows and spacing come from the tokens', () => {
   it('no 20 px, 10 px or 40 px padding, margin or gap in a CSS module (the scale is 4, 8, 12, 16, 24, 32, 48, 64)', () => {
     const found: string[] = [];
     for (const f of appFiles(/\.css$/)) {
-      for (const m of readFileSync(f, 'utf8').matchAll(/(?:padding|margin|gap)[\w-]*:\s*([^;]+);/g)) {
+      const text = readFileSync(f, 'utf8');
+      // A file that holds a Lucian element keeps the sizes of the element (CLAUDE.md).
+      if (/^(\/\*|\/\/) Lucian UX\/UI Prompt #\d+ · MIT License/.test(text)) continue;
+      for (const m of text.matchAll(/(?:padding|margin|gap)[\w-]*:\s*([^;]+);/g)) {
         for (const n of m[1]!.matchAll(/(?<![\w.-])(\d+(?:\.\d+)?)px/g)) {
           if (![0, 1, 2, 4, 8, 12, 16, 24, 32, 48, 64].includes(Number(n[1]))) found.push(`${f.split('/src/')[1]}: ${m[0].trim()}`);
         }

@@ -1,0 +1,82 @@
+/* Lucian UX/UI Prompt #408 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#408 */
+/* The account (design/harold-lucian/components/AccountMenu, Lucian element 408): the open sidebar shows the name, the role and the
+   controls in its footer, as before (D157); the rail has one round button that opens the same controls in a popover, a ux-surface layer
+   with shadow-lg that opens on a spring, and the button wears the accent ring while it is open. */
+.user {
+  margin-top: auto;
+  padding: 12px 4px 0;
+  border-top: 1px solid var(--ux-line);
+  display: flex;
+  flex-direction: column;
+}
+
+.userName {
+  font: 650 14px/20px var(--family-sans);
+  letter-spacing: -0.01em;
+  color: var(--ux-ink);
+}
+
+.userRole {
+  font: 400 12px/16px var(--family-sans);
+  color: var(--ux-ink-3);
+}
+
+.prefs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.signOut {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch; /* the buttons are as wide as the language and theme controls above them */
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.signOutProblem {
+  font-size: 12px;
+  color: var(--ux-danger);
+}
+
+.railUser {
+  margin-top: auto;
+}
+
+.railUser button[aria-expanded='true'] {
+  box-shadow:
+    0 0 0 3px var(--ux-surface),
+    0 0 0 5px var(--ux-accent);
+}
+
+.userPopover {
+  position: fixed;
+  left: 72px;
+  bottom: 12px;
+  z-index: 30;
+  width: 240px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-3);
+  background: var(--ux-surface);
+  border-radius: 16px;
+  box-shadow: var(--shadow-lg);
+  transform-origin: 0 100%;
+  animation: menu-in 350ms var(--ux-spring);
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9) translateX(-6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .userPopover {
+    animation: none;
+  }
+}

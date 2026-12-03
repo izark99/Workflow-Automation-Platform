@@ -26,7 +26,7 @@ test('Escape closes an info popover and nothing else, and a click opens it again
   await expect(tip).toHaveAttribute('aria-expanded', 'true');
 });
 
-test('the info popover is on surface-overlay with shadow-md and keeps the 24 px button and the polite live region', async ({ page }) => {
+test('the info popover is on ux-surface with shadow-lg and keeps the 24 px button and the polite live region', async ({ page }) => {
   await page.goto('/dev/components');
   const button = page.locator('button[data-infotip]').first();
   const box = (await button.boundingBox())!;
@@ -38,9 +38,9 @@ test('the info popover is on surface-overlay with shadow-md and keeps the 24 px 
     const cs = getComputedStyle(el);
     return { bg: cs.backgroundColor, radius: cs.borderTopLeftRadius, shadow: cs.boxShadow };
   });
-  expect(look.bg).toBe('rgba(255, 255, 255, 0.95)');
-  expect(look.radius).toBe('14px');
-  expect(look.shadow).toContain('rgba(15, 26, 43, 0.14) 0px 12px 32px');
+  expect(look.bg).toBe('rgb(255, 255, 255)');
+  expect(look.radius).toBe('12px');
+  expect(look.shadow).toContain('rgba(16, 42, 52, 0.3) 0px 24px 60px -20px');
 });
 
 test('an icon button shows its tooltip at once on keyboard focus, and Escape hides it', async ({ page }) => {

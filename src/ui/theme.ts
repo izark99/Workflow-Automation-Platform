@@ -38,15 +38,15 @@ export function applyTheme(root: HTMLElement, theme: Theme): void {
   root.style.colorScheme = theme;
 }
 
-const LIGHT_QUERY = '(prefers-color-scheme: light)';
+const DARK_QUERY = '(prefers-color-scheme: dark)';
 
-/** System uses dark unless the browser says it prefers light, so a browser with no preference gets dark (SPEC 14). */
+/** System uses dark only when the browser says it prefers dark, so a browser with no preference gets light (SPEC 18.2). */
 export function systemPrefersDark(matches: (query: string) => boolean): boolean {
-  return !matches(LIGHT_QUERY);
+  return matches(DARK_QUERY);
 }
 
 function browserPrefersDark(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return true;
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
   return systemPrefersDark((q) => window.matchMedia(q).matches);
 }
 
@@ -59,8 +59,8 @@ export function useTheme(): { choice: ThemeChoice; theme: Theme; setChoice: (cho
 
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return undefined;
-    const query = window.matchMedia(LIGHT_QUERY);
-    const onChange = (): void => setDark(!query.matches);
+    const query = window.matchMedia(DARK_QUERY);
+    const onChange = (): void => setDark(query.matches);
     onChange();
     query.addEventListener('change', onChange);
     return () => query.removeEventListener('change', onChange);

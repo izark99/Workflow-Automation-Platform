@@ -1,69 +1,86 @@
-/* Button (design/harold/components/Button): solid shapes with no border. primary is the blue fill, secondary the neutral fill,
-   ghost is transparent, danger is the danger fill. md is 40 px, sm is 32 px. */
+/* Lucian UX/UI Prompt #438 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#438 */
+/* Button (design/harold-lucian/components/Button, Lucian element 438): a capsule with no border. primary is the ux-accent fill, secondary
+   the ux-surface-3 fill, ghost is transparent, danger is the ux-danger fill. md is 40 px, sm is 32 px (the element's 48 px is the
+   mobile size). It squishes when pressed (the element's 1.02 hover scale is left out: a hovered button would measure 40.8 px, D152). With `morph` a long action turns the button into a circle with a spinner, then into a
+   mint circle with a check, and it grows back (data-s of the element: idle, busy, ok). */
 .button {
+  --w: auto;
+  --k: 1;
+  --morph-size: var(--control-md);
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
+  width: var(--w);
   height: var(--control-md);
   padding: 0 var(--space-4);
   border: 0;
-  border-radius: var(--radius-md);
-  font: 500 14px/20px var(--family-sans);
+  border-radius: var(--radius-full);
+  font: 600 14px/20px var(--family-sans);
+  letter-spacing: -0.01em;
   white-space: nowrap;
   cursor: pointer;
   text-decoration: none;
+  transform: scale(var(--k));
   transition:
-    background-color 120ms ease-out,
-    transform 120ms ease-out;
+    background-color 350ms var(--ux-ease),
+    box-shadow 300ms var(--ux-ease),
+    transform 500ms cubic-bezier(0.34, 1.7, 0.5, 1);
 }
 
 .button:active:not(:disabled) {
-  transform: scale(0.98);
+  --k: 0.95;
+  transition:
+    background-color 350ms var(--ux-ease),
+    box-shadow 300ms var(--ux-ease),
+    transform 120ms var(--ux-ease);
 }
 
 .sm {
+  --morph-size: var(--control-sm);
   height: var(--control-sm);
   padding: 0 var(--space-3);
   font-size: 13px;
 }
 
-
-.primary {
-  background: var(--primary);
-  color: var(--on-primary);
+.lg {
+  --morph-size: var(--control-lg);
+  height: var(--control-lg);
+  padding: 0 var(--space-5);
+  font-size: 15px;
 }
 
-.primary:hover:not(:disabled) {
-  background: var(--primary-hover);
+.primary {
+  background: var(--ux-accent);
+  color: var(--ux-accent-ink);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, var(--ux-accent-ink) 20%, transparent) inset,
+    0 10px 24px -12px var(--ux-accent),
+    0 2px 4px -2px var(--ux-shadow);
 }
 
 .secondary {
-  background: var(--neutral-fill);
-  color: var(--ink);
+  background: var(--ux-surface-3);
+  color: var(--ux-ink);
 }
 
 .secondary:hover:not(:disabled) {
-  background: var(--neutral-fill-hover);
+  background: color-mix(in srgb, var(--ux-ink) 6%, var(--ux-surface-3));
 }
 
 .ghost {
   background: transparent;
-  color: var(--ink);
+  color: var(--ux-ink);
 }
 
 .ghost:hover:not(:disabled) {
-  background: var(--surface-300);
+  background: var(--ux-surface-3);
 }
 
 .danger {
-  background: var(--danger);
-  color: var(--on-danger);
-}
-
-.danger:hover:not(:disabled) {
-  filter: brightness(0.92);
+  background: var(--ux-danger);
+  color: var(--ux-accent-ink);
 }
 
 /* Disabled is 40 % opacity on the whole control. */
@@ -77,6 +94,10 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
+  transition:
+    opacity 220ms var(--ux-ease),
+    filter 220ms var(--ux-ease),
+    transform 300ms var(--ux-ease);
 }
 
 /* Loading keeps the width of the button: the label stays in the layout, invisible, and the spinner sits over it. */
@@ -106,9 +127,145 @@
   }
 }
 
+/* The morph of element 438. The width is a px value set by the component (the width of the idle button, or the size of the circle). */
+.morph {
+  transition:
+    width 460ms cubic-bezier(0.65, 0, 0.35, 1),
+    background-color 350ms var(--ux-ease),
+    box-shadow 300ms var(--ux-ease),
+    transform 500ms cubic-bezier(0.34, 1.7, 0.5, 1);
+}
+
+.morph.grow {
+  transition:
+    width 620ms cubic-bezier(0.34, 1.32, 0.5, 1),
+    background-color 350ms var(--ux-ease),
+    box-shadow 300ms var(--ux-ease),
+    transform 500ms cubic-bezier(0.34, 1.7, 0.5, 1);
+}
+
+.morph[data-s='busy'],
+.button.morph[data-s='ok'] {
+  padding: 0;
+}
+
+.morph[data-s='busy'] .label,
+.morph[data-s='ok'] .label {
+  opacity: 0;
+  filter: blur(4px);
+  transform: scale(0.9);
+}
+
+.sp,
+.ck {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  opacity: 0;
+  transform: scale(0.4);
+  transition:
+    opacity 200ms var(--ux-ease),
+    transform 400ms cubic-bezier(0.34, 1.6, 0.5, 1);
+  pointer-events: none;
+}
+
+.sp {
+  border-radius: var(--radius-full);
+  border: 2.5px solid color-mix(in srgb, currentColor 28%, transparent);
+  border-top-color: currentColor;
+  animation: morph-spin 750ms linear infinite;
+}
+
+@keyframes morph-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+.morph[data-s='busy'] .sp {
+  opacity: 1;
+  transform: none;
+  transition-delay: 220ms;
+}
+
+.ck {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ck path {
+  stroke-dasharray: 20;
+  stroke-dashoffset: 20;
+  transition: stroke-dashoffset 380ms var(--ux-ease) 120ms;
+}
+
+.button.morph[data-s='ok'] {
+  background: var(--ux-mint);
+  color: var(--ux-accent-ink);
+  box-shadow:
+    0 1px 0 color-mix(in srgb, var(--ux-accent-ink) 20%, transparent) inset,
+    0 10px 24px -12px var(--ux-mint),
+    0 2px 4px -2px var(--ux-shadow);
+  animation: morph-pop 500ms cubic-bezier(0.34, 1.7, 0.5, 1);
+}
+
+@keyframes morph-pop {
+  40% {
+    transform: scale(1.12);
+  }
+}
+
+.morph[data-s='ok'] .ck {
+  opacity: 1;
+  transform: none;
+}
+
+.morph[data-s='ok'] .ck path {
+  stroke-dashoffset: 0;
+}
+
+.ring {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 2px var(--ux-mint);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.morph[data-s='ok'] .ring {
+  animation: morph-ring 700ms var(--ux-ease) 100ms;
+}
+
+@keyframes morph-ring {
+  0% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
 .block {
   width: 100%;
   justify-content: flex-start;
+  padding-inline: var(--space-2); /* "Remove duplicates" fits the 184 px step list with its icon (UI_AUDIT_P11, finding 1) */
+}
+
+.block.sm {
+  padding-inline: var(--space-2);
+}
+
+.block .label {
+  gap: var(--space-1);
 }
 
 .icon {
@@ -121,45 +278,23 @@
   width: var(--control-sm);
 }
 
-/* The tooltip of an icon button: its label, after 400 ms of hover or on keyboard focus. */
-.icon::after {
-  content: attr(data-tooltip);
-  position: absolute;
-  top: calc(100% + var(--space-2));
-  left: 50%;
-  z-index: 30;
-  transform: translateX(-50%);
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-overlay);
-  box-shadow: var(--shadow-md);
-  color: var(--ink);
-  font: 500 12px/16px var(--family-sans);
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 120ms ease-out 0s;
-}
-
-.icon:hover::after {
-  opacity: 1;
-  transition-delay: 400ms;
-}
-
-/* On keyboard focus the tooltip shows at once. */
-.icon:focus-visible::after {
-  opacity: 1;
-}
-
-/* Escape hides it until the pointer or the focus leaves. */
-.icon[data-tooltip-off]::after {
-  opacity: 0;
-  transition-delay: 0s;
-}
-
+/* Reduced motion: every animation ends in its final state at once. */
 @media (prefers-reduced-motion: reduce) {
+  .button,
+  .label,
+  .sp,
+  .ck,
+  .ck path {
+    transition: none;
+  }
+
   .button:active:not(:disabled) {
-    transform: none;
+    --k: 1;
+  }
+
+  .morph[data-s='ok'],
+  .morph[data-s='ok'] .ring,
+  .sp {
+    animation: none;
   }
 }

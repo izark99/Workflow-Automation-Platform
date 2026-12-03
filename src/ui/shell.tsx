@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Wordmark } from './components/wordmark';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { Button, DatePicker, Dialog, Dropdown, ErrorState, Field, Icon, ToastProvider, useEscapeLayer, useToast } from './components';
 import type { IconName } from './components';
@@ -12,9 +13,11 @@ import { useT, errorText } from './i18n';
 import { todayIso } from './screens/flows-logic';
 import { usePanel } from './panels/use-panel';
 import { PanelToggle } from './panels/panel-toggle';
-import { usePanelMotion } from './panels/use-panel-motion';
 import panelStyles from './panels/panel.module.css';
 import styles from './shell.module.css';
+import side from './sidebar.module.css';
+import account from './account-menu.module.css';
+import { NavGroup } from './nav-group';
 
 /** What the shell offers to the screen inside it (read with `useOutletContext`). */
 export interface ShellContext {
@@ -23,19 +26,19 @@ export interface ShellContext {
 
 function NavItem({ to, icon, children, attention }: { to: string; icon: IconName; children: string; /** The accessible name of a dot that asks for attention, or undefined for none. */ attention?: string }) {
   return (
-    <NavLink to={to} className={styles.link}>
+    <NavLink to={to} className={side.link}>
       <Icon name={icon} size={20} />
       {children}
-      {attention ? <span className={styles.dot} role="img" aria-label={attention} /> : null}
+      {attention ? <span className={side.dot} role="img" aria-label={attention} /> : null}
     </NavLink>
   );
 }
 
 function RailLink({ to, icon, label, attention }: { to: string; icon: IconName; label: string; attention?: string }) {
   return (
-    <NavLink to={to} className={styles.railLink} aria-label={attention ? `${label}. ${attention}` : label} title={label}>
+    <NavLink to={to} className={side.railLink} aria-label={attention ? `${label}. ${attention}` : label} title={label}>
       <Icon name={icon} size={20} />
-      {attention ? <span className={styles.railDot} aria-hidden="true" /> : null}
+      {attention ? <span className={side.railDot} aria-hidden="true" /> : null}
     </NavLink>
   );
 }
@@ -47,12 +50,12 @@ function AccountControls({ onChangePassword }: { onChangePassword: () => void })
   const [signOutProblem, setSignOutProblem] = useState(false);
   return (
     <>
-      <div className={styles.prefs}>
+      <div className={account.prefs}>
         <LanguageSwitch width="100%" />
         <ThemeSwitch width="100%" />
       </div>
       {auth ? (
-        <div className={styles.signOut}>
+        <div className={account.signOut}>
           <Button block onClick={onChangePassword}>
             {t('nav.changePassword')}
           </Button>
@@ -65,7 +68,7 @@ function AccountControls({ onChangePassword }: { onChangePassword: () => void })
           >
             {t('nav.signOut')}
           </Button>
-          {signOutProblem ? <span role="alert" className={styles.signOutProblem}>{t('nav.signOutFailed')}</span> : null}
+          {signOutProblem ? <span role="alert" className={account.signOutProblem}>{t('nav.signOutFailed')}</span> : null}
         </div>
       ) : null}
     </>
@@ -100,9 +103,9 @@ function UserMenu({ name, role, onChangePassword }: { name: string; role: string
         <span data-user-content aria-hidden="true">{name.charAt(0).toUpperCase()}</span>
       </Button>
       {open ? (
-        <div ref={pop} role="dialog" aria-label={t('nav.userMenu')} className={styles.userPopover}>
-          <span className={styles.userName} data-user-content>{name}</span>
-          <span className={styles.userRole}>{role}</span>
+        <div ref={pop} role="dialog" aria-label={t('nav.userMenu')} className={account.userPopover}>
+          <span className={account.userName} data-user-content>{name}</span>
+          <span className={account.userRole}>{role}</span>
           <AccountControls onChangePassword={() => { setOpen(false); onChangePassword(); }} />
         </div>
       ) : null}
@@ -203,7 +206,6 @@ export function Shell() {
   const [changingPassword, setChangingPassword] = useState(false);
   const { collapsed, toggle } = usePanel('sidebar');
   const navRef = useRef<HTMLElement>(null);
-  usePanelMotion(navRef);
   const me = user.data;
   // The open notices of linked tables: a dot on "Reference tables", for an admin only (the store gives anyone else an empty list).
   const notices = useLoad((s) => s.listRefLinkNotices());
@@ -214,53 +216,54 @@ export function Shell() {
   return (
     <ToastProvider>
     <div className={styles.frame}>
-      <nav ref={navRef} id="sidebar-body" aria-label={t('nav.label')} className={`${panelStyles.panel} ${styles.nav} ${collapsed ? styles.navRail : ''}`}>
-        <span className={styles.glass} aria-hidden="true" />
-        <div className={styles.toggle}>
+      <nav ref={navRef} id="sidebar-body" aria-label={t('nav.label')} className={`${panelStyles.panel} ${side.nav} ${collapsed ? side.navRail : ''}`}>
+        <span className={side.fill} aria-hidden="true" />
+        <div className={side.toggle}>
           <PanelToggle panel="sidebar" collapsed={collapsed} onToggle={toggle} controls="sidebar-body" />
         </div>
-        <div className={styles.navScroll}>
+        <div className={side.navScroll}>
         {collapsed ? (
           <>
-            <div className={styles.railTop} />
+            <div className={side.railTop} />
             <Button variant="primary" icon aria-label={t('nav.createFlow')} title={t('nav.createFlow')} onClick={() => setCreating(true)}>
               <Icon name="plus" size={20} />
             </Button>
-            <RailLink to="/flows" icon="workflow" label={t('nav.flows')} />
-            <RailLink to="/reference-tables" icon="file-spreadsheet" label={t('nav.refTables')} attention={attention} />
-            {me?.role === 'admin' ? <RailLink to="/admin" icon="shield" label={t('nav.admin')} /> : null}
+            <NavGroup>
+              <RailLink to="/flows" icon="workflow" label={t('nav.flows')} />
+              <RailLink to="/reference-tables" icon="file-spreadsheet" label={t('nav.refTables')} attention={attention} />
+              {me?.role === 'admin' ? <RailLink to="/admin" icon="shield" label={t('nav.admin')} /> : null}
+            </NavGroup>
             {me ? (
-              <div className={styles.railUser}>
+              <div className={account.railUser}>
                 <UserMenu name={me.name} role={roleLabel} onChangePassword={() => setChangingPassword(true)} />
               </div>
             ) : null}
           </>
         ) : (
           <>
-            <div className={styles.brand}>
-              <span className={styles.mark} aria-hidden="true"><Icon name="workflow" size={16} /></span>
-              {t('app.brand')}
-            </div>
+            <Wordmark className={styles.brandGap}>{t('app.brand')}</Wordmark>
             <div className={styles.create}>
               <Button variant="primary" onClick={() => setCreating(true)}>
                 {t('nav.createFlow')}
               </Button>
             </div>
-            <NavItem to="/flows" icon="workflow">
-              {t('nav.flows')}
-            </NavItem>
-            <NavItem to="/reference-tables" icon="file-spreadsheet" attention={attention}>
-              {t('nav.refTables')}
-            </NavItem>
-            {me?.role === 'admin' ? (
-              <NavItem to="/admin" icon="shield">
-                {t('nav.admin')}
+            <NavGroup>
+              <NavItem to="/flows" icon="workflow">
+                {t('nav.flows')}
               </NavItem>
-            ) : null}
+              <NavItem to="/reference-tables" icon="file-spreadsheet" attention={attention}>
+                {t('nav.refTables')}
+              </NavItem>
+              {me?.role === 'admin' ? (
+                <NavItem to="/admin" icon="shield">
+                  {t('nav.admin')}
+                </NavItem>
+              ) : null}
+            </NavGroup>
             {me ? (
-              <div className={styles.user}>
-                <span className={styles.userName} data-user-content>{me.name}</span>
-                <span className={styles.userRole}>{roleLabel}</span>
+              <div className={account.user}>
+                <span className={account.userName} data-user-content>{me.name}</span>
+                <span className={account.userRole}>{roleLabel}</span>
                 <AccountControls onChangePassword={() => setChangingPassword(true)} />
               </div>
             ) : null}

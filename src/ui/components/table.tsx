@@ -27,7 +27,7 @@ export interface TableProps<T> {
 }
 
 /**
- * A sticky header of 40 px on `surface-overlay`, body rows of 44 px plus a 1 px divider (45 px; dense 36 plus 1), cells do not
+ * A sticky header of 40 px on `ux-surface-2`, body rows of 44 px plus a 1 px divider (45 px; dense 36 plus 1), cells do not
  * wrap, numbers are right-aligned in tabular figures.
  */
 export function Table<T>({ label, columns, rows, rowKey, maxHeight, dense = false }: TableProps<T>) {
@@ -46,7 +46,7 @@ export function Table<T>({ label, columns, rows, rowKey, maxHeight, dense = fals
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={rowKey(row)}>
+            <tr key={rowKey(row)} className={styles.tr}>
               {columns.map((c) => (
                 <td key={c.key} className={cls(styles.td ?? '', c.align)} style={c.ellipsis ? { maxWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }  : undefined} data-user-content={c.userContent ? '' : undefined}>
                   {c.render(row)}

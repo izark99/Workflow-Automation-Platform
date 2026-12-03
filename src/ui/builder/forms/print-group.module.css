@@ -5,7 +5,7 @@
 }
 
 .aligns button[aria-pressed='true'] {
-  background: var(--primary-soft);
-  color: var(--primary-text);
-  border-color: var(--primary);
+  background: var(--ux-accent-soft);
+  color: var(--ux-accent);
+  border-color: var(--ux-accent);
 }

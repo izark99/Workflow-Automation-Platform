@@ -12,15 +12,15 @@ test('a status in the Users table is a badge with an icon and a word: Active is 
   );
   expect(badges.length).toBeGreaterThan(0);
   for (const b of badges) expect(b.icons, b.text).toBe(1);
-  const colours: Record<string, string> = { Active: 'rgb(23, 104, 58)', Locked: 'rgb(179, 38, 30)', 'Must change password': 'rgb(122, 79, 0)' };
+  const colours: Record<string, string> = { Active: 'rgb(21, 122, 59)', Locked: 'rgb(196, 39, 68)', 'Must change password': 'rgb(122, 79, 0)' };
   for (const b of badges) expect(b.color, b.text).toBe(colours[b.text]);
 });
 
-test('the tabs of Admin have the underline, and the cards are glass', async ({ page }) => {
+test('the tabs of Admin have the thumb, and the cards are solid, with no backdrop blur', async ({ page }) => {
   await page.goto('/admin');
   const tab = page.getByRole('tab', { selected: true }).first();
   await expect(tab).toBeVisible();
-  expect(await tab.evaluate((el) => ({ color: getComputedStyle(el).color, h: getComputedStyle(el, '::after').height }))).toEqual({ color: 'rgb(26, 86, 192)', h: '2px' });
+  expect(await tab.evaluate((el) => ({ color: getComputedStyle(el).color, thumb: getComputedStyle(el.parentElement!.querySelector('[class*="_thumb_"]')!).backgroundColor }))).toEqual({ color: 'rgb(22, 21, 27)', thumb: 'rgb(255, 255, 255)' });
   const card = page.locator('section').first();
-  expect(await card.evaluate((el) => getComputedStyle(el).backdropFilter)).toBe('blur(24px) saturate(1.5)');
+  expect(await card.evaluate((el) => getComputedStyle(el).backdropFilter)).toBe('none');
 });

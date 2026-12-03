@@ -20,6 +20,25 @@ function RailDemo({ id, initiallyCollapsed, label }: { id: string; initiallyColl
 }
 
 /** Every state of the parameter control (T6.11): a fixed value, no fitting parameter, bound, an error, a deleted parameter. */
+/** A long action as the morph of the button shows it: a circle with a spinner, then a check, then the button again (Lucian element 438). */
+function MorphDemo() {
+  const t = useT();
+  const [busy, setBusy] = useState(false);
+  return (
+    <Button
+      morph
+      busy={busy}
+      data-demo="morph"
+      onClick={() => {
+        setBusy(true);
+        window.setTimeout(() => setBusy(false), 900);
+      }}
+    >
+      {t('dev.demo.saveDraft')}
+    </Button>
+  );
+}
+
 function ParameterControlDemos() {
   const t = useT();
   const text: BindableSetting = { name: 'sheet', type: 'text', optional: true, placeholder: t('dev.demo.pcSheet') };
@@ -95,6 +114,7 @@ function Content() {
             <Button variant="danger">{t('dev.demo.deleteStep')}</Button>
             <Button disabled>{t('dev.demo.notAvailable')}</Button>
             <Button busy>{t('dev.demo.running')}</Button>
+            <MorphDemo />
           </div>
           <div className={styles.row}>
             <span className={styles.rowLabel}>{t('dev.demo.compact36Px')}</span>
@@ -109,7 +129,7 @@ function Content() {
           <p className={styles.note}>{t('dev.buttonsNote')}</p>
         </Card>
         <Card title={t('dev.fields')}>
-          <div className={styles.row} style={{ gap: 24, alignItems: 'flex-end' }}>
+          <div className={styles.row} style={{ gap: 'var(--space-5)', alignItems: 'flex-end' }}>
             <div style={{ width: 240 }}>
               <Field label={t('dev.demo.newColumnName')} defaultValue="OT flag" />
             </div>
@@ -172,7 +192,7 @@ function Content() {
           <EmptyState title={t('dev.demo.noFlowsYet')} text={t('dev.demo.createYourFirstFlow')} action={<Button>{t('dev.demo.createFlow')}</Button>} />
         </Card>
         <Card title={t('dev.panels')}>
-          <div className={styles.row} style={{ alignItems: 'flex-start', gap: 24 }}>
+          <div className={styles.row} style={{ alignItems: 'flex-start', gap: 'var(--space-5)' }}>
             <RailDemo id="demo-rail-open" initiallyCollapsed={false} label={t('dev.demo.panelOpen')} />
             <RailDemo id="demo-rail-collapsed" initiallyCollapsed label={t('dev.demo.panelCollapsed')} />
           </div>
@@ -242,6 +262,7 @@ function Content() {
       {confirm ? (
         <Dialog
           title={t('dev.demo.deleteMonthlyTimesheetSummary')}
+          tone="delete"
           onClose={() => setConfirm(false)}
           actions={
             <>

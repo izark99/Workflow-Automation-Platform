@@ -12,7 +12,7 @@
 
 .sub {
   font: 400 12px/16px var(--family-sans);
-  color: var(--ink-muted);
+  color: var(--ux-ink-2);
 }
 
 .actions {
@@ -24,7 +24,7 @@
 .note {
   margin: 0;
   font: 400 13px/20px var(--family-sans);
-  color: var(--ink-muted);
+  color: var(--ux-ink-2);
 }
 
 .tableSlot {

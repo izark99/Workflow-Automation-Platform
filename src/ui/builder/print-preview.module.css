@@ -14,7 +14,7 @@
   margin: 0;
   font-size: 13px;
   line-height: 20px;
-  color: var(--ink-muted);
+  color: var(--ux-ink-2);
 }
 
 .pages {
@@ -40,7 +40,7 @@
   flex-direction: column;
   gap: 4px;
   font-size: 13px;
-  color: var(--ink-muted);
+  color: var(--ux-ink-2);
 }
 
 .largePages .figure {
@@ -53,7 +53,7 @@
   width: 100%;
   overflow: hidden;
   background: var(--paper);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--ux-ink-3);
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-sm);
   color: var(--paper-ink);

@@ -79,7 +79,7 @@ describe('Table', () => {
   );
   it('has column headers with scope and one body row per item', () => {
     expect(out.match(/<th scope="col"/g)?.length).toBe(2);
-    expect(out.match(/<tr>/g)?.length).toBe(3);
+    expect(out.match(/<tr[ >]/g)?.length).toBe(3); // the header row and two body rows (the body rows have a class for the hover)
     expect(out).toContain('aria-label="Flows"');
   });
   it('right-aligns numbers only', () => {

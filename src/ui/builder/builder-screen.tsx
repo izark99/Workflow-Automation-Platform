@@ -228,7 +228,7 @@ function Builder() {
         <span className={styles.slash} aria-hidden="true">
           /
         </span>
-        <h1 className={styles.title} data-user-content>{flow.data?.name ?? ''}</h1>
+        <h1 className={styles.title} data-user-content title={flow.data?.name ?? undefined}>{flow.data?.name ?? ''}</h1>
         {version ? (
           <Dropdown
             label={t('builder.version')}
@@ -250,7 +250,7 @@ function Builder() {
           </ButtonLink>
           {editable && version && !published ? (
             <>
-              <Button busy={busy === 'save'} disabled={!dirty} onClick={() => void save().then((ok) => ok && toast(t('builder.savedTitle', { n: version.versionNo })))}>
+              <Button morph failed={error !== null} busy={busy === 'save'} disabled={!dirty} onClick={() => void save().then((ok) => ok && toast(t('builder.savedTitle', { n: version.versionNo })))}>
                 {busy === 'save' ? t('builder.saving') : t('builder.saveDraft')}
               </Button>
               <Button onClick={() => { setDialogError(null); setDialog('editDates'); }}>
@@ -289,7 +289,7 @@ function Builder() {
         </div>
       ) : null}
       {error ? (
-        <div style={{ padding: '8px 24px' }}>
+        <div style={{ padding: 'var(--space-2) var(--space-5)' }}>
           <ErrorState what={error.what} next={error.next} />
         </div>
       ) : null}

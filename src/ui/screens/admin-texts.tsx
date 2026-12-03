@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import { Badge, Button, Card, Chip, Dialog, Dropdown, EmptyState, ErrorState, SearchField, SkeletonTable, Table, TextAreaField, useDelayedLoading, useToast } from '../components';
+import { Badge, Button, Card, Chip, Dialog, Dropdown, EmptyState, ErrorState, Pagination, SearchField, SkeletonTable, Table, TextAreaField, useDelayedLoading, useToast } from '../components';
 import type { Column } from '../components';
 import { applyUiTexts, errorText, useT } from '../i18n';
 import { useLoad, useStore } from '../store-context';
@@ -164,16 +164,7 @@ export function AdminTexts() {
         {data.data && found.length > 0 ? (
           <div className={`${styles.foot} ${styles.pager}`}>
             <span className={styles.note}>{t('admin.texts.showing', { from: shown.from.toLocaleString('en-US'), to: shown.to.toLocaleString('en-US'), total: found.length.toLocaleString('en-US') })}</span>
-            {shown.pages > 1 ? (
-              <>
-                <Button size="sm" disabled={page <= 0} onClick={() => setPage(page - 1)}>
-                  {t('admin.texts.previous')}
-                </Button>
-                <Button size="sm" disabled={page >= shown.pages - 1} onClick={() => setPage(page + 1)}>
-                  {t('admin.texts.next')}
-                </Button>
-              </>
-            ) : null}
+            {shown.pages > 1 ? <Pagination label={t('admin.texts.table')} page={page} pages={shown.pages} onPage={setPage} previousLabel={t('admin.texts.previous')} nextLabel={t('admin.texts.next')} /> : null}
           </div>
         ) : null}
       </Card>

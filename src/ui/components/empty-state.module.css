@@ -1,0 +1,119 @@
+/* Lucian UX/UI Prompt #440 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#440 */
+/* Empty state (design/harold-lucian/components/EmptyState, Lucian element 440): the empty Flows list and the empty Reference tables
+   list draw the folder of the element, which floats while its sparkles twinkle; every other empty state has an icon in a 48 px tile. */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  text-align: center;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: var(--space-2);
+  border-radius: var(--radius-lg);
+  background: var(--ux-surface-2);
+  color: var(--ux-ink-2);
+}
+
+.title {
+  font: 700 18px/28px var(--family-sans);
+  letter-spacing: -0.025em;
+  color: var(--ux-ink);
+}
+
+.muted {
+  color: var(--ux-ink-2);
+}
+
+.folder {
+  width: 176px;
+  height: 132px;
+  overflow: visible;
+  animation: float 3200ms ease-in-out infinite;
+}
+
+@keyframes float {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.folder .shadow {
+  fill: var(--ux-ink);
+  opacity: 0.08;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: shadow 3200ms ease-in-out infinite;
+}
+
+@keyframes shadow {
+  50% {
+    transform: scaleX(0.86);
+    opacity: 0.05;
+  }
+}
+
+.folder .back {
+  fill: color-mix(in srgb, var(--ux-accent) 38%, var(--ux-surface));
+}
+
+.folder .front {
+  fill: var(--ux-accent);
+}
+
+.folder .light {
+  fill: var(--ux-accent-ink);
+  opacity: 0.16;
+}
+
+.folder .doc {
+  opacity: 0;
+}
+
+.folder .spark {
+  fill: var(--ux-warn);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: twinkle 2400ms ease-in-out infinite;
+}
+
+.folder .spark:nth-of-type(2) {
+  animation-delay: -800ms;
+  fill: var(--ux-mint);
+}
+
+.folder .spark:nth-of-type(3) {
+  animation-delay: -1600ms;
+  fill: var(--ux-accent-2);
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    transform: scale(0.6);
+    opacity: 0.35;
+  }
+  50% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* Reduced motion: the folder and its sparkles are at rest. */
+@media (prefers-reduced-motion: reduce) {
+  .folder,
+  .folder .shadow,
+  .folder .spark {
+    animation: none;
+  }
+
+  .folder .spark {
+    opacity: 1;
+  }
+}

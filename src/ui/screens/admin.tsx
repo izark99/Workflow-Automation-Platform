@@ -233,6 +233,7 @@ export function AdminScreen() {
         {dialog?.kind === 'deleteGroup' ? (
           <Dialog
             title={t('admin.groupDeleteTitle', { name: dialog.group.name })}
+            tone="delete"
             onClose={() => setDialog(null)}
             actions={
               <>
@@ -250,6 +251,7 @@ export function AdminScreen() {
         {dialog?.kind === 'purge' ? (
           <Dialog
             title={t('admin.purgeTitle', { name: dialog.flow.name })}
+            tone="delete"
             onClose={() => setDialog(null)}
             actions={
               <>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Wordmark } from './components/wordmark';
 import { AuthError, signInProblem, type AuthService } from '../store/auth';
 import { Button, Card, ErrorState, Field, Icon, InfoTip } from './components';
 import { useT, errorText } from './i18n';
@@ -36,16 +37,13 @@ export function SignInScreen({ auth, ended, idleHours }: { auth: AuthService; en
   };
 
   return (
-    <main className={styles.page}>
+    <main className={styles.page} data-auth-screen>
       <div className={styles.prefs}>
         <LanguageSwitch width={140} />
         <ThemeSwitch width={140} />
       </div>
       <div className={styles.card}>
-        <div className={styles.brand}>
-          <span className={styles.mark} aria-hidden="true"><Icon name="workflow" size={16} /></span>
-          {t('app.brand')}
-        </div>
+        <Wordmark>{t('app.brand')}</Wordmark>
         <Card>
           <form
             className={styles.form}
@@ -71,7 +69,7 @@ export function SignInScreen({ auth, ended, idleHours }: { auth: AuthService; en
             <Field label={t('signIn.email')} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" autoFocus spellCheck={false} />
             <Field label={t('signIn.password')} secret value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
             {problem ? <ErrorState what={t('signIn.failed')} next={problem} /> : null}
-            <Button variant="primary" type="submit" busy={busy} block>
+            <Button variant="primary" size="lg" type="submit" busy={busy} block>
               {t('signIn.submit')}
             </Button>
           </form>

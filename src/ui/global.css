@@ -7,11 +7,12 @@
 @import '@fontsource/be-vietnam-pro/vietnamese-600.css';
 @import '@fontsource/be-vietnam-pro/latin-700.css';
 @import '@fontsource/be-vietnam-pro/vietnamese-700.css';
+@import '@fontsource/be-vietnam-pro/latin-800.css';
+@import '@fontsource/be-vietnam-pro/vietnamese-800.css';
 @import '@fontsource/jetbrains-mono/latin-400.css';
 @import '@fontsource/jetbrains-mono/latin-500.css';
 @import './tokens.css';
 @import './type.css';
-@import './glass.css';
 
 *,
 *::before,
@@ -23,31 +24,11 @@ html,
 body {
   margin: 0;
   min-width: 1280px;
-  background-color: var(--scene-100);
-  color: var(--ink);
+  background-color: var(--ux-page);
+  color: var(--ux-ink);
   font-family: var(--family-sans);
   font-size: 14px;
   line-height: 21px;
-}
-
-/* The scene: the page background, and the only gradient of the app (docs/DESIGN.md, "Glass, and where it is used").
-   It is a layer fixed to the window behind the page, not `background-attachment: fixed` on the body: on a long page that made the
-   browser paint the scene in bands, and a glass panel (it blurs what is behind it) showed a hard seam where a band ended.
-   The body is its own stacking context, so the layer (z-index -1) is painted over the body colour and under everything else. */
-body {
-  isolation: isolate;
-}
-
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image:
-    radial-gradient(60% 50% at 12% 0%, var(--scene-glow-blue), transparent 70%),
-    radial-gradient(50% 45% at 100% 100%, var(--scene-glow-warm), transparent 70%),
-    linear-gradient(160deg, var(--scene-200), var(--scene-100) 70%);
 }
 
 /* One scroll bar for the whole app: thin, in the line colour, on no track. Without it each list and panel got the look of the
@@ -57,14 +38,15 @@ body::before {
 }
 
 :root {
-  scrollbar-color: var(--border-strong) transparent;
+  scrollbar-color: var(--ux-line-2) transparent;
 }
 
 h1 {
   margin: 0;
-  font-size: 28px;
-  line-height: 38px;
-  font-weight: 600;
+  font-size: var(--type-h1-size);
+  line-height: var(--type-h1-line-height);
+  font-weight: var(--type-h1-weight);
+  letter-spacing: var(--type-h1-letter-spacing);
 }
 
 h2 {
@@ -85,8 +67,8 @@ textarea {
 }
 
 :focus-visible {
-  outline: 2px solid var(--primary-text);
-  outline-offset: 2px;
+  outline: 2px solid var(--ux-accent);
+  outline-offset: 3px;
 }
 
 @media (prefers-reduced-motion: reduce) {

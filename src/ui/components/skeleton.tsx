@@ -1,3 +1,4 @@
+// Lucian UX/UI Prompt #439 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#439
 import { useEffect, useState } from 'react';
 import styles from './skeleton.module.css';
 

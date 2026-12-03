@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ClipboardEvent, MouseEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import type { Column as TableColumn } from '../components';
-import { Badge, Button, Card, Chip, Dialog, QuietWarning, DatePicker, Dropdown, EmptyState, ErrorState, Field, Icon, ScreenFrame, SkeletonTable, Table, Switch, TextAreaField, useDelayedLoading, useToast } from '../components';
+import { Badge, Button, Card, Chip, Dialog, QuietWarning, DatePicker, Dropdown, EmptyState, ErrorState, Field, Icon, Pagination, ScreenFrame, SkeletonTable, Table, Switch, TextAreaField, useDelayedLoading, useToast } from '../components';
 import type { Cell, Column, ColumnType } from '../../engine/types';
 import type { RefTableVersionRecord, RefTableView } from '../../store/types';
 import { EditDatesDialog, NewVersionDialog, PublishDialog } from '../builder/builder-dialogs';
@@ -334,7 +334,7 @@ export function ReferenceTablesScreen() {
   } else if (data.loading && !data.data) {
     body = showSkeleton ? <SkeletonTable dense weights={[10, 16, 12, 12, 14]} rows={3} label={t('refTables.loading')} /> : null;
   } else if (tables.length === 0 || !table || !version) {
-    body = <EmptyState title={t('refTables.emptyTitle')} text={isAdmin ? t('refTables.emptyText') : t('refTables.emptyReader')} action={isAdmin ? <Button onClick={() => { setDialogError(null); setDialog('newTable'); }}>{t('refTables.newTable')}</Button> : null} />;
+    body = <EmptyState illustration="folder" title={t('refTables.emptyTitle')} text={isAdmin ? t('refTables.emptyText') : t('refTables.emptyReader')} action={isAdmin ? <Button onClick={() => { setDialogError(null); setDialog('newTable'); }}>{t('refTables.newTable')}</Button> : null} />;
   } else {
     const sorted = [...table.versions].sort((a, b) => b.versionNo - a.versionNo);
     body = (
@@ -466,16 +466,7 @@ export function ReferenceTablesScreen() {
                   </Button>
                 ) : null}
                 {grid.length > 0 ? <span className={styles.note}>{t('refTables.showing', { from: (range.from + 1).toLocaleString('en-US'), to: range.to.toLocaleString('en-US'), total: grid.length.toLocaleString('en-US') })}</span> : null}
-                {range.pages > 1 ? (
-                  <>
-                    <Button size="sm" disabled={range.page === 0} onClick={() => setPage(range.page - 1)}>
-                      {t('refTables.previous')}
-                    </Button>
-                    <Button size="sm" disabled={range.page >= range.pages - 1} onClick={() => setPage(range.page + 1)}>
-                      {t('refTables.next')}
-                    </Button>
-                  </>
-                ) : null}
+                {range.pages > 1 ? <Pagination label={t('refTables.grid', { name: table.name })} page={range.page} pages={range.pages} onPage={setPage} previousLabel={t('refTables.previous')} nextLabel={t('refTables.next')} /> : null}
               </div>
             ) : null}
             <div className={styles.notes}>
@@ -710,6 +701,7 @@ function DeleteTableDialog({ name, busy, error, onConfirm, onCancel }: { name: s
   return (
     <Dialog
       title={t('refTables.delete.title', { name })}
+      tone="delete"
       onClose={onCancel}
       actions={
         <>

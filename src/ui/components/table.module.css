@@ -1,5 +1,6 @@
-/* Table (design/harold/components/Table): a sticky header of 40 px (41 with its divider) on surface-overlay, rows of 44 px plus a
-   1 px divider (45 px), dense rows of 36 px plus 1 px (37 px). Numbers are right-aligned in tabular figures. */
+/* Table (design/harold-lucian DESIGN "Components", the look of Lucian element 227 without its live data): a sticky header of 40 px (41
+   with its divider) on ux-surface-2, rows of 44 px plus a 1 px ux-line divider (45 px), dense rows of 36 px plus 1 px (37 px), a row
+   under the pointer on ux-surface-2. Numbers are right-aligned in tabular figures. The heights are those of Phase 7 (D154). */
 .wrap {
   overflow-x: auto;
 }
@@ -10,7 +11,7 @@
   border-collapse: separate;
   border-spacing: 0;
   font: 400 14px/20px var(--family-sans);
-  color: var(--ink);
+  color: var(--ux-ink);
 }
 
 .th {
@@ -19,11 +20,11 @@
   z-index: 1;
   height: 41px;
   padding: 0 var(--space-4);
-  background: var(--surface-overlay);
+  background: var(--ux-surface-2);
   text-align: left;
-  font: 500 13px/20px var(--family-sans);
-  color: var(--ink-muted);
-  border-bottom: 1px solid var(--border);
+  font: 600 13px/20px var(--family-sans);
+  color: var(--ux-ink-3);
+  border-bottom: 1px solid var(--ux-line);
   white-space: nowrap;
 }
 
@@ -32,14 +33,26 @@
   padding: 0 var(--space-4);
   text-align: left;
   white-space: nowrap;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--ux-line);
+  transition: background-color 150ms var(--ux-ease);
 }
 
 .dense .td {
   height: 37px;
 }
 
+/* ux-surface-2, not ux-surface-3: the status badges (mint, warn) are under 4.5:1 on ux-surface-3 (T11.1b), and axe found it on the Admin users table. */
+.tr:hover .td {
+  background: var(--ux-surface-2);
+}
+
 .right {
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .td {
+    transition: none;
+  }
 }

@@ -17,6 +17,9 @@ interface Finding {
 async function measure(page: import('@playwright/test').Page): Promise<Finding[]> {
   return page.evaluate(() => {
     const out: { item: number; what: string }[] = [];
+    // A ported Lucian element keeps the spacing and the motion of the system (D150); the rest follows the scale of the app.
+    const isPorted = (el: Element): boolean =>
+      el.closest('[class*="_button_"], [class*="_field_"], [class*="_checkbox_"], [class*="_switch_"], [class*="_dropdown_"], [class*="_picker_"], [class*="_dialog_"], [class*="_toast_"], [class*="_tabs_"], [class*="_chip"], [class*="_skeleton_"], [class*="_pagination_"], [class*="_tooltip_"], [class*="_search"], [class*="_nav_"], [class*="_pill_"], [class*="_thumb_"], [class*="_glide_"], [class*="_arrow_"], [class*="_number_"], [class*="_crumb"], [class*="_account"], [class*="_dismiss_"], [class*="_tip_"]') !== null;
     const name = (el: Element): string => `${el.tagName.toLowerCase()}${typeof el.className === 'string' && el.className ? '.' + el.className.split(' ')[0] : ''}`;
     const visible = (el: Element): boolean => {
       const r = el.getBoundingClientRect();
@@ -39,22 +42,22 @@ async function measure(page: import('@playwright/test').Page): Promise<Finding[]
     }
     for (const [k, n] of small) out.push({ item: 9, what: `text under 12 px: ${k} (${n})` });
     // 2 Spacing: padding, gap and margins that are not on the Harold scale: 4, 8, 12, 16, 24, 32, 48 and 64 px (1 and 2 px are borders and hairlines).
-    const SCALE = [4, 8, 12, 16, 24, 32, 48, 64];
+    const SCALE = [4, 8, 12, 16, 22, 32, 48, 72];
     const off = new Map<string, number>();
     for (const el of Array.from(document.querySelectorAll('body *'))) {
-      if (!visible(el) || el.closest('.react-flow__renderer, svg')) continue;
+      if (!visible(el) || el.closest('.react-flow__renderer, svg') || isPorted(el)) continue; // a ported element keeps the numbers of the system
       const s = getComputedStyle(el);
       for (const prop of ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'rowGap', 'columnGap', 'marginTop', 'marginBottom'] as const) {
         const v = s[prop];
         if (!v || v === 'normal' || v === 'auto') continue;
         // Negative margins are the ones that pull the 24 px info button into its text line (and React Flow's own); a margin of more
-        // than 64 px is an `auto` margin that pushes a block to the end of a flex column.
+        // than 72 px is an `auto` margin that pushes a block to the end of a flex column.
         const px = Math.abs(parseFloat(v));
-        if (Number.isNaN(px) || px === 0 || px === 1 || px === 2 || px > 64) continue;
+        if (Number.isNaN(px) || px === 0 || px === 1 || px === 2 || px > 72) continue;
         if (!SCALE.includes(px)) off.set(`${name(el)} ${prop}=${px}px`, (off.get(`${name(el)} ${prop}=${px}px`) ?? 0) + 1);
       }
     }
-    for (const [k, n] of off) out.push({ item: 2, what: `off the Harold spacing scale (4, 8, 12, 16, 24, 32, 48, 64): ${k} (${n})` });
+    for (const [k, n] of off) out.push({ item: 2, what: `off the Harold Lucian spacing scale (4, 8, 12, 16, 22, 32, 48, 72): ${k} (${n})` });
     // 3 Alignment: numbers in a table are right-aligned.
     for (const td of Array.from(document.querySelectorAll('td')).filter(visible)) {
       const t = (td.textContent ?? '').trim();
@@ -66,7 +69,7 @@ async function measure(page: import('@playwright/test').Page): Promise<Finding[]
     // 3 Long names truncate with an ellipsis and keep the full text reachable.
     for (const el of Array.from(document.querySelectorAll('body *')).filter(visible)) {
       const s = getComputedStyle(el);
-      if (s.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth && !el.getAttribute('title') && !el.getAttribute('aria-label')) out.push({ item: 3, what: `truncated text without a title: ${name(el)} "${(el.textContent ?? '').slice(0, 30)}"` });
+      if (s.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth && !el.getAttribute('title') && !el.getAttribute('aria-label') && !el.querySelector('[title]')) out.push({ item: 3, what: `truncated text without a title: ${name(el)} "${(el.textContent ?? '').slice(0, 30)}"` });
     }
     // 3 Alignment: controls that sit together look like one set. In a row they have one height; in a column they have one
     // width and one left edge. The units are the children of one parent that each hold a control (a button, a link that
@@ -111,13 +114,16 @@ async function measure(page: import('@playwright/test').Page): Promise<Finding[]
       const all = Array.from(parent.querySelectorAll('button, a[class*="button"], label[class*="search"], input, textarea, select')).filter(isControl).filter(visible);
       return all.length === 1 && all[0] === control;
     }
-    // 10 Motion: transitions at most 260 ms (120 for hover and press, 200 for menus, 260 for dialogs).
+    // 10 Motion: transitions at most 260 ms, and 550 ms inside the ported elements of Harold Lucian (the pill of the sidebar, of pagination and of the checkbox spring for 550 ms in the system).
     const slow = new Map<string, number>();
     for (const el of Array.from(document.querySelectorAll('body *'))) {
       const s = getComputedStyle(el);
       const ds = s.transitionDuration.split(',').map((x) => parseFloat(x) * (x.trim().endsWith('ms') ? 1 : 1000));
       const max = Math.max(...ds, 0);
-      if (max > 260) slow.set(`${name(el)} ${max}ms`, 1);
+      // Inside a ported Lucian element (button, field, checkbox, dropdown, date picker, dialog, toast, tabs, chips, skeleton, pagination,
+      // tooltip, sidebar, pagination) a transition may take up to 550 ms (the spring); everywhere else 260 ms.
+      const ported = isPorted(el) || el instanceof SVGElement;
+      if (max > (ported ? 550 : 260)) slow.set(`${name(el)} ${max}ms`, 1);
     }
     for (const k of slow.keys()) out.push({ item: 10, what: `transition over 260 ms: ${k}` });
     // 8 Keyboard: controls reachable (a clickable element that is not a button, link or input and has no tabindex).

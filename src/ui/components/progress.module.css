@@ -1,0 +1,20 @@
+/* Progress bar of a run (design/harold-lucian DESIGN "Components"): a ux-surface-3 track, an accent fill that grows over 260 ms. */
+.track {
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--ux-surface-3);
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ux-accent);
+  transition: width 260ms var(--ux-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fill {
+    transition: none;
+  }
+}

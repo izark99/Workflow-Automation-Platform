@@ -54,7 +54,7 @@ test("no flash: the theme is set before the first paint on reload", async ({
       () => (window as unknown as { __firstTheme?: string }).__firstTheme,
     ),
   ).toBe("dark");
-  expect(await bgOf(page)).toBe("rgb(10, 17, 29)");
+  expect(await bgOf(page)).toBe("rgb(7, 8, 13)");
 });
 
 /**
@@ -82,10 +82,16 @@ async function browserWithNoPreference(
   });
 }
 
-test("System with no browser preference uses dark, and a preference still wins", async ({
+test("System with no browser preference uses light, and a preference still wins", async ({
   page,
 }) => {
   await browserWithNoPreference(page);
+  await page.goto("/flows");
+  expect(await themeOf(page)).toBe("light");
+});
+
+test("System follows a browser that prefers dark", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/flows");
   expect(await themeOf(page)).toBe("dark");
 });
@@ -96,9 +102,10 @@ test("System follows a browser that prefers light", async ({ page }) => {
   expect(await themeOf(page)).toBe("light");
 });
 
-const SCENE = { light: "rgb(230, 237, 247)", dark: "rgb(10, 17, 29)" };
+// The page of Harold Lucian: ux-page (no scene, no gradient).
+const SCENE = { light: "rgb(244, 242, 238)", dark: "rgb(7, 8, 13)" };
 
-test("the three choices show the scene and Harold colours on the Flows screen and the builder", async ({
+test("the three choices show the page and Harold Lucian colours on the Flows screen and the builder", async ({
   page,
 }) => {
   await browserWithNoPreference(page);
@@ -113,19 +120,19 @@ test("the three choices show the scene and Harold colours on the Flows screen an
     await page.getByRole("option", { name, exact: true }).click();
   };
   for (const [choice, theme, ink] of [
-    ["Light", "light", "rgb(15, 26, 43)"],
-    ["Dark", "dark", "rgb(244, 247, 252)"],
-    ["System", "dark", "rgb(244, 247, 252)"],
+    ["Light", "light", "rgb(22, 21, 27)"],
+    ["Dark", "dark", "rgb(244, 240, 232)"],
+    ["System", "light", "rgb(22, 21, 27)"],
   ] as const) {
     await pick(choice);
     await expect.poll(() => themeOf(page)).toBe(theme);
     expect(await bgOf(page)).toBe(SCENE[theme]);
     expect(await inkOf()).toBe(ink);
-    expect(await imageOf()).toContain("gradient");
+    expect(await imageOf()).toBe("none");
   }
   await page.goto("/flows/flow-timesheet/versions/4");
   await expect(page.locator(".react-flow__node").first()).toBeVisible();
-  expect(await bgOf(page)).toBe(SCENE.dark);
+  expect(await bgOf(page)).toBe(SCENE.light);
   expect(
     await page.evaluate(
       () =>
