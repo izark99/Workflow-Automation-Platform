@@ -5,7 +5,9 @@ import { defineConfig } from '@playwright/test';
 // operating system setting, which the app's default choice (System) follows.
 export default defineConfig({
   testDir: 'ui-rules',
-  workers: 1,
+  // The rules of a route share one page (see ui-rules/routes.spec.ts); a file runs in one worker per project, so three workers are the most that
+  // this file can use. UI_RULES_ISOLATED=1 is the slow reference mode and runs in one worker.
+  workers: Number(process.env.UI_RULES_WORKERS ?? (process.env.UI_RULES_ISOLATED === '1' ? 1 : 3)),
   reporter: 'list',
   use: { baseURL: 'http://localhost:4177' },
   projects: [

@@ -1,6 +1,23 @@
 import { expect, test } from '@playwright/test';
+import type { BrowserContext, Page } from '@playwright/test';
 import { ROUTES } from './routes';
 import { COMMON_RULES, headerPosition, settleAnimations, sidebarWidth } from './rules';
+
+// Speed (D166). By default the rules of a route share one page: it is loaded once and each rule is still its own test, with the same title
+// and the same rule code as before. A rule that changes the page (it moves the focus and adds a probe) runs last, so that no rule sees what
+// another left behind. UI_RULES_ISOLATED=1 loads the route again for every rule, as before; it is the reference for comparing results.
+const ISOLATED = process.env.UI_RULES_ISOLATED === '1';
+const KNOWN_RULES = [
+  'button heights', 'button minimum width', 'no visible hint paragraphs', 'forbidden elements', 'one primary', 'no horizontal scroll', 'table rows',
+  'row buttons are named', 'danger buttons are 8 px from their neighbours', 'keyboard focus ring', 'accessibility (axe)', 'no backdrop blur', 'no gradient',
+  'no card with a stripe on one side', 'font sizes from the type table',
+];
+const ruleNames = Object.keys(COMMON_RULES);
+if (ruleNames.length !== KNOWN_RULES.length || ruleNames.some((n) => !KNOWN_RULES.includes(n))) {
+  throw new Error('COMMON_RULES changed. Decide if the new rule changes the page (focus, DOM, scroll); if it does it must run last in the shared page (ui-rules/routes.spec.ts), then add it to KNOWN_RULES.');
+}
+// Read-only rules first, the axe rule next, and the keyboard rule last: it tabs through the page, which opens tooltips and adds a probe.
+const SHARED_ORDER = [...ruleNames.filter((n) => n !== 'keyboard focus ring' && n !== 'accessibility (axe)'), 'accessibility (axe)', 'keyboard focus ring'];
 
 // The dark project must really run in the dark theme: otherwise a green run would prove nothing.
 test('the app runs in the theme of the project, and the page colours differ between themes', async ({ page }, testInfo) => {
@@ -14,15 +31,40 @@ test('the app runs in the theme of the project, and the page colours differ betw
 
 for (const route of ROUTES) {
   test.describe(`route ${route.name ?? route.path}`, () => {
-    for (const [name, rule] of Object.entries(COMMON_RULES)) {
-      test(name, async ({ page }) => {
-        await route.before?.(page);
-        await page.goto(route.path);
-        await page.waitForLoadState('networkidle');
-        await route.prepare?.(page);
-        await settleAnimations(page);
-        expect(await rule(page)).toEqual([]);
+    let shared: Page | undefined;
+    let sharedContext: BrowserContext | undefined;
+    if (!ISOLATED) {
+      test.beforeAll(async ({ browser }, testInfo) => {
+        const use = testInfo.project.use;
+        // A context made by hand does not take the options of the project: pass them on.
+        sharedContext = await browser.newContext({ baseURL: use.baseURL, viewport: use.viewport ?? undefined, colorScheme: use.colorScheme });
+        shared = await sharedContext.newPage();
+        await route.before?.(shared);
+        await shared.goto(route.path);
+        await shared.waitForLoadState('networkidle');
+        await route.prepare?.(shared);
+        await settleAnimations(shared);
       });
+      test.afterAll(async () => {
+        await sharedContext?.close();
+      });
+    }
+    for (const name of ISOLATED ? ruleNames : SHARED_ORDER) {
+      const rule = COMMON_RULES[name]!;
+      if (ISOLATED) {
+        test(name, async ({ page }) => {
+          await route.before?.(page);
+          await page.goto(route.path);
+          await page.waitForLoadState('networkidle');
+          await route.prepare?.(page);
+          await settleAnimations(page);
+          expect(await rule(page)).toEqual([]);
+        });
+      } else {
+        test(name, async () => {
+          expect(await rule(shared!)).toEqual([]);
+        });
+      }
     }
     if (route.skeleton) {
       test('skeleton with aria-busy during a delayed load, same row heights as the table', async ({ page }) => {
