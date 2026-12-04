@@ -1448,3 +1448,9 @@ Measured on `/dev/components` in Vietnamese at 1440 px, light theme, with `min-w
 ## D164 Phase 12, T12.8: Pages size
 
 - Main file 2,039,873 bytes before Phase 12 and 2,047,914 after (limit 2,300,000); `dist` 3,460,912 and 3,470,084 bytes.
+
+## D165 Phase 12, T12.11: three more engine test files in the diff
+
+- Asked and answered by Harold on 4 Dec 2026: `src/engine/flow/parameters.test.ts`, `src/engine/nodes/output-sheets.test.ts` and `src/engine/layout/analyze.test.ts` may be in the diff of `src/engine`. Each is a test only; the code of the module it tests is not changed.
+- `parameters.test.ts` and `output-sheets.test.ts` change because the flow version is now 7 (the supported versions and the current version). `analyze.test.ts` changes because a list `expect` now leaves the other columns out, so unnamed columns are named `Column N` (D163).
+- T12.11 added `e2e/column-list.spec.ts`: the journey of the List columns step (the rows of the test file, in order; a second file with other columns). The first full gates run did not have it; `npm run test:e2e` was run again in full after it was added.
