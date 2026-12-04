@@ -1,4 +1,4 @@
-STATUS: IN PROGRESS
+STATUS: COMPLETE
 
 # Progress
 
@@ -505,7 +505,7 @@ Rules, docs and review
 - [x] T12.8 Docs: `docs/DESIGN.md` (the button minimum width, the segmented choice of 19.2 in "Components built for this app"), `docs/DEPLOY.md` ("Upgrade from Phase 11": no migration, the new app files only, a list of columns `expect` of an Input step now leaves the other columns out (check the flows that use one),  a flow with a List columns step is `schemaVersion` 7 and does not open in an older app), `README.md`, the Phase 12 lines of `CLAUDE.md` and `PROMPT.md` if the build needs them, the decisions of the build in `docs/DECISIONS.md` (from D160), the Pages size before and after.
 - [x] T12.9 UI review of the changed screens in both themes (light 1440, dark 1440) and in Vietnamese: the buttons with short labels everywhere (toolbars, tables, dialogs, toasts), the new step card and form, the Input form in each of the three modes with a long list and a file with 100 columns, and the button "Mở" and "Xoá" in the lists. `docs/UI_AUDIT_P12.md` with numbered findings (screen, item, severity, fix); fix every finding that is a few lines in this task, add one task for each other finding below (T12.9a, T12.9b, ...), at most 5; each starts with the failing test.
 - [x] T12.10 `git diff main -- src/store supabase flows` is empty, `git status --porcelain testcase` is empty, and `git diff main --stat -- src/engine` lists only the files named at the top of this phase.
-- [ ] T12.11 Final run: `npm ci`, then `npm run gates` (seven gates), then `npm run test:acceptance:pages`; check the two diff conditions of T12.10; set `STATUS: COMPLETE` only if all pass. Consult the advisor before the last tick if one is enabled; if none is, say so in the log.
+- [x] T12.11 Final run: `npm ci`, then `npm run gates` (seven gates), then `npm run test:acceptance:pages`; check the two diff conditions of T12.10; set `STATUS: COMPLETE` only if all pass. Consult the advisor before the last tick if one is enabled; if none is, say so in the log.
 
 ## Needs Harold
 
@@ -617,6 +617,16 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 - [x] T9.23 `dropLastRows` for the Input step (SPEC 13.2, D143): engine setting (xlsx and csv), analysis proposal (the last 1 or 2 rows are sums), line in the analysis panel, field in the form, messages en and vi, layout fixtures `trailing-total` and `trailing-totals`. Then the full gates again.
 
 ## Log
+
+### 2026-12-04 T12.11 Final run
+Added: `e2e/column-list.spec.ts` (two journeys of the List columns step: the line and the info button of the Configure tab, one row for each column of the test file in order with Position and Column name, and a second file with other columns), because the gates log had a journey for the three modes (`input-columns.spec.ts`) but none for the List columns step. `docs/DECISIONS.md` D165 (Harold accepted the three test files of other engine modules on 4 Dec 2026); the Phase 12 header names them.
+Gates as run: `npm ci` exit 0; then `npm run gates` exit 0, all seven: check (176 files, 2579 passed), spike, test:acceptance (58 passed, both datasets, September and October 2026, and the generated flows including `column-list`), test:e2e (615 passed, 15.0 min, `canvas-drag.spec.ts` inside and unchanged), test:ui-rules (8568 passed, 4.0 h, light 1280, light 1440, dark 1440, with `button minimum width` and `/dev/components`), test:db (migrations 1 to 21 from zero, pgTAP 629 tests PASS), test:functions (14 passed). Then `npm run test:acceptance:pages` exit 0 (59 passed).
+Because `e2e/column-list.spec.ts` was added after the gates run, `npm run test:e2e` was run again in full: exit 0, 617 passed (16.0 min), with the two List columns journeys, the eight journeys of the three modes and the drag spec. The other gates were not run again: the new file is a test only and no file of `src/` changed after the gates run (`d648e03` holds only the spike output that the gates wrote).
+Diffs: `git diff main -- src/store supabase flows` is empty; `git status --porcelain testcase` is empty; `git diff main --stat -- src/engine` lists 15 files (the Phase 12 files and their tests, D162 and D165).
+Advisor: consulted before the last tick; it asked for the e2e journey and for Harold's answer on the three test files; both are done. `docs/UI_AUDIT_P12.md` added no task.
+Not part of Phase 12: a faster `ui-rules` (one page for all the rules of a route, three workers) is a separate task that Harold agreed to do after the gates; its scope is to be confirmed first.
+
+DFW BUILD COMPLETE
 
 ### 2026-12-04 T12.10 The diffs against main
 Checked: `git diff main -- src/store supabase flows | wc -l` prints 0; `git status --porcelain testcase` is empty and `git diff main --stat -- testcase` is empty; `git diff main --stat -- src/engine` lists 15 files, 422 insertions and 37 deletions: the engine files named at the top of the phase (`nodes/column-list.ts`, `nodes/registry.ts`, `flow/types.ts`, `flow/steps-version.ts`, `flow/validate.ts`, `flow/bindable.ts` by D162, `input/load.ts`) and the tests: `column-list.test.ts`, `columns-mode.test.ts` (new), `load.test.ts`, `validate.test.ts`, `bindable.test.ts`, and three existing tests that had to change on purpose (`flow/parameters.test.ts` and `nodes/output-sheets.test.ts` for version 7, `layout/analyze.test.ts` for the unnamed columns of a list `expect`). No other engine file changed.
