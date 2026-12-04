@@ -10,6 +10,7 @@ import { dedupeNode } from './dedupe';
 import { topNNode } from './top-n';
 import { splitColumnNode } from './split-column';
 import { checkNode } from './check';
+import { columnListNode } from './column-list';
 import { compareNode } from './compare';
 import { cleanTextNode } from './clean-text';
 import { sortNode } from './sort';
@@ -40,4 +41,5 @@ export const defaultRegistry: NodeRegistry = {
   clean_text: cleanTextNode,
   check: checkNode,
   compare: compareNode,
+  column_list: columnListNode,
 };

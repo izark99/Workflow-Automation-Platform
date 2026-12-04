@@ -34,7 +34,9 @@ export interface Generated {
   nodes: unknown[];
   edges: unknown[];
   /** Input files by key. */
-  files: Record<string, { name: string; text: string }>;
+  files: Record<string, { name: string; text?: string; /** The bytes of an xlsx file; used when there is no text. */ bytes?: Uint8Array }>;
+  /** Extra settings of an Input step by key (the header row, the region, the row number column). The default is the header on row 1. */
+  inputSettings?: Record<string, Record<string, unknown>>;
   /** The Input steps, by key. */
   inputs: string[];
   /** The Output steps: the sheet name, the node and handle that feed it. */
@@ -54,7 +56,7 @@ export async function runGenerated(page: Page, g: Generated): Promise<RunReply> 
   await page.goto('/acceptance/index.html');
   await page.waitForFunction(() => typeof window.runDataset === 'function');
   const nodes = [
-    ...g.inputs.map((key) => ({ id: `in_${key}`, type: 'input_file', settings: { key, headerRow: 1 } })),
+    ...g.inputs.map((key) => ({ id: `in_${key}`, type: 'input_file', settings: { key, headerRow: 1, ...(g.inputSettings?.[key] ?? {}) } })),
     ...g.nodes,
     ...g.outputs.map((o) => ({ id: `out_${o.sheet}`, type: 'output', settings: { file: 'Result', format: 'xlsx', sheet: o.sheet, ...(o.print ? { print: o.print } : {}) } })),
     ...(g.sheetsStep
@@ -85,8 +87,10 @@ export async function runGenerated(page: Page, g: Generated): Promise<RunReply> 
     ...(g.sheetsStep ? g.sheetsStep.sheets.map((sh, i) => ({ source: sh.from, ...(sh.handle ? { sourceHandle: sh.handle } : {}), target: 'out_sheets', targetHandle: `in${i + 1}` })) : []),
   ];
   const files: Record<string, { name: string; base64: string }> = {};
-  for (const [key, f] of Object.entries(g.files)) files[key] = { name: f.name, base64: Buffer.from(f.text).toString('base64') };
-  const flow = { schemaVersion: g.sheetsStep && g.sheetsStep.format !== 'csv' ? 6 : g.outputs.some((o) => o.print) ? 5 : 4, ...(g.parameters ? { parameters: g.parameters } : {}), nodes, edges };
+  for (const [key, f] of Object.entries(g.files)) files[key] = { name: f.name, base64: Buffer.from(f.bytes ?? f.text ?? '').toString('base64') };
+  // A List columns step, or an Input step that leaves columns out, is schemaVersion 7 (SPEC 19.1).
+  const seven = nodes.some((n) => (n as { type: string; settings: Record<string, unknown> }).type === 'column_list' || (n as { type: string; settings: Record<string, unknown> }).settings.exclude !== undefined);
+  const flow = { schemaVersion: seven ? 7 : g.sheetsStep && g.sheetsStep.format !== 'csv' ? 6 : g.outputs.some((o) => o.print) ? 5 : 4, ...(g.parameters ? { parameters: g.parameters } : {}), nodes, edges };
   return page.evaluate((a) => window.runDataset(a), { flow, effectiveDate: '2026-09-30', files, ...(g.parameterValues ? { parameterValues: g.parameterValues } : {}) } as never);
 }
 

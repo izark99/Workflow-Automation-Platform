@@ -52,6 +52,7 @@ describe('parseInputSettings', () => {
       stopAt: { kind: 'end' },
       ignoreRows: [],
       expect: [],
+      exclude: [],
       dropLastRows: 0,
     });
   });

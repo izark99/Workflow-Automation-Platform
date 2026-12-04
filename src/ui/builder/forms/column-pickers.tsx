@@ -38,7 +38,7 @@ export function ColumnSelect({ label, hint, value, onChange, columns, disabled }
 }
 
 /** A list of column names as chips with a remove button, and a way to add one (a dropdown when the columns are loaded, else a text field). */
-export function ColumnList({ label, hint, values, onChange, columns, disabled }: { label: string; hint?: string; values: string[]; onChange: (v: string[]) => void; columns: string[] | null; disabled: boolean }) {
+export function ColumnList({ label, hint, values, onChange, columns, disabled, flag }: { label: string; hint?: string; values: string[]; onChange: (v: string[]) => void; columns: string[] | null; disabled: boolean; /** Words to show beside a name, or null for none (for example "not in the test file"). */ flag?: (name: string) => string | null }) {
   const t = useT();
   const [text, setText] = useState('');
   const add = (name: string): void => {
@@ -54,6 +54,7 @@ export function ColumnList({ label, hint, values, onChange, columns, disabled }:
         {values.map((v) => (
           <span key={v} className={styles.chip}>
             <span data-user-content>{v}</span>
+            {flag?.(v) ? <span className={styles.note}>{flag(v)}</span> : null}
             <Button size="sm" icon disabled={disabled} aria-label={t('builder.picker.remove', { name: v, label })} onClick={() => onChange(values.filter((x) => x !== v))}>
               <Icon name="x" />
             </Button>

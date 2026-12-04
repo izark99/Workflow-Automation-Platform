@@ -1,0 +1,71 @@
+/* Lucian UX/UI Prompt #039 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#039 */
+/* The segmented choice (design/harold-lucian/components/SlidingPillTabs, Lucian element 039): a capsule track that fills its row and one ux-ink pill that
+   slides under the option that is chosen. The options share the width; the label of an option may wrap to a second line in a narrow panel. */
+.track {
+  --x: 4px;
+  --w: 0px;
+  --o: 0;
+  position: relative;
+  display: flex;
+  width: 100%;
+  padding: var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--ux-surface-2);
+  box-shadow: 0 0 0 1px var(--ux-line-2);
+}
+
+.pill {
+  position: absolute;
+  left: 0;
+  top: var(--space-1);
+  bottom: var(--space-1);
+  width: var(--w);
+  border-radius: var(--radius-full);
+  background: var(--ux-ink);
+  opacity: var(--o);
+  transform: translateX(var(--x));
+  transition:
+    transform 500ms var(--ux-spring),
+    width 500ms var(--ux-spring),
+    opacity 200ms var(--ux-ease);
+}
+
+.option {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--control-sm);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--ux-ink-2);
+  font: 600 13px/14px var(--family-sans);
+  text-align: center;
+  cursor: pointer;
+  transition: color 350ms var(--ux-ease);
+}
+
+.option:hover:not(:disabled):not([aria-checked='true']) {
+  color: var(--ux-ink);
+}
+
+.option[aria-checked='true'] {
+  color: var(--ux-page);
+}
+
+.option:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pill,
+  .option {
+    transition: none;
+  }
+}

@@ -21,6 +21,8 @@ export { EmptyState } from './empty-state';
 export { SKELETON_DELAY_MS, SkeletonTable, useDelayedLoading } from './skeleton';
 export { Tabs } from './tabs';
 export { Chip, ChipGroup } from './chips';
+export { Segmented } from './segmented';
+export type { SegmentedOption } from './segmented';
 export type { TabItem } from './tabs';
 export { PreviewTable } from './preview-table';
 export type { PreviewTableColumn, PreviewTableProps } from './preview-table';

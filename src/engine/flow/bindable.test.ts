@@ -27,6 +27,7 @@ const SOURCES: Record<NodeType, { file: string; from?: string; to?: string }> = 
   clean_text: { file: 'engine/nodes/clean-text.ts' },
   check: { file: 'engine/nodes/check.ts' },
   compare: { file: 'engine/nodes/compare.ts' },
+  column_list: { file: 'engine/nodes/column-list.ts' },
 };
 
 /** The names that a module reads from the settings of its step: `raw.x`, `settings.x`, and the `int('x')` or `text('x')` helpers. */

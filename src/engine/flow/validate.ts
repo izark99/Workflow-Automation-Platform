@@ -4,12 +4,14 @@ import { engineText } from '../messages';
 import type { EngineMessageId, MessageParams } from '../messages';
 import { MAX_PARAMETER_KEY_LENGTH, PARAMETER_KEY, PARAMETER_TYPES, fitsParameterType } from './parameters';
 import type { FlowParameter, ParameterType } from './parameters';
+import { needsColumnListVersion } from './steps-version';
 import { parsePrintSettings, PrintSettingsError } from '../output/print/settings';
 import { PRINT_TOKENS, printTokenProblems } from '../output/print/tokens';
 import { isBindable, withBindingPlaceholders } from './bindable';
 import { BINDABLE_CONTAINERS, bindingObjectsIn, containsBindingKey, isParamBinding } from './bindings';
 import {
   BINDINGS_SCHEMA_VERSION,
+  COLUMN_LIST_SCHEMA_VERSION,
   FLOW_SCHEMA_VERSION,
   SHEETS_SCHEMA_VERSION,
   NEW_STEP_TYPES,
@@ -140,6 +142,7 @@ export function validateFlow(input: unknown): FlowValidation {
   checkStepVersions(input.schemaVersion, nodes, errors);
   checkPrintLayouts(input.schemaVersion, nodes, parameters, errors);
   checkSheetsVersion(input.schemaVersion, nodes, errors);
+  checkColumnListVersion(input.schemaVersion, nodes, errors);
 
   const validEdges: FlowEdge[] = [];
   input.edges.forEach((raw: unknown, index: number) => {
@@ -405,6 +408,19 @@ function checkOutputSheets(nodes: FlowNode[], edges: FlowEdge[], byId: Map<strin
     for (const [n, edge] of into) {
       if (n > parsed.sheets.length) add('engine.sheetNoCard', { from: edge.source, output: outputOf(edge) });
     }
+  }
+}
+
+/**
+ * A List columns step and an Input step with `exclude` need schemaVersion 7 (SPEC 19.1). The text is plain English like the one for an
+ * unsupported version: a definition below 7 that holds one was written by hand, since the app stamps version 7 itself.
+ */
+function checkColumnListVersion(schemaVersion: unknown, nodes: FlowNode[], errors: FlowError[]): void {
+  if (typeof schemaVersion === 'number' && schemaVersion >= COLUMN_LIST_SCHEMA_VERSION) return;
+  for (const node of nodes) {
+    if (!needsColumnListVersion(node)) continue;
+    const what = node.type === 'column_list' ? 'is a List columns step' : 'leaves columns out ("exclude")';
+    errors.push({ code: 'unsupported_schema_version', message: `Step "${node.label ?? node.id}" ${what}, which needs schemaVersion 7. Set schemaVersion to 7, or remove the step setting.`, nodeId: node.id });
   }
 }
 

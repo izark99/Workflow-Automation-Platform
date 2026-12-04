@@ -51,6 +51,6 @@ phase at a time.
   row), rows to ignore, and the columns that the file must have. "Analyze file" on the Test tab reads a sample file in the
   browser and proposes these settings with a confidence and a reason; nothing is applied until you press "Apply to the step".
 
-To put the app online, see `docs/DEPLOY.md` (a first deployment, "Upgrade an existing deployment", "Upgrade from Phase 4", "Upgrade from Phase 5", "Upgrade from Phase 6", "Upgrade from Phase 7", "Upgrade to Phase 8", "Upgrade to Phase 9", "Upgrade to Phase 10" and "Upgrade to Phase 11").
+To put the app online, see `docs/DEPLOY.md` (a first deployment, "Upgrade an existing deployment", "Upgrade from Phase 4", "Upgrade from Phase 5", "Upgrade from Phase 6", "Upgrade from Phase 7", "Upgrade to Phase 8", "Upgrade to Phase 9", "Upgrade to Phase 10", "Upgrade to Phase 11" and "Upgrade to Phase 12").
 
 All data in `testcase/` and `design/` is sample data made for testing.

@@ -44,14 +44,20 @@ async function run(page: Page, layout: Layout, overrides: Record<string, unknown
   return page.evaluate((a) => window.runDataset(a), { flow, effectiveDate: '2026-09-30', files: { File: { name: layout.file.name, base64 } } });
 }
 
+/** The positions of the columns of the truth that have a name in the file: the ones that the flow lists in `expect`. */
+const namedColumns = (layout: Layout): number[] => layout.truth!.columns.map((_, i) => i).filter((i) => !/^Column \d+$/.test(layout.truth!.columns[i]!));
+
 /** The table that the layout holds, as a workbook: dates are date cells, as the engine writes them. */
 function expectedBook(layout: Layout) {
   const t = layout.truth!;
   // A csv file has no cell types: a text such as 2026-09-01 is read as a date. In xlsx it stays a text.
   const dates = new Set(layout.format === 'csv' ? [...t.dateColumns, 'Text day'] : t.dateColumns);
+  // Phase 12 (SPEC 19.2): the list `expect` of the flow now leaves the other columns out, and a column with no name in the file is not in it, so it is
+  // not in the table that the step reads. Changed on purpose from "every column of the truth".
+  const kept = namedColumns(layout);
   const rows: FixtureCell[][] = [
-    t.columns,
-    ...t.rows.map((row) => row.map((v, c) => (dates.has(t.columns[c]!) && typeof v === 'string' ? new Date(`${v}T00:00:00Z`) : v))),
+    kept.map((c) => t.columns[c]!),
+    ...t.rows.map((row) => kept.map((c) => (dates.has(t.columns[c]!) && typeof row[c] === 'string' ? new Date(`${row[c]}T00:00:00Z`) : row[c]!))),
   ];
   return readWorkbook(new Uint8Array(xlsxBytes([{ name: SHEET, rows }])));
 }
@@ -65,7 +71,7 @@ for (const layout of clearLayouts()) {
     const comparison = compareWorkbooks(expectedBook(layout), actual, [SHEET]);
     expect(comparison.ok, formatComparison(comparison)).toBe(true);
     // The header and every row of the truth were compared.
-    expect(comparison.comparedCells).toBeGreaterThanOrEqual((layout.truth!.rows.length + 1) * layout.truth!.columns.length - layout.truth!.rows.length);
+    expect(comparison.comparedCells).toBeGreaterThanOrEqual((layout.truth!.rows.length + 1) * namedColumns(layout).length - layout.truth!.rows.length);
   });
 }
 

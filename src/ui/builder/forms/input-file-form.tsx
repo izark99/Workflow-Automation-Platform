@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Checkbox, Dropdown, Field, Icon } from '../../components';
+import { Button, Checkbox, Dropdown, Field, Icon, Segmented } from '../../components';
 import { useT, errorText, translate } from '../../i18n';
 import type { MessageKey } from '../../i18n';
 import { todayIso } from '../../screens/flows-logic';
@@ -8,18 +8,19 @@ import { ColumnList, LoadColumnsBar, SectionLabel } from './column-pickers';
 import type { SourceColumns } from './use-source-columns';
 import pickers from './column-pickers.module.css';
 import { Bind } from '../parameter-control/bind';
-import { MARKER_MATCHES, STOP_KINDS, toFormValues, validateInputForm } from './input-file-logic';
-import type { MarkerMatch, StopKind } from './input-file-logic';
+import { COLUMNS_MODES, MARKER_MATCHES, STOP_KINDS, addAllColumns, columnsLoadSettings, missingFromTestFile, toFormValues, validateInputForm } from './input-file-logic';
+import type { ColumnsMode, MarkerMatch, StopKind } from './input-file-logic';
 import type { InputFormErrors, InputFormValues } from './input-file-logic';
 import type { FormProps } from './types';
 import styles from '../settings-panel.module.css';
 
 /** The columns that this step reads from its test file (the step runs alone), for the list of columns the file must have. */
-function useOwnColumns({ step, definition, context }: Pick<FormProps, 'step' | 'definition' | 'context'>): SourceColumns {
+function useOwnColumns({ step, definition, context }: Pick<FormProps, 'step' | 'definition' | 'context'>): { source: SourceColumns; loadNames: () => Promise<string[] | null> } {
   const [columns, setColumns] = useState<SourceColumns['columns']>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const load = async (): Promise<void> => {
+  /** Reads the columns of the test file; gives their names, or null when it could not (the error is shown by the bar). */
+  const loadNames = async (): Promise<string[] | null> => {
     setLoading(true);
     setError(null);
     try {
@@ -27,18 +28,19 @@ function useOwnColumns({ step, definition, context }: Pick<FormProps, 'step' | '
       const file = context.testFiles[key];
       if (!file) throw new Error(translate('builder.form.mapping.loadNeedsFile'));
       // Without the list of columns that the file must have: the list is what is being filled in.
-      const { expect: _expect, ...settings } = step.settings;
-      void _expect;
+      const settings = columnsLoadSettings(step.settings);
       const alone = { ...definition, nodes: [{ ...step, settings }], edges: [] };
       const data = await runPreview({ definition: alone, nodeId: step.id, handle: 'out', files: { [key]: { name: file.name, size: file.size, blob: file } }, refTables: [], effectiveDate: todayIso(), parameterValues: context.parameterValues });
       setColumns(data.columns);
+      return data.columns.map((c) => c.name);
     } catch (e) {
       setError(errorText(e));
+      return null;
     } finally {
       setLoading(false);
     }
   };
-  return { columns, loading, error, load };
+  return { source: { columns, loading, error, load: async () => void (await loadNames()) }, loadNames };
 }
 
 /** Settings of an Input file step: which sheet and header row to read, rows to skip, merged cells, a row number column. */
@@ -47,7 +49,14 @@ export function InputFileForm(props: FormProps) {
   const t = useT();
   const [values, setValues] = useState<InputFormValues>(() => toFormValues(step.settings));
   const [errors, setErrors] = useState<InputFormErrors>({});
-  const own = useOwnColumns(props);
+  const { source: own, loadNames } = useOwnColumns(props);
+  const testNames = own.columns ? own.columns.map((c) => c.name) : null;
+  const addAll = async (): Promise<void> => {
+    const names = testNames ?? (await loadNames());
+    if (names) change(addAllColumns(values, names));
+  };
+  // A name of the list that the test file lacks gets the words "not in the test file" once the file is loaded.
+  const flag = (name: string): string | null => (testNames && missingFromTestFile([name], testNames).length > 0 ? t('builder.form.input.notInTestFile') : null);
   const otherKeys = definition.nodes.filter((n) => n.id !== step.id && n.type === 'input_file').map((n) => String(n.settings.key ?? ''));
 
   const change = (patch: Partial<InputFormValues>): void => {
@@ -132,7 +141,23 @@ export function InputFileForm(props: FormProps) {
       </div>
       <Field label={t('builder.form.input.dropLastRows')} hint={t('builder.form.input.dropLastRowsHint')} inputMode="numeric" value={values.dropLastRows} disabled={readOnly} error={errors.dropLastRows} onChange={(e) => change({ dropLastRows: e.target.value })} />
       <LoadColumnsBar source={own} label={t('builder.form.input.loadOwn')} />
-      <ColumnList label={t('builder.form.input.expect')} values={values.expect} columns={own.columns ? own.columns.map((c) => c.name) : null} disabled={readOnly} onChange={(expect) => change({ expect })} />
+      <Segmented
+        label={t('builder.form.input.columns')}
+        options={COLUMNS_MODES.map((m) => ({ value: m, label: t(`builder.form.input.columns.${m}` as MessageKey) }))}
+        value={values.columnsMode}
+        disabled={readOnly}
+        onChange={(m) => change({ columnsMode: m as ColumnsMode })}
+      />
+      {values.columnsMode === 'chosen' ? (
+        <>
+          <Button size="sm" block disabled={readOnly} busy={own.loading} onClick={() => void addAll()}>
+            {t('builder.form.input.addAllColumns')}
+          </Button>
+          <ColumnList label={t('builder.form.input.expect')} values={values.expect} columns={testNames} flag={flag} disabled={readOnly} onChange={(expect) => change({ expect })} />
+        </>
+      ) : null}
+      {values.columnsMode === 'except' ? <ColumnList label={t('builder.form.input.exclude')} values={values.exclude} columns={testNames} flag={flag} disabled={readOnly} onChange={(exclude) => change({ exclude })} /> : null}
+      {values.columnsMode !== 'all' ? <p className={pickers.note}>{t(`builder.form.input.columns.${values.columnsMode}Note` as MessageKey)}</p> : null}
       <Field label={t('builder.form.input.fillDown')} hint={t('builder.form.input.fillDownHint')} value={values.fillDown} disabled={readOnly} onChange={(e) => change({ fillDown: e.target.value })} />
       <Checkbox checked={values.addRowNumber} disabled={readOnly} onChange={(checked) => change({ addRowNumber: checked })}>
         {t('builder.form.input.addRowNumber')}

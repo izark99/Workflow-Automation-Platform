@@ -141,3 +141,12 @@ describe('proposalLines', () => {
     expect(stopText({ kind: 'marker', text: 'x', match: 'equals', column: 'Label' })).toBe('A row whose column Label is "x"');
   });
 });
+
+describe('applying a proposal puts the step in the mode Chosen columns (SPEC 19.2, point 5)', () => {
+  const found = { sheet: undefined, analysis: { found: true, headerRow: { value: 3, confidence: 'high', reason: { id: 'engine.layoutHeaderOnly', params: {} } }, expect: { value: ['Code', 'Amount'], confidence: 'high', reason: { id: 'engine.layoutHeaderOnly', params: {} } } } } as never;
+  it('writes the list expect and removes a list exclude, so the step never holds both', () => {
+    const out = applyProposal({ key: 'k', exclude: ['Note'] }, found);
+    expect(out.expect).toEqual(['Code', 'Amount']);
+    expect('exclude' in out).toBe(false);
+  });
+});

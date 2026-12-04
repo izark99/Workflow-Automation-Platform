@@ -12,6 +12,7 @@ import { LookupForm } from './lookup-form';
 import { OutputForm } from './output-form';
 import { PivotForm } from './pivot-form';
 import { ReferenceTableForm } from './reference-table-form';
+import { ColumnListForm } from './column-list-form';
 import { SortForm } from './sort-form';
 import { SqlForm } from './sql-form';
 import { SplitForm } from './split-form';
@@ -40,4 +41,5 @@ export const FORMS: FormRegistry = {
   clean_text: CleanForm,
   check: CheckForm,
   compare: CompareForm,
+  column_list: ColumnListForm,
 };

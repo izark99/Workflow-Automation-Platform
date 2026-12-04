@@ -46,6 +46,29 @@ export const buttonHeights: Rule = async (page) =>
     return bad;
   }, [BUTTON_HEIGHTS, AUTH_BUTTON_HEIGHT] as const);
 
+/** SPEC 19.3: the minimum width of a button that holds a text label, by its height (tokens `--button-min-width-md` and `-sm`). */
+export const BUTTON_MIN_WIDTH: Record<number, number> = { 40: 64, 32: 56 };
+
+/**
+ * SPEC 19.3: a button of the app (the Button component sets `data-variant`) that holds a text label is at least 64 px wide at 40 px high and
+ * 56 px wide at 32 px high. Exempt: the icon-only button, the circle of the morph, the 24 px info button, a `block` button, and a
+ * height that is not 40 or 32 (`buttonHeights` judges that). Sizes are offsetWidth and offsetHeight, so a press transform does not count.
+ */
+export const buttonMinWidth: Rule = async (page) =>
+  page.evaluate((min) => {
+    const bad: string[] = [];
+    for (const el of document.querySelectorAll<HTMLElement>('button[data-variant]')) {
+      if (el.offsetWidth === 0 && el.offsetHeight === 0) continue;
+      if (el.hasAttribute('data-icon') || el.hasAttribute('data-block') || el.hasAttribute('data-infotip')) continue;
+      const s = el.getAttribute('data-s');
+      if (s && s !== 'idle') continue;
+      const need = min[String(el.offsetHeight)];
+      if (need === undefined) continue;
+      if (el.offsetWidth < need) bad.push(`button "${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim()}" is ${el.offsetWidth} px wide at ${el.offsetHeight} px high; the minimum is ${need}`);
+    }
+    return bad;
+  }, BUTTON_MIN_WIDTH as Record<string, number>);
+
 /**
  * SPEC 11.2: explanations live behind an info button. A visible element whose CSS class is named "hint" is an explanation
  * paragraph; state messages use the class "note". (The class names are kept in production builds by CSS modules.)
@@ -304,6 +327,7 @@ export const noBackdropBlur: Rule = async (page) =>
 /** Rules that run on every route. */
 export const COMMON_RULES: Record<string, Rule> = {
   'button heights': buttonHeights,
+  'button minimum width': buttonMinWidth,
   'no visible hint paragraphs': noHintParagraphs,
   'forbidden elements': forbiddenElements,
   'one primary': onePrimary,

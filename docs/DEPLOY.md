@@ -480,6 +480,24 @@ app. A fresh deployment does not need any of this list.
    - A run: run a flow on the files of a past month and download the result. The file equals the one that the older app wrote.
 6. **If something is wrong,** roll back the app in Cloudflare Pages. Nothing else changed, so there is nothing else to undo.
 
+## Upgrade to Phase 12
+
+Phase 12 adds a minimum width for text buttons, the List columns step and three modes for the columns of an Input step. It has no
+server part. A deployment that is on Phase 11 (migrations 1 to 21) needs only the app.
+
+1. **There is no migration.** The database is the same (migrations 1 to 21). Do not run `npx supabase db push`.
+2. **There is no new function.** `admin-users` stays as it is.
+3. **A backup is not needed.** A flow definition is not rewritten when the app starts.
+4. **Deploy the app** (`npm run build:pages`). There is no new dependency. The main file is 2,047,914 bytes (2,039,873 before Phase 12; limit 2,300,000); the whole `dist` folder is 3,470,084 bytes (3,460,912 before).
+5. **Check the flows that use a list of columns.** A list `expect` of an Input step now keeps only the listed columns and leaves the
+   others out (before, the other columns were kept). A flow that listed a few columns only to check that they exist now drops the
+   rest. Open each such step: choose "All columns" if every column must stay, or "All columns except" to leave out only some.
+6. **A flow with a List columns step is `schemaVersion` 7.** So is a flow with an Input step in the mode "All columns except". An
+   older app does not open such a flow: it says that the version is not supported. Update every browser's app before you share such a flow.
+7. **Check it**: add a List columns step and run it; in an Input step try the three modes on a file with other columns; "Xoá" and "Mở"
+   buttons in a list are at least 56 px wide.
+8. **If something is wrong,** roll back the app in Cloudflare Pages. Flows saved as version 7 do not open in the older app until the app is back.
+
 ## Limits
 
 - There is no sign-up and no email invitation. The admin creates accounts in the app (Admin, Users, Add user) with a

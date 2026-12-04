@@ -71,6 +71,9 @@ export function Button({ variant = 'secondary', size = 'md', busy = false, morph
       type={type}
       className={classes}
       data-variant={variant}
+      data-size={size}
+      data-block={block ? '' : undefined}
+      data-icon={icon ? '' : undefined}
       data-tooltip={icon ? label : undefined}
       data-tooltip-off={icon && tipOff ? '' : undefined}
       onKeyDown={onKeyDown}

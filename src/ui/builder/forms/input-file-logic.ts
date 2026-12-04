@@ -22,8 +22,16 @@ export interface InputFormValues {
   ignoreRows: { column: string; text: string }[];
   /** How many of the last rows of the table to leave out (total rows). */
   dropLastRows: string;
+  /** The columns (SPEC 19.2): all of them, a chosen list, or all but a list. Both lists are kept here while the mode changes; only the active one is saved. */
+  columnsMode: ColumnsMode;
+  /** The list of the mode Chosen columns (the setting `expect`). */
   expect: string[];
+  /** The list of the mode All columns except (the setting `exclude`). */
+  exclude: string[];
 }
+
+export type ColumnsMode = 'all' | 'chosen' | 'except';
+export const COLUMNS_MODES: readonly ColumnsMode[] = ['all', 'chosen', 'except'];
 
 export type StopKind = 'end' | 'blank_rows' | 'marker' | 'row';
 export type MarkerMatch = 'contains' | 'starts_with' | 'equals';
@@ -34,6 +42,8 @@ export type InputFormField = keyof InputFormValues;
 export type InputFormErrors = Partial<Record<InputFormField, string>>;
 
 export const DEFAULT_ROW_NUMBER_NAME = 'row_number';
+
+const namesOf = (v: unknown): string[] => (Array.isArray(v) ? v.filter((c): c is string => typeof c === 'string') : []);
 
 export function toFormValues(settings: Record<string, unknown>): InputFormValues {
   const num = (v: unknown, fallback: number): string => String(typeof v === 'number' ? v : fallback);
@@ -51,7 +61,9 @@ export function toFormValues(settings: Record<string, unknown>): InputFormValues
     stopRow: typeof stop.row === 'number' ? String(stop.row) : '',
     ignoreRows: Array.isArray(settings.ignoreRows) ? settings.ignoreRows.map((r) => ({ column: text((r as Record<string, unknown>)?.column), text: text((r as Record<string, unknown>)?.text) })) : [],
     dropLastRows: num(settings.dropLastRows, 0),
-    expect: Array.isArray(settings.expect) ? settings.expect.filter((c): c is string => typeof c === 'string') : [],
+    columnsMode: namesOf(settings.exclude).length > 0 && namesOf(settings.expect).length === 0 ? 'except' : namesOf(settings.expect).length > 0 ? 'chosen' : 'all',
+    expect: namesOf(settings.expect),
+    exclude: namesOf(settings.exclude),
     key: typeof settings.key === 'string' ? settings.key : '',
     sheet: typeof settings.sheet === 'string' ? settings.sheet : '',
     headerRow: num(settings.headerRow, 1),
@@ -141,7 +153,29 @@ export function validateInputForm(v: InputFormValues, otherKeys: string[], previ
   else delete settings.stopAt;
   if (v.ignoreRows.length > 0) settings.ignoreRows = v.ignoreRows.map((r) => ({ column: r.column.trim(), text: r.text.trim() }));
   else delete settings.ignoreRows;
-  if (v.expect.length > 0) settings.expect = v.expect;
+  // Only the list of the active mode is saved; a step never holds both lists, and the mode All holds none.
+  if (v.columnsMode === 'chosen' && v.expect.length > 0) settings.expect = v.expect;
   else delete settings.expect;
+  if (v.columnsMode === 'except' && v.exclude.length > 0) settings.exclude = v.exclude;
+  else delete settings.exclude;
   return { errors, settings };
+}
+
+/** "Add all columns of the test file": the chosen list becomes the columns of the file, in its order (a snapshot; an exact repeat is dropped). The other list is kept. */
+export function addAllColumns(v: InputFormValues, testColumns: string[]): InputFormValues {
+  return { ...v, expect: testColumns.filter((c, i) => testColumns.indexOf(c) === i) };
+}
+
+/** The names of a list that the test file does not have (case and spaces at the ends do not matter), for the words "not in the test file" beside a name. */
+export function missingFromTestFile(names: string[], testColumns: string[]): string[] {
+  const have = new Set(testColumns.map((c) => c.trim().toLowerCase()));
+  return names.filter((n) => !have.has(n.trim().toLowerCase()));
+}
+
+/** The settings with which the columns of the test file are read: without either list, so the file shows every column it has. */
+export function columnsLoadSettings(settings: Record<string, unknown>): Record<string, unknown> {
+  const { expect: _expect, exclude: _exclude, ...rest } = settings;
+  void _expect;
+  void _exclude;
+  return rest;
 }

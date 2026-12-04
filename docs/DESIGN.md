@@ -154,6 +154,10 @@ Download, Save draft) turns into a ring and then a check and keeps its width; a 
 spinner over its label and sets `aria-busy="true"`. An icon button is as wide as it is high, always has a label, and shows it as a
 tooltip after 400 ms of hover and at once on keyboard focus; Escape hides the tooltip.
 
+**Minimum width (Phase 12).** A button with a text label is at least 64 px wide at `md` and 56 px at `sm`, so a short word such as
+"Xoá" or "Mở" is not a thin pill. It is the custom property `--button-min-width` of the component (not a Harold token). The icon
+button and the circle of a long action in progress turn it off. The UI rule `buttonMinWidth` measures every `button[data-variant]`.
+
 Rules:
 
 - At most one `primary` button per screen. On screens with the sidebar it is "Create flow" in the sidebar; in the builder it is "Run";
@@ -193,6 +197,7 @@ accessibility library is allowed, a styled UI kit is not):
 | Date picker | Button showing `30 Sep 2026`, popover with month grid starting Monday, previous and next month, arrow keys, Escape. Opens upward when there is no room below |
 | Checkbox and Switch | Drawn 18 px box with `role="checkbox"`, Space toggles. The switch (`role="switch"`, 40 x 24 px) is for a setting that applies at once; no screen has one, because every yes/no is saved later |
 | Search field | Field with a search icon inside, no browser clear button |
+| Segmented choice (Phase 12) | Port of Lucian element 039: a track with one pill that slides under the chosen option. `role="radiogroup"` with `role="radio"` buttons and `aria-checked`; Tab enters on the chosen option only; the arrow keys move, choose and focus the next option (they wrap). Options are `control-sm` high. Used for "Columns" of an Input step (All columns, Chosen columns, All columns except) |
 | Tabs and filter chips | Buttons with a pressed or selected state |
 | Dialog | `ux-surface`, `radius-lg`, `shadow-lg` over a scrim of `ux-shadow-strong` (no blur); it has the motion of element 436; focus trap, Escape closes (the top layer only), focus returns to the opener |
 | Table, Card, Badge, Skeleton, Toast | As drawn on `/dev/components`. A status badge has an icon and a word; the Draft state is `ux-accent-2`. The skeleton has the row heights of the table and a 1.4 s shimmer, also under reduced motion. A toast is fixed at the bottom right, at most 3, 5 s |

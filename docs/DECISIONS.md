@@ -1422,3 +1422,43 @@ Asked on 3 Dec 2026 (Harold's rule from that day: a choice that must be settled 
 - List columns reads the columns of any step that is connected, not only an Input file step.
 - The step is in the group Quality of the step list and uses an icon that is already in the Harold set (the build's choice, small and easy to change; not a data choice).
 - The minimum width of a button was left to the plan by Harold: 64 px at 40 px high and 56 px at 32 px high, never below the measured width of "Xoá".
+
+## D161 Phase 12, T12.1: the minimum width of a button, measured
+
+Measured on `/dev/components` in Vietnamese at 1440 px, light theme, with `min-width` off: the button "Xoá" is 60 px wide at 40 px high and 50 px wide at 32 px high (the SPEC's "about 58 px" was an estimate). The minimums are 64 px (md) and 56 px (sm), so each is at least the width of "Xoá" (`ui-rules/button-min-width.spec.ts` asserts it and prints the widths; after the change "Xoá" is 64 and 56 px).
+
+- The value is the custom property `--button-min-width` in `src/ui/components/button.module.css` (64 px, 56 px on `.sm`), not a token of `tokens.css`: the parity test `src/ui/tokens.test.ts` refuses a `--*` name in `tokens.css` that is not in the snapshot, and the test is not loosened.
+- The rule `buttonMinWidth` (`ui-rules/rules.ts`, in `COMMON_RULES`) selects the app's Button through `data-variant`; the component now also sets `data-size`, `data-block` and `data-icon`. Exempt: `data-icon`, `data-block`, the info button, the morph circle (`data-s` other than `idle`), and any height other than 40 or 32 (`buttonHeights` judges those). It measures `offsetWidth`, so the press transform does not count.
+- The icon button and the morph circle set `min-width: 0` in the CSS.
+
+## D162 Phase 12, T12.2: one more engine file, and the text of the version error
+
+- Asked and answered by Harold on 3 Dec 2026: `src/engine/flow/bindable.ts` may change, with one empty entry for `column_list` (no setting takes a parameter), because `bindable.test.ts` requires an entry for every step type; the test is not loosened. The list of engine files of Phase 12 in `PROGRESS.md` names it.
+- The error for a List columns step, or an Input step with `exclude`, in a definition below schemaVersion 7 is plain English with the code `unsupported_schema_version`, like the error for an unsupported version. A new catalog id would have needed `src/engine/messages.ts`, which is not on the list. Only a definition written by hand can be in that state, since the app stamps version 7 itself (T12.3).
+- The node builds its rows from the schema of its input, with `VALUES`. Two names that differ only by case cannot be in a DuckDB table, so the unit test for them runs the SQL of the node on its own.
+
+## D163 Phase 12, T12.4 to T12.7: how the three modes of the Input columns behave
+
+- A list `expect` leaves the other columns out ("chosen"); `exclude` removes the listed ones ("all except"); no list reads every column. Names match without case and without spaces at the ends. Both lists in one step is an error.
+- A column that is left out cannot be used in fill down or rows to ignore: the error says "left out". Leaving out every column is an error ("the step would have no column").
+- The form keeps both lists while it is open, but saves only the list of the active mode. A mode with an empty list saves no list, so it reads as All columns when the step is opened again; the note of each mode says so.
+- Applying an analysis ("Apply to the step") removes `exclude` and puts the step in Chosen columns.
+- A header of only spaces is `Column N` in xlsx and stays spaces in csv. Found, not changed (out of scope).
+
+## D164 Phase 12, T12.8: Pages size
+
+- Main file 2,039,873 bytes before Phase 12 and 2,047,914 after (limit 2,300,000); `dist` 3,460,912 and 3,470,084 bytes.
+
+## D165 Phase 12, T12.11: three more engine test files in the diff
+
+- Asked and answered by Harold on 4 Dec 2026: `src/engine/flow/parameters.test.ts`, `src/engine/nodes/output-sheets.test.ts` and `src/engine/layout/analyze.test.ts` may be in the diff of `src/engine`. Each is a test only; the code of the module it tests is not changed.
+- `parameters.test.ts` and `output-sheets.test.ts` change because the flow version is now 7 (the supported versions and the current version). `analyze.test.ts` changes because a list `expect` now leaves the other columns out, so unnamed columns are named `Column N` (D163).
+- T12.11 added `e2e/column-list.spec.ts`: the journey of the List columns step (the rows of the test file, in order; a second file with other columns). The first full gates run did not have it; `npm run test:e2e` was run again in full after it was added.
+
+## D166 After Phase 12: the UI rules share one page for each route
+
+- Asked and answered by Harold on 4 Dec 2026 ("Chọn A, chờ gates xong rồi tối ưu sau", then "Bắt đầu tối ưu ui-rules đi"): a full `npm run test:ui-rules` took 4.0 h (8568 tests, one worker, a new page load for every rule).
+- Now the rules of a route (`COMMON_RULES`) run on one page that is loaded once for each project and route (`before`, `goto`, `networkidle`, `prepare`, `settleAnimations`, as before). Each rule is still its own test with the same title and the same code (`ui-rules/rules.ts` is not changed). The axe rule runs next to last and the keyboard focus ring rule last, because it tabs through the page, opens tooltips and adds a probe. A guard in `routes.spec.ts` stops the run when a rule is added to `COMMON_RULES` without a decision whether it changes the page. The sidebar, title and skeleton tests keep a page of their own. Workers: 3 (`UI_RULES_WORKERS` changes it).
+- `UI_RULES_ISOLATED=1` runs the old way (a new load for each rule, one worker). It is the reference.
+- Measured, as they ran: full run 8568 passed in 24.5 min (before: 8568 passed in 4.0 h, a cut of 89.8 %); `-g "region settings"` 432 passed in 1.4 min (before 12.3 min). `--list` gives the same 8568 titles in both modes, equal to the titles of the gates log of 4 Dec 2026 (path and line numbers left out); the 8568 executed titles of the new run equal them too. A fault put in `button.module.css` and run on the sign-in screens (195 tests) fails the same tests in both modes: a 30 px button (12 tests of `button heights`), low contrast (12 of `accessibility (axe)`), no focus ring (9 of `keyboard focus ring`). Each fault was reverted.
+- Not done: the three projects do not yet run side by side for the whole run (a file runs in one worker for each project). Splitting the routes in more files would use the fourth vCPU; it changes the titles, so it is left for a later decision.

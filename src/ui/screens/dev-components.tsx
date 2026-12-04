@@ -126,6 +126,15 @@ function Content() {
               <Icon name="x" />
             </Button>
           </div>
+          <div className={styles.row} data-testid="short-labels">
+            <span className={styles.rowLabel}>{t('dev.demo.shortLabels')}</span>
+            {(['open', 'delete', 'ok', 'save', 'cancel'] as const).map((k) => (
+              <Button key={k}>{t(`dev.demo.short.${k}`)}</Button>
+            ))}
+            {(['open', 'delete', 'ok', 'save', 'cancel'] as const).map((k) => (
+              <Button key={`sm-${k}`} size="sm">{t(`dev.demo.short.${k}`)}</Button>
+            ))}
+          </div>
           <p className={styles.note}>{t('dev.buttonsNote')}</p>
         </Card>
         <Card title={t('dev.fields')}>
