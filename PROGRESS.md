@@ -618,6 +618,10 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 
 ## Log
 
+### 2026-12-04 After Phase 12: a faster ui-rules (D166)
+Changed: `ui-rules/routes.spec.ts` (the rules of a route share one page; `UI_RULES_ISOLATED=1` keeps the old way; a guard on `COMMON_RULES`), `playwright.ui-rules.config.ts` (3 workers), `CLAUDE.md` (the command table), `docs/DECISIONS.md` (D166). `ui-rules/rules.ts`, `src/`, `flows/` and `testcase/` are not changed. Not a Phase 12 task; `STATUS` stays as it was.
+Proof, as run: `--list` 8568 titles in both modes, equal to the gates log (diff 0); fault injection on the sign-in screens, both modes, the same failing tests (height 12, contrast 12, focus 9); full `npx playwright test -c playwright.ui-rules.config.ts` in the new mode exit 0, 8568 passed in 24.5 min (4.0 h before), its executed titles equal to the baseline (diff 0), `rules.selfcheck.spec.ts` inside it.
+
 ### 2026-12-04 T12.11 Final run
 Added: `e2e/column-list.spec.ts` (two journeys of the List columns step: the line and the info button of the Configure tab, one row for each column of the test file in order with Position and Column name, and a second file with other columns), because the gates log had a journey for the three modes (`input-columns.spec.ts`) but none for the List columns step. `docs/DECISIONS.md` D165 (Harold accepted the three test files of other engine modules on 4 Dec 2026); the Phase 12 header names them.
 Gates as run: `npm ci` exit 0; then `npm run gates` exit 0, all seven: check (176 files, 2579 passed), spike, test:acceptance (58 passed, both datasets, September and October 2026, and the generated flows including `column-list`), test:e2e (615 passed, 15.0 min, `canvas-drag.spec.ts` inside and unchanged), test:ui-rules (8568 passed, 4.0 h, light 1280, light 1440, dark 1440, with `button minimum width` and `/dev/components`), test:db (migrations 1 to 21 from zero, pgTAP 629 tests PASS), test:functions (14 passed). Then `npm run test:acceptance:pages` exit 0 (59 passed).

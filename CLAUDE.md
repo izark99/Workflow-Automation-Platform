@@ -52,7 +52,7 @@ Task T0.1 creates these scripts. Keep the names.
 | `npm run spike` | Benchmark, writes `docs/SPIKE_RESULTS.md` |
 | `npm run test:acceptance` | Timesheet flow against both datasets |
 | `npm run test:e2e` | Browser journeys |
-| `npm run test:ui-rules` | Design rules and accessibility |
+| `npm run test:ui-rules` | Design rules and accessibility. The rules of a route share one page and 3 workers (about 25 min; D166). `UI_RULES_ISOLATED=1` runs the old way, one load for each rule (about 4 h), as the reference |
 | `npm run test:db` | Migrations and row-level security on a local Supabase |
 | `npm run test:functions` | From Phase 4: the `admin-users` Edge Function on a local Supabase |
 | `npm run gates` | All of the above, in that order, stops at the first failure |
