@@ -503,7 +503,7 @@ Three modes for the columns of an Input step (SPEC 19.2)
 
 Rules, docs and review
 - [x] T12.8 Docs: `docs/DESIGN.md` (the button minimum width, the segmented choice of 19.2 in "Components built for this app"), `docs/DEPLOY.md` ("Upgrade from Phase 11": no migration, the new app files only, a list of columns `expect` of an Input step now leaves the other columns out (check the flows that use one),  a flow with a List columns step is `schemaVersion` 7 and does not open in an older app), `README.md`, the Phase 12 lines of `CLAUDE.md` and `PROMPT.md` if the build needs them, the decisions of the build in `docs/DECISIONS.md` (from D160), the Pages size before and after.
-- [ ] T12.9 UI review of the changed screens in both themes (light 1440, dark 1440) and in Vietnamese: the buttons with short labels everywhere (toolbars, tables, dialogs, toasts), the new step card and form, the Input form in each of the three modes with a long list and a file with 100 columns, and the button "Mở" and "Xoá" in the lists. `docs/UI_AUDIT_P12.md` with numbered findings (screen, item, severity, fix); fix every finding that is a few lines in this task, add one task for each other finding below (T12.9a, T12.9b, ...), at most 5; each starts with the failing test.
+- [x] T12.9 UI review of the changed screens in both themes (light 1440, dark 1440) and in Vietnamese: the buttons with short labels everywhere (toolbars, tables, dialogs, toasts), the new step card and form, the Input form in each of the three modes with a long list and a file with 100 columns, and the button "Mở" and "Xoá" in the lists. `docs/UI_AUDIT_P12.md` with numbered findings (screen, item, severity, fix); fix every finding that is a few lines in this task, add one task for each other finding below (T12.9a, T12.9b, ...), at most 5; each starts with the failing test.
 - [ ] T12.10 `git diff main -- src/store supabase flows` is empty, `git status --porcelain testcase` is empty, and `git diff main --stat -- src/engine` lists only the files named at the top of this phase.
 - [ ] T12.11 Final run: `npm ci`, then `npm run gates` (seven gates), then `npm run test:acceptance:pages`; check the two diff conditions of T12.10; set `STATUS: COMPLETE` only if all pass. Consult the advisor before the last tick if one is enabled; if none is, say so in the log.
 
@@ -617,6 +617,12 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 - [x] T9.23 `dropLastRows` for the Input step (SPEC 13.2, D143): engine setting (xlsx and csv), analysis proposal (the last 1 or 2 rows are sums), line in the analysis panel, field in the form, messages en and vi, layout fixtures `trailing-total` and `trailing-totals`. Then the full gates again.
 
 ## Log
+
+### 2026-12-04 T12.9 UI review
+Changed: `docs/UI_AUDIT_P12.md` (seven findings: one medium, one low fixed, five low that match the earlier reviews), `src/ui/components/segmented.module.css` (the hover colour no longer applies to the chosen option: its label had the colour of its own pill), `src/ui/components/segmented.test.tsx` (a test that reads the CSS; it failed before the fix), `ui-audit/audit.spec.ts` (`_option_` is a ported element; the audit is not a gate). No task is added: the findings are fixed or are limits of the audit.
+Gates as run: `npx playwright test -c playwright.ui-audit.config.ts` exit 0 (338 passed, light and dark 1440); `npm run check` exit 0 (176 files, 2579 passed); e2e `input-columns.spec.ts` exit 0 (8 passed); full `npm run test:ui-rules` exit 0 (8568 passed in 4.0 h, light 1280, light 1440, dark 1440, with `buttonMinWidth`, the pseudo-locale and `/dev/components`), started after the fix.
+
+Next: T12.10.
 
 ### 2026-12-03 T12.8 Docs
 Changed: `docs/DESIGN.md` (minimum button width; the segmented choice in "Components built for this app"), `docs/DEPLOY.md` ("Upgrade to Phase 12": no migration, no function, the flows with a list `expect`, `schemaVersion` 7, the checks, the rollback), `README.md` (the list of upgrade sections), `docs/DECISIONS.md` (D163, D164). `CLAUDE.md` and `PROMPT.md` already carry the Phase 12 lines.
