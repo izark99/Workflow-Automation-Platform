@@ -1,4 +1,4 @@
-STATUS: IN PROGRESS
+STATUS: COMPLETE
 
 # Progress
 
@@ -549,7 +549,7 @@ Rules, docs and review
 - [x] T13.17 Docs: `docs/DEPLOY.md` ("Upgrade to Phase 13": no migration, no function, the app only, what the file holds and that it is as sensitive as the flow, that nothing is sent anywhere, the limits of 20.3, how to check it, and the old sentence "The app has no export of flows" in "Limits" is corrected), `README.md`, the Phase 13 lines of `CLAUDE.md` and `PROMPT.md` if the build needs more, `docs/DESIGN.md`, the decisions of the build in `docs/DECISIONS.md` (from D172), the Pages size before and after, the length of the brief.
 - [x] T13.18 UI review of the new screens in both themes (light 1440, dark 1440) and in Vietnamese: the Flows header with its buttons, the Versions rows, the builder menu, the import dialog in each state, the three steps of Create with AI with a long request, 5 files with 100 columns each and a long brief, the error list with 20 and with 60 errors. `docs/UI_AUDIT_P13.md` with numbered findings (screen, item, severity, fix); fix every finding that is a few lines in this task, add one task for each other finding below (T13.18a, T13.18b, ...), at most 5; each starts with the failing test. Run the full `npm run test:ui-rules` in the background.
 - [x] T13.19 `git diff main -- src/store supabase flows` is empty, `git status --porcelain testcase` is empty, and `git diff main --stat -- src/engine` lists only new files in `src/engine/flow-io/` and their tests.
-- [ ] T13.20 Final run: `npm ci`, then `npm run gates` (seven gates), then `npm run test:acceptance:pages`; check the two diff conditions of T13.19; set `STATUS: COMPLETE` only if all pass. Consult the advisor before the last tick if one is enabled; if none is, say so in the log.
+- [x] T13.20 Final run: `npm ci`, then `npm run gates` (seven gates), then `npm run test:acceptance:pages`; check the two diff conditions of T13.19; set `STATUS: COMPLETE` only if all pass. Consult the advisor before the last tick if one is enabled; if none is, say so in the log.
 
 ## Needs Harold
 
@@ -667,6 +667,12 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 - [x] T9.23 `dropLastRows` for the Input step (SPEC 13.2, D143): engine setting (xlsx and csv), analysis proposal (the last 1 or 2 rows are sums), line in the analysis panel, field in the form, messages en and vi, layout fixtures `trailing-total` and `trailing-totals`. Then the full gates again.
 
 ## Log
+
+### 2026-12-07 T13.20 Final run
+Ran in order, from a clean install: `npm ci` exit 0; `npm run gates` exit 0 with all seven gates: check (192 files, 2878 tests), spike, acceptance (61 passed, both datasets, the round trip of the acceptance flow and of every generated flow through `expectWorkbook`, which asserts `roundTrip === 'same'`, including the three AI examples), e2e (638 passed, the canvas drag spec in it: 11 passing lines, `git diff main --stat -- e2e/canvas-drag.spec.ts` empty), ui-rules (9696 passed), db (exit 0 after `supabase db reset` from zero with the 21 migration files) and functions (exit 0). Then `npm run test:acceptance:pages` exit 0 (62 passed). The spike rewrote `docs/SPIKE_RESULTS.md` and `docs/spike-raw.json`; both were reverted (timings only). The final run started after the last code change (commit "T13.18 follow-up"). An earlier full run on the commit before it also passed (same counts).
+Diff conditions: `git diff main -- src/store supabase flows` empty; `git status --porcelain testcase` empty; `git diff main --stat -- src/engine` lists 17 files, all new in `src/engine/flow-io/` (brief/build-brief, examples, functions-docs, node-docs with their tests; export, read, read-flow, round-trip, settings-checks, settings-checks-more with their tests), 2,415 insertions, no deletion.
+Advisor consulted before the last tick; it asked for the canvas drag evidence, the whole AI journey under the request watcher (the context file, the reference table, Copy and Download), a Vietnamese review of the dialogs, a row count after a wrong answer, and a check of the round trip of the examples; all done (T13.18 follow-up). Tasks ticked 21 of 21 (T13.1 to T13.20, with T13.3b); no T13.18a to e.
+Next: none. STATUS: COMPLETE.
 
 ### 2026-12-07 T13.19 Diff conditions
 `git diff main -- src/store supabase flows` is empty (0 lines); `git diff main --stat -- src/engine` lists 17 files, all new files in `src/engine/flow-io/` and their tests (no file outside that folder, no modified file); `git status --porcelain testcase` is empty.
