@@ -1462,3 +1462,27 @@ Measured on `/dev/components` in Vietnamese at 1440 px, light theme, with `min-w
 - `UI_RULES_ISOLATED=1` runs the old way (a new load for each rule, one worker). It is the reference.
 - Measured, as they ran: full run 8568 passed in 24.5 min (before: 8568 passed in 4.0 h, a cut of 89.8 %); `-g "region settings"` 432 passed in 1.4 min (before 12.3 min). `--list` gives the same 8568 titles in both modes, equal to the titles of the gates log of 4 Dec 2026 (path and line numbers left out); the 8568 executed titles of the new run equal them too. A fault put in `button.module.css` and run on the sign-in screens (195 tests) fails the same tests in both modes: a 30 px button (12 tests of `button heights`), low contrast (12 of `accessibility (axe)`), no focus ring (9 of `keyboard focus ring`). Each fault was reverted.
 - Not done: the three projects do not yet run side by side for the whole run (a file runs in one worker for each project). Splitting the routes in more files would use the fourth vCPU; it changes the titles, so it is left for a later decision.
+
+## D167 Phase 13: one version for each file, and an import always makes a new flow
+
+- Asked and answered by Harold on 7 Dec 2026: the export writes one version of a flow to one file; the import always makes a new personal flow with one draft version (the person chooses the name and the first day). Importing into an existing flow, and a file with every version, were offered and not chosen.
+- Why it matters: no overlap rule of section 4 can be broken by an import, and the permissions of an existing flow are not in play.
+
+## D168 Phase 13: the AI brief carries names, not data
+
+- Asked and answered by Harold on 7 Dec 2026: the brief always has the full description of the steps, the formulas, the file format and examples, and the request. As an option the person ticks the files whose column names go in (the names only, never a row) and the reference tables whose names, descriptions and column names go in. The person reads the whole brief before copying it. Sample rows were offered and not chosen.
+- A reference table whose rows the person may not read is listed by name and description only (section 12.1), so the brief never shows more than the app shows that person.
+
+## D169 Phase 13: a flow that names a missing reference table is imported with a warning
+
+- Asked and answered by Harold on 7 Dec 2026: the import lists the missing table names and still makes the draft; a run stops with the message it always gave. Refusing the import was offered and not chosen.
+
+## D170 Phase 13: one phase for both features
+
+- Asked and answered by Harold on 7 Dec 2026: export and import, and Create with AI, are one phase (13). The risk was said to Harold: about 20 tasks against the 110 turns that Phase 12 left (it used about 60 turns for 11 tasks), so the goal of this phase allows 140 turns.
+
+## D171 Phase 13: the file is the flow definition, and the brief is English
+
+- The architecture rule of `PROMPT.md` (section 6) says there is no second format, so the export file is the definition itself with `name` set, without an envelope. A file from `flows/` imports as it is, and an AI is asked for the same format. (Decided by the build from that rule; not a choice that was open.)
+- The brief is a document for a model, written in English and built from the code; it is not a text of the app, so it is not in the message catalog. The person's request stays in the language they wrote it, and the step labels follow it.
+- The new code is a new folder `src/engine/flow-io/`; the phase edits no existing engine file, so the engine diff of the phase is new files only.

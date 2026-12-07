@@ -42,6 +42,8 @@ If this file and `testcase/TEST_RULES.md` disagree, `TEST_RULES.md` wins.
 - Phase 9: a print layout for the Output step (a header block, a table that repeats its header row, a signature block, page numbers, an xlsx that prints as it is), and reference tables that take their values from a column of another table, with a notice to the admin when new values appear (section 16)
 - Phase 10: zoom in the print preview, and an Output step that writes several sheets, each taken from a step of the flow (section 17)
 - Phase 11: the UI restyled to the design system Harold Lucian of 27 Nov 2026 (solid cards, one cyan accent, capsule buttons, spring motion), with the Lucian elements for the main controls (section 18)
+- Phase 12: a List columns step, three modes for the columns of an Input step, and a minimum width for buttons (section 19)
+- Phase 13: export and import of a flow as a file, and creating a flow with an AI: the app writes a brief for the person to give to the AI and reads the flow that comes back (section 20)
 
 **Out of scope for the MVP**
 
@@ -1144,3 +1146,189 @@ Request of Harold (3 Dec 2026): buttons have a minimum width, about the width of
   `/dev/components` with a row of short labels ("Mở", "Xoá", "OK", "Lưu"); every other rule is unchanged. The cards and the forms of the new step and the three modes of 19.2 are checked.
 - G5 and G6 are unchanged; `test:db` still applies the migrations 1 to 21 from zero. A search of the diff against `main` finds no change in `src/store/`,
   `supabase/`, `flows/` and `testcase/`, and in `src/engine/` only the files of 19.1 and of the input reading of 19.2.
+
+## 20. Phase 13 additions
+
+Phase 13 adds two features: exporting and importing a flow as a file, and creating a flow with the help of an AI (the app writes a brief for the person to give to
+an AI, and reads the flow that the AI answers). It adds no migration, no table and no dependency, and does not edit `src/store/`, `supabase/`, `flows/` or
+`testcase/`. Everything in sections 1 to 19 still holds. The acceptance flow, both datasets, `flows/monthly-timesheet.flow.json` and `testcase/` are not edited, the
+normal xlsx and csv output is not changed, and the drag budgets of section 13.1 still hold. In `src/engine/` the phase adds one new folder, `src/engine/flow-io/`
+(no React, no Supabase, no network), with its tests; it does not change an existing engine file. If a task finds that an existing engine file must change, the task
+stops and asks the user first (the way D162 did for `bindable.ts`).
+
+Requests of Harold (7 Dec 2026): "export and import a flow", and "create a flow from a description: an AI writes the flow and it is imported; the web app must have a
+place where the user gets all the information to give to the AI so that it can write the flow". The choices that were settled with Harold the same day are D167 to D170 of
+`docs/DECISIONS.md`: one version for each file and an import always makes a new flow (20.1, 20.4); the brief carries column names only, and the person ticks what goes
+in (20.5, 20.7); a flow that names a reference table that is missing is imported with a warning (20.3); both features are one phase.
+
+### 20.1 The flow file
+
+1. **The file is the flow definition (section 4), and nothing else.** There is no second format (the rule of `PROMPT.md`, section 6). The file is JSON in UTF-8, the
+   name ends with `.flow.json`, the text has 2 spaces of indent, the keys in this order (`schemaVersion`, `name`, `parameters`, `nodes`, `edges`, then any other key
+   in the order of the definition) and a final line break, so that two exports of the same version are the same bytes. `flows/monthly-timesheet.flow.json` is such
+   a file and imports as it is.
+2. **What it holds.** What the version holds: the steps (id, type, label, position, settings), the connections, the parameters (key, label, type and the rest of
+   what the definition keeps) and `name`, which is set to the name of the flow. It does not hold the dates, the status, the change note, the owner, the groups,
+   the run history, the test files, the content of any input file or a user name. The settings are exported as they are, so a text that the flow holds (a condition,
+   a formula, a list of values, a default of a parameter) is in the file: the file is as sensitive as the flow.
+3. **The version of the format is the version of the definition.** `schemaVersion` is written as the version has it, and is never raised or lowered (an old version
+   exports as an old definition). A file whose `schemaVersion` is newer than the app supports is refused when read, with the message that the app already gives for an unsupported
+   version (it says which versions the app reads).
+4. **The file name** is `<flow name>-v<number>.flow.json`. The characters `\ / : * ? " < > |` and the control characters become `-`; spaces and letters of any
+   language (Vietnamese marks included, in NFC) are kept; the name is cut to 80 characters before the suffix; an empty name gives `flow`.
+
+### 20.2 Export in the app
+
+1. **Where.** On the Versions screen each version has an "Export" button (a 32 px button in the row). In the builder the header has a menu button (an icon button with
+   the label "More", 40 px) whose first item is "Export version"; it exports the version that is open. The place of the menu is the default of "Needs Harold".
+2. **What is exported.** On the Versions screen the version as it is saved. In the builder the version as it is on the canvas now, saved or not, so a person can
+   export a flow that is being built. Export does not check the flow: a draft that is not finished (a step that is not connected) is exported as it is, and the
+   file is read back by the rules of 20.3 when it is imported.
+3. **Who.** Everyone who can open the flow (the owner, a member of a group of a shared flow, an admin), for a draft and for a published version, because they can read
+   the definition already. Export changes nothing on the server and writes nothing to the run history.
+4. **How.** The file is made in the browser and downloaded (no request). A toast says the name of the file. On a published version and in a read-only view the button
+   works the same.
+
+### 20.3 Reading a flow file (one path for the import and for the AI answer)
+
+`readFlowText(text, context)` in `src/engine/flow-io/read.ts` takes the text of a file or of an AI answer and the names of the reference tables that exist, and
+returns either the flow or the errors. It is pure, throws nothing for bad input, and is the only way a flow file enters the app.
+
+1. **Limits.** A text of more than 2 MB, or a flow of more than 300 steps, is refused with a message that says the limit and what to do (the defaults of "Needs Harold").
+2. **Finding the JSON.** The text is one JSON object; or it has a fenced block (` ```json ` ... ` ``` `) that holds one; or it has other text around one balanced
+   object (an AI answer often has an introduction and a note after the block). A byte order mark and CRLF line breaks are accepted. When there are several candidates
+   the first one that has a `nodes` list is taken. This tolerance is only for finding the object: what is found is checked as strictly as a file. When there is no
+   object, or the JSON is not valid, the error says what failed and where (line and column) and what to do ("Give the flow as one JSON object").
+3. **Safety.** The keys `__proto__`, `constructor` and `prototype` anywhere in the object, a nesting deeper than 50 levels, and a value that is not JSON are
+   refused. Nothing in a flow file is run when it is read; a flow runs only when a person runs it, and its SQL step is limited as it always was (section 5, one
+   read-only SELECT or WITH query, in the browser, on the data of the flow only).
+4. **Checks.** The definition goes through `validateFlow` (the shape, the ids, the connections and handles, the cycles, the version rules, the parameters and the
+   bindings of section 13.3) and through the checks of the settings of each step that need no data (for every step type the parse of its settings that its module does
+   before it reads a table; the first task of the phase lists them). Whether a column exists is known only when the flow runs on a file, so it is not checked here: the
+   Test tab shows it, for each step, as for any flow. **All the errors are returned**, not the first, in the order of the steps, each with the step (id and label),
+   the setting when there is one, what failed, and what to do next (the convention of `CLAUDE.md`). The errors are written so that a person and an AI can both act
+   on them (20.7, point 6).
+5. **Positions.** A step with no `position` gets one from the layout of Auto arrange (`src/engine/flow/arrange.ts`, section 15.1), left to right in the order of
+   the connections; a step that has a position keeps it.
+6. **Warnings, which do not stop an import.** A reference table that a Lookup, Pivot or Reference table step names and that is not in the given list (the names are
+   compared as those steps compare them); and each SQL step (named), with the line "This step runs a query in your browser on the data of this flow only. Read it before
+   you run the flow".
+7. **The result** is `{ ok: true, definition, name, warnings }` or `{ ok: false, errors }`. Reading a file that the export wrote gives back the same definition
+   (the round trip is tested for the acceptance flow, for every generated flow of Phases 6 to 12 and for the examples of 20.6).
+
+### 20.4 Import in the app
+
+1. **Where.** The header of the Flows screen has a secondary button "Import flow" next to "Create with AI" (20.7). The "Create flow" button of the sidebar stays the one
+   primary button. In the empty state of the screen the two are links of the text.
+2. **The dialog "Import a flow".** The person chooses a file (`.json` or `.flow.json`). It is read and checked at once, in the browser. When there are errors the
+   dialog lists them (up to 20, then "and 7 more"), saves nothing, and lets the person choose another file. When the flow is valid the dialog shows what it holds (the
+   name, the number of steps and their types, the number of parameters, the `schemaVersion`), the warnings of 20.3 point 6, and two fields: "Flow name" (the name of the
+   file, required, at most 100 characters) and "First day" (the first day of the first version, with the same default and rules as the dialog "Create flow", section 4
+   rule 7). The button "Import" is the confirming button of the footer.
+3. **What it does.** It makes a personal flow (sharing is done afterwards as today) with one draft version, number 1, that holds the definition. It never publishes. It
+   opens the builder on the new flow. A step that had no position is arranged (20.3 point 5).
+4. **Failures.** An error of the flow limit (`max_flows`) or any other error of "Create flow" is shown as that dialog shows it. When the flow is made and saving the
+   definition then fails, the new flow is deleted again so that no empty flow stays, and the dialog says that nothing was saved and what to do next.
+5. **Permissions.** Every signed-in user, as for "Create flow". It gives no new right: a person who imports a flow that names a reference table gets what adding a
+   Lookup to that table by name gives today (section 12.1): the rows appear only through a flow that the person may view, as always.
+6. **No request** carries the file. The only calls are the store calls that "Create flow" and "Save draft" already make.
+
+### 20.5 The AI brief
+
+The brief is the text that a person gives to an AI (a chat, any provider) so that it can write a flow. `buildBrief(input)` is in `src/engine/flow-io/brief/`, pure and
+deterministic. The brief is one Markdown document in English (a document for a model, not a text of the app: it is not in the catalog, and the person's own request
+stays in the language that the person wrote it). It is built from the code of the app, never typed by hand, so it cannot fall behind it (20.6).
+
+1. **Its input.** `request` (the text the person typed), `files` (a list of `{ label, sheet, headerRow, columns }`, column names only), `refTables` (a list of `{ name,
+   description, columns }`, the columns only when the person may read the table) and `functionDescriptions` (the English descriptions of the formula functions,
+   passed in by the app from the catalog). The type has no place for a row of data, so no row can get in.
+2. **The sections, in this order.**
+   1. *Role and answer rules.* The AI writes one flow for the app; it answers with one JSON object in one ` ```json ` block that is the flow and nothing else; if
+      something cannot be built with these steps it builds the closest flow and says in a short note after the block what is missing; it never invents a step type or a
+      setting; the step labels are in the language of the request.
+   2. *The file format.* The fields, the current `schemaVersion` (from `FLOW_SCHEMA_VERSION`), ids that are unique, the handles of each step type (from `NODE_PORTS`),
+      the form of an edge, that `position` is left out, that `parameters` is a list.
+   3. *The steps.* All the step types: what each does, its inputs and outputs, and a table of its settings (name, type, required or not, default, meaning, allowed
+      values), and one valid example of its settings. From the registry of 20.6.
+   4. *Formulas.* The syntax of section 6 (columns in square brackets, text in double quotes, the operators and their precedence, blanks) and the list of the Tier 1
+      functions with the arguments and a line each.
+   5. *Parameters and bindings.* How a parameter is written, and `{"$param": "key"}`; the list of the settings that take one, from the registry of section 13.3.
+   6. *Habits that make a flow work.* A column used by a step must exist in the step before it; names are case sensitive; an Input step gets a `key` (the name of the
+      file on the Run screen); a flow ends in an Output step; reference tables are named exactly; dates are ISO in data; no data values are written into the flow
+      except constants the request needs; use the SQL step only when no other step can do it.
+   7. *Examples.* Three complete flows (20.6), each with the request that gives it.
+   8. *Check before answering.* A short list the AI goes through (every edge ends in a step that exists, every column exists upstream, every required setting is
+      set, the JSON is valid).
+   9. *The person's context.* The files and their columns, the reference tables (name, description, columns), each as given, and the line "These are the only facts
+      about the data. Do not assume other columns."
+   10. *The request*, verbatim, last.
+3. **Size.** The brief with all steps and examples and no context is at most 60,000 characters (a test holds it). The dialog shows the length and, above 100,000
+   characters, says that some chat apps cut a long message and offers the file instead.
+4. **What it never holds.** A row of any file, a value of a cell, a parameter value of a run, the name of a user, the name of a flow of another person. A file label
+   defaults to the name of the file without its extension; the person sees it in the brief and can edit it.
+
+### 20.6 The facts that the brief is made from
+
+1. **A registry of the steps** (`src/engine/flow-io/brief/node-docs.ts`): for each of the 20 step types a description, and for each setting its name, type, whether it
+   is required, its default, its meaning and its allowed values, and one valid example of the settings. A test reads the module of each step type (the way
+   `bindable.test.ts` reads them) and fails when a setting that the module reads is not documented, or a documented setting is not read; a second test puts every
+   example in a one-step flow and requires `validateFlow` to accept it; a third compares the handles and the bindable settings with `NODE_PORTS` and `bindable.ts`.
+2. **A registry of the functions** (`functions-docs.ts`): every function of the registry with its arguments from the registry and its description from the
+   catalog; a test fails when a function of the registry is missing; every example formula is compiled by the real parser.
+3. **Three example flows** (`examples.ts`, in `src/engine/`, not in `flows/`): a small one (Input file, Filter, Output), one with a Lookup to a reference table and a
+   formula column, and one with a Group by, a Pivot and an Output with two sheets. Each goes through `readFlowText` without an error, and each runs through the real
+   engine in Chromium on generated files, with the expected rows computed in the test by a plain loop (never from `testcase/`).
+
+### 20.7 Create with AI (the dialog)
+
+1. **Where.** A secondary button "Create with AI" in the header of the Flows screen. It opens a large dialog with three steps and a step indicator (the labels
+   "Describe", "Give it to the AI", "Bring the answer back"). The text the person has typed stays while the dialog is open and is cleared when it closes; nothing is
+   saved anywhere (not on the server and not in the browser storage), because a description may hold personal data.
+2. **Step 1, Describe.** A text area "What should the flow do?" (required, 20 to 4,000 characters, with an example in its placeholder). Optional context: "Files the
+   flow reads" (up to 5): the person chooses an xlsx or csv file, chooses the sheet and the header row, and sees its column names; each name can be left out; the
+   label can be edited. **Only the names of the columns are read; no row goes into the brief.** "Reference tables": the tables the person may read are listed with
+   their descriptions and a checkbox; a ticked table adds its name, description and column names; a table whose rows the person may not read is listed by name and
+   description only. An info button says what goes into the brief.
+3. **Step 2, Give it to the AI.** A read-only field with the whole brief, its length, a button "Copy" (it says "Copied" for two seconds) and a button "Download
+   as file" (`flow-brief.md`), and a list "What is in it": the description, the number of files and their columns, the tables, the steps and functions, three examples,
+   and "No data rows". It says to paste the brief into the AI and to ask for the answer as it describes.
+4. **Step 3, Bring the answer back.** A text area (or a file) for the answer of the AI and a button "Check the answer", which runs `readFlowText` (20.3). When there
+   are errors they are listed as in 20.4 and a button "Copy the errors for the AI" copies a short text: that the flow has these problems, each error with its step and
+   what to do, and the request to answer again with the complete corrected JSON. When the flow is valid the dialog shows the summary and the warnings of 20.4 and the
+   fields "Flow name" and "First day"; the button "Create draft flow" does what the import does (20.4 points 3 and 4) and opens the builder. The dialog says that the
+   person must check every step on the Test tab before publishing.
+5. **Nothing leaves the browser from the app.** The app calls no AI, holds no key, and makes no request. The person copies the brief out and pastes the answer in. A
+   test fails when the whole journey makes a request other than the loading of the app.
+6. **The errors serve two readers.** The same error list is read by the person and, copied, by the AI; so each error names the step by id and label and the setting by
+   its name, and says what to write instead.
+
+### 20.8 What the phase does not do
+
+- No call to an AI service, no key, no chat inside the app, no learning from the flows that people make.
+- No check of meaning: a valid flow can compute the wrong thing. A flow made by import or by AI is a draft that is never run by itself; the Test tab previews each step.
+- No import into an existing flow or version, no file with several versions, no library or gallery of flow files, no export of reference tables or of runs.
+- No sending of a file, a flow or a brief to the server.
+
+### 20.9 What does not change
+
+- Flows, versions, runs, permissions, reference tables, texts and files behave as before. A flow that is exported and imported keeps its `schemaVersion`.
+- The Phase 11 look, the tokens (an added token follows the naming of `tokens.css`), the type, the motion and the control heights; the new dialogs use the components
+  of the app. The sidebar keeps one primary button.
+- No change to `src/store/`, `supabase/`, the migrations (still 1 to 21), `flows/` and `testcase/`, and no change to an existing file of `src/engine/`.
+
+### 20.10 Gates for Phase 13
+
+- G1: the acceptance flow, exported and read back, runs for both datasets to the same workbook as the original (the flow file is only read); the three examples of 20.6
+  run through the real engine in Chromium on generated files, with expected rows computed in the test; the round trip holds for every generated flow of Phases 6 to 12.
+- G2: unit tests for the export (the file name rules, the order of the keys, equal bytes for equal input, the round trip), the reading (a text with a fence, with
+  text around the object, with a byte order mark, with invalid JSON and where it fails; the limits; the refused keys; all the errors and their order; positions; the
+  warnings), the brief (the order of the sections, the request last, the three registries against the code, the size, the types that leave no place for a row), the
+  repair text, the import sequence with a store that fails after the flow is made, and the catalog (every key in both languages).
+- G3: journeys: export from the Versions screen and from the builder and compare the downloaded file with the definition; import in a clean browser and get the same
+  flow, run it; import a file with errors and see that nothing was saved; the same on a read-only published version; Create with AI: describe, add a csv (a cell
+  value that is in the file is not in the brief) and a reference table, copy (the clipboard holds the brief), paste an answer (an example), check, create, build and run;
+  paste an invalid answer, see the errors, copy them; the journey makes no request other than static assets; the drag budgets stay as they are.
+- G4: the dialogs in each state and the entry points on every route they touch, in light at 1280 and 1440 px and in dark at 1440 px, with the pseudo-locale and
+  `/dev/components` for any new component; every other rule is unchanged.
+- G5 and G6 are unchanged; `test:db` still applies the migrations 1 to 21 from zero. A search of the diff against `main` finds no change in `src/store/`, `supabase/`,
+  `flows/` and `testcase/`, and in `src/engine/` only new files of `src/engine/flow-io/` and their tests.
