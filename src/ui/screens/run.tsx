@@ -20,22 +20,12 @@ import { todayIso } from './flows-logic';
 import { executeRun } from './run-engine';
 import type { RunOutcome } from './run-engine';
 import { inputsOf, progressText, sheetLabel, sizeLabel, boundRows, runDateCheck, versionRows } from './run-logic';
+import { download } from '../download';
 import styles from './run.module.css';
 
 type RunState = { status: 'idle' } | { status: 'running'; started: number; total: number; label: string } | { status: 'done'; outcome: RunOutcome } | { status: 'cancelled' } | { status: 'error'; message: string };
 
 const omit = <T,>(obj: Record<string, T>, key: string): Record<string, T> => Object.fromEntries(Object.entries(obj).filter(([k]) => k !== key));
-
-function download(name: string, mime: string, bytes: Uint8Array): void {
-  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: mime }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-}
 
 /** Run a flow: effective date, the versions that date uses, the input files, the run, and the result with a download. */
 export function RunScreen() {

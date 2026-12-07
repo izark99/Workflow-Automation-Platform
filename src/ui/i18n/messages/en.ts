@@ -1343,6 +1343,11 @@ export const en = {
   'versions.actionLabel': '{action} v{n}',
   'versions.menu.more': 'More',
   'versions.menu.moreFor': 'More actions for v{n}',
+  'versions.export': 'Export',
+  'versions.exportLabel': 'Export v{n}',
+  'builder.menu.more': 'More',
+  'builder.menu.exportVersion': 'Export version',
+  'common.exported': 'Exported {name}',
 
   // Added by T4.7c2
   'refTables.noVersion': 'No version',

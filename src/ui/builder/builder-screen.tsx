@@ -6,6 +6,7 @@ import type { ParameterValue } from '../../engine/flow/parameters';
 import type { FlowDefinition, NodeType } from '../../engine/flow/types';
 import { Badge, Button, ButtonLink, Dropdown, ErrorState, ToastProvider, useToast } from '../components';
 import { canRunFlow, todayIso } from '../screens/flows-logic';
+import { downloadFlowFile } from '../flow-export';
 import { useLoad, useStore } from '../store-context';
 import { useT, errorText } from '../i18n';
 import { CopyFlowDialog, DiscardDialog, EditDatesDialog, NewVersionDialog, PublishDialog } from './builder-dialogs';
@@ -260,6 +261,16 @@ function Builder() {
                 {t('builder.publish')}
               </Button>
             </>
+          ) : null}
+          {flow.data && version ? (
+            <Dropdown
+              label={t('builder.menu.more')}
+              iconTrigger="ellipsis"
+              width={200}
+              options={[{ value: 'export', label: t('builder.menu.exportVersion') }]}
+              value=""
+              onChange={() => toast(t('common.exported', { name: downloadFlowFile(flow.data!.name, version.versionNo, definition) }))}
+            />
           ) : null}
           {flow.data && canRunFlow(flow.data) ? (
             <ButtonLink variant="primary" to={`/flows/${id}/run`} onClick={guard(`/flows/${id}/run`)}>
