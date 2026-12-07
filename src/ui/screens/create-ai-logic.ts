@@ -11,7 +11,7 @@ export const BRIEF_FILE_NAME = 'flow-brief.md';
 /** Above this many characters the dialog says that some chat apps cut a long message, and offers the file (SPEC 20.5 point 3). */
 export const LONG_BRIEF = 100_000;
 
-export type CreateAiStep = 1 | 2;
+export type CreateAiStep = 1 | 2 | 3;
 
 /**
  * The English description of every formula function, for the brief. The brief is a document for a model, so it is in English whatever the

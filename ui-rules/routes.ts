@@ -312,6 +312,27 @@ const aiDialog = (setup: (dialog: ReturnType<Page['locator']>, page: Page) => Pr
 };
 const AI_REQUEST = 'In the timesheet, keep the rows where Hours is more than 8 and give me an Excel file with those rows.';
 const aiCsv = { name: 'Timesheet.csv', mimeType: 'text/csv', buffer: Buffer.from('Employee,Hours,Day,Department\nAnn,9,D1,Sales\n') };
+const aiFlow = (condition: string) => JSON.stringify({
+  schemaVersion: 7,
+  name: 'Long days',
+  nodes: [
+    { id: 'timesheet', type: 'input_file', label: 'Timesheet', settings: { key: 'Timesheet', headerRow: 1 } },
+    { id: 'long_days', type: 'filter', label: 'Hours over 8', settings: { condition } },
+    { id: 'result', type: 'output', label: 'Long days', settings: { file: 'Result', format: 'xlsx', sheet: 'Long days' } },
+  ],
+  edges: [
+    { source: 'timesheet', target: 'long_days', targetHandle: 'in' },
+    { source: 'long_days', sourceHandle: 'match', target: 'result', targetHandle: 'in1' },
+  ],
+});
+const AI_GOOD_ANSWER = aiFlow('[Hours] > 8');
+const AI_BAD_ANSWER = aiFlow('[Hours] >');
+const toAnswer = async (d: ReturnType<Page['locator']>): Promise<void> => {
+  await d.getByRole('textbox', { name: 'What should the flow do?' }).fill(AI_REQUEST);
+  await d.getByRole('button', { name: 'Make the brief' }).click();
+  await d.getByRole('button', { name: 'I have the answer' }).click();
+  await d.getByRole('textbox', { name: 'The answer of the AI' }).waitFor();
+};
 const createWithAiRoutes = (): RuleRoute[] => {
   const state = (name: string, prepare: RuleRoute['prepare']): RuleRoute => ({ path: '/flows', name: `/flows (create with AI: ${name})`, sidebar: true, table: true, prepare });
   const typed = async (d: ReturnType<Page['locator']>) => d.getByRole('textbox', { name: 'What should the flow do?' }).fill(AI_REQUEST);
@@ -347,6 +368,29 @@ const createWithAiRoutes = (): RuleRoute[] => {
       await d.getByRole('button', { name: 'Make the brief' }).click();
       await d.getByRole('button', { name: /^\W*Copy\W*$/ }).click();
       await d.getByRole('button', { name: /Copied/ }).waitFor();
+    })),
+    state('step 3, empty', aiDialog(async (d) => {
+      await toAnswer(d);
+    })),
+    state('step 3, an answer with errors', aiDialog(async (d) => {
+      await toAnswer(d);
+      await d.getByRole('textbox', { name: 'The answer of the AI' }).fill(AI_BAD_ANSWER);
+      await d.getByRole('button', { name: 'Check the answer' }).click();
+      await d.getByRole('alert').first().waitFor();
+    })),
+    state('step 3, the errors copied', aiDialog(async (d, page) => {
+      await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+      await toAnswer(d);
+      await d.getByRole('textbox', { name: 'The answer of the AI' }).fill(AI_BAD_ANSWER);
+      await d.getByRole('button', { name: 'Check the answer' }).click();
+      await d.getByRole('button', { name: 'Copy the errors for the AI' }).click();
+      await d.getByRole('button', { name: /Copied/ }).waitFor();
+    })),
+    state('step 3, a valid answer', aiDialog(async (d) => {
+      await toAnswer(d);
+      await d.getByRole('textbox', { name: 'The answer of the AI' }).fill(AI_GOOD_ANSWER);
+      await d.getByRole('button', { name: 'Check the answer' }).click();
+      await d.getByRole('status').first().waitFor();
     })),
   ];
 };

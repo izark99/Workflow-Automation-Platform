@@ -5,6 +5,9 @@ import type { RefTableView } from '../../store/types';
 import { CreateAiView, StepIndicator } from './create-ai-dialog';
 import type { CreateAiViewProps } from './create-ai-dialog';
 import type { ContextFile } from './create-ai-context';
+import { summarizeFlow } from './import-flow-logic';
+import type { ImportState } from './import-flow-logic';
+import type { FlowDefinition } from '../../engine/flow/types';
 
 const noop = (): void => undefined;
 const base: CreateAiViewProps = {
@@ -27,6 +30,23 @@ const base: CreateAiViewProps = {
   onNext: noop,
   onBack: noop,
   onClose: noop,
+  answer: '',
+  answerState: null,
+  answerFileFailed: false,
+  name: '',
+  nameShown: null,
+  firstDay: '2026-12-07',
+  failure: null,
+  busy: false,
+  errorsCopied: false,
+  errorsCopyFailed: false,
+  onAnswer: noop,
+  onAnswerFile: noop,
+  onCheck: noop,
+  onCopyErrors: noop,
+  onName: noop,
+  onFirstDay: noop,
+  onCreate: noop,
 };
 const html = (over: Partial<CreateAiViewProps>): string => renderToStaticMarkup(<CreateAiView {...base} {...over} />);
 const file: ContextFile = { id: 'f1', fileName: 'Timesheet.xlsx', label: 'Timesheet', sheets: ['Data', 'Cover'], sheet: 'Data', headerRow: 2, columns: ['Mã NV', 'Hours', 'Hours'], leftOut: ['Hours'] };
@@ -165,5 +185,33 @@ describe('CopyField', () => {
     expect(out).toContain('Download as file');
     expect(out).not.toContain('Copied');
     expect(out).toContain('readOnly');
+  });
+
+  describe('step 3', () => {
+    const definition = { schemaVersion: 1, nodes: [], edges: [] } as FlowDefinition;
+    const valid: ImportState = { kind: 'valid', definition, fileName: 'Hours check', summary: summarizeFlow(definition), warnings: [{ message: 'A warning text.' }] };
+    it('keeps the check button off while the answer is empty and on once there is text', () => {
+      expect(html({ step: 3 })).toMatch(/<button[^>]*disabled[^>]*>[^<]*(<[^>]*>)*Check the answer/);
+      expect(html({ step: 3, answer: '{}' })).not.toMatch(/<button[^>]*disabled[^>]*>[^<]*(<[^>]*>)*Check the answer/);
+    });
+    it('lists the errors with a button that copies them for the AI', () => {
+      const out = html({ step: 3, answer: 'x', answerState: { kind: 'errors', errors: [{ message: 'The step has no type.', step: { id: 'a', label: 'Filter' } }] } });
+      expect(out).toContain('The step has no type.');
+      expect(out).toContain('Copy the errors for the AI');
+    });
+    it('shows the summary, the warnings, the name and the date only for a valid answer, and enables Create', () => {
+      const out = html({ step: 3, answer: 'x', answerState: valid, name: 'Hours check' });
+      expect(out).toContain('A warning text.');
+      expect(out).toContain('Hours check');
+      expect(out).not.toMatch(/<button[^>]*disabled[^>]*>(<[^>]*>)*[^<]*Create draft flow/);
+    });
+    it('keeps Create off without a valid answer or with an empty name', () => {
+      expect(html({ step: 3, answer: 'x' })).toMatch(/disabled[^>]*>(<[^>]*>)*[^<]*Create draft flow/);
+      expect(html({ step: 3, answer: 'x', answerState: valid, name: '' })).toMatch(/disabled[^>]*>(<[^>]*>)*[^<]*Create draft flow/);
+    });
+    it('shows a failure to create and a failure to read the file', () => {
+      expect(html({ step: 3, failure: { what: 'Could not save.', next: 'Try again.' } })).toContain('Could not save.');
+      expect(html({ step: 3, answerFileFailed: true })).toContain('could not be read');
+    });
   });
 });

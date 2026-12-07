@@ -7,9 +7,68 @@ import { useStore } from '../store-context';
 import { todayIso } from './flows-logic';
 import { importFlow, limitErrors, nameFromFile, nameProblem, readImportFile } from './import-flow-logic';
 import type { ImportState } from './import-flow-logic';
+import type { FlowReadError } from '../../engine/flow-io/read';
 import styles from './import-flow.module.css';
 
 const sizeLabel = (bytes: number): string => (bytes >= 1e6 ? `${(bytes / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1e3))} KB`);
+
+
+/** The list of errors of a file or of an answer, with "and N more" (SPEC 20.4 point 2). `next` says what to do. */
+export function ImportErrors({ errors, what, next }: { errors: FlowReadError[]; what: string; next: string }) {
+  const t = useT();
+  const { shown, more } = limitErrors(errors);
+  return (
+    <ErrorState
+      what={what}
+      next={next}
+      actions={
+        <ul className={styles.list}>
+          {shown.map((e, i) => (
+            <li key={i} data-user-content>
+              {e.step ? `${e.step.label}: ` : ''}
+              {e.message}
+            </li>
+          ))}
+          {more > 0 ? <li>{t('flows.import.moreErrors', { n: more })}</li> : null}
+        </ul>
+      }
+    />
+  );
+}
+
+/** What a valid flow holds: its name, the number of steps and their kinds, the parameters and the version of the file. */
+export function ImportSummaryBlock({ valid }: { valid: Extract<ImportState, { kind: 'valid' }> }) {
+  const t = useT();
+  return (
+    <section className={styles.summary} aria-label={t('flows.import.summaryTitle')}>
+      <h3 className={styles.summaryTitle}>{t('flows.import.summaryTitle')}</h3>
+      <dl className={styles.facts}>
+        <dt>{t('flows.import.summaryName')}</dt>
+        <dd data-user-content>{valid.fileName === '' ? t('flows.import.summaryNoName') : valid.fileName}</dd>
+        <dt>{t('flows.import.summarySteps')}</dt>
+        <dd>{valid.summary.steps}</dd>
+        <dt>{t('flows.import.summaryTypes')}</dt>
+        <dd>{valid.summary.byType.map((x) => `${t(`builder.step.${x.type}.label` as MessageKey)} × ${x.count}`).join(', ')}</dd>
+        <dt>{t('flows.import.summaryParameters')}</dt>
+        <dd>{valid.summary.parameters}</dd>
+        <dt>{t('flows.import.summaryVersion')}</dt>
+        <dd>{valid.summary.schemaVersion}</dd>
+      </dl>
+    </section>
+  );
+}
+
+/** The fields "Flow name" and "First day" of a flow that is made from a file or from an AI answer. */
+export function ImportFields({ name, firstDay, nameShown, onName, onFirstDay }: { name: string; firstDay: string; nameShown: string | null; onName: (name: string) => void; onFirstDay: (day: string) => void }) {
+  const t = useT();
+  return (
+    <div className={styles.fields}>
+      <Field label={t('flows.createDialog.name')} value={name} onChange={(e) => onName(e.target.value)} />
+      {nameShown ? <ErrorState what={nameShown} next={t(nameProblem(name) === 'empty' ? 'flows.createDialog.emptyNameNext' : 'flows.import.nameTooLongNext')} /> : null}
+      <DatePicker label={t('builder.validFrom')} value={firstDay} onChange={onFirstDay} width={200} />
+    </div>
+  );
+}
 
 export interface ImportFlowViewProps {
   /** The chosen file as `name, size`, or null. */
@@ -35,7 +94,6 @@ export function ImportFlowView(p: ImportFlowViewProps) {
   const t = useT();
   const input = useRef<HTMLInputElement>(null);
   const valid = p.state.kind === 'valid' ? p.state : null;
-  const errors = p.state.kind === 'errors' ? limitErrors(p.state.errors) : null;
   const canImport = valid !== null && nameProblem(p.name) === null && !p.busy;
 
   return (
@@ -75,47 +133,12 @@ export function ImportFlowView(p: ImportFlowViewProps) {
         {p.reading ? <span role="status">{t('flows.import.reading')}</span> : null}
         {p.readFailed ? <ErrorState what={t('flows.import.readFailed')} next={t('flows.import.readFailedNext')} /> : null}
 
-        {errors && p.state.kind === 'errors' ? (
-          <ErrorState
-            what={t('flows.import.errorsTitle')}
-            next={t('flows.import.errorsNext')}
-            actions={
-              <ul className={styles.list}>
-                {errors.shown.map((e, i) => (
-                  <li key={i} data-user-content>
-                    {e.step ? `${e.step.label}: ` : ''}
-                    {e.message}
-                  </li>
-                ))}
-                {errors.more > 0 ? <li>{t('flows.import.moreErrors', { n: errors.more })}</li> : null}
-              </ul>
-            }
-          />
-        ) : null}
-
+        {p.state.kind === 'errors' ? <ImportErrors errors={p.state.errors} what={t('flows.import.errorsTitle')} next={t('flows.import.errorsNext')} /> : null}
         {valid ? (
           <>
-            <section className={styles.summary} aria-label={t('flows.import.summaryTitle')}>
-              <h3 className={styles.summaryTitle}>{t('flows.import.summaryTitle')}</h3>
-              <dl className={styles.facts}>
-                <dt>{t('flows.import.summaryName')}</dt>
-                <dd data-user-content>{valid.fileName === '' ? t('flows.import.summaryNoName') : valid.fileName}</dd>
-                <dt>{t('flows.import.summarySteps')}</dt>
-                <dd>{valid.summary.steps}</dd>
-                <dt>{t('flows.import.summaryTypes')}</dt>
-                <dd>{valid.summary.byType.map((x) => `${t(`builder.step.${x.type}.label` as MessageKey)} × ${x.count}`).join(', ')}</dd>
-                <dt>{t('flows.import.summaryParameters')}</dt>
-                <dd>{valid.summary.parameters}</dd>
-                <dt>{t('flows.import.summaryVersion')}</dt>
-                <dd>{valid.summary.schemaVersion}</dd>
-              </dl>
-            </section>
+            <ImportSummaryBlock valid={valid} />
             <QuietWarning lines={valid.warnings.map((w) => t('flows.import.warningLine', { step: w.step?.label ?? t('flows.import.wholeFlow'), message: w.message }))} />
-            <div className={styles.fields}>
-              <Field label={t('flows.createDialog.name')} value={p.name} onChange={(e) => p.onName(e.target.value)} />
-              {p.nameShown ? <ErrorState what={p.nameShown} next={t(nameProblem(p.name) === 'empty' ? 'flows.createDialog.emptyNameNext' : 'flows.import.nameTooLongNext')} /> : null}
-              <DatePicker label={t('builder.validFrom')} value={p.firstDay} onChange={p.onFirstDay} width={200} />
-            </div>
+            <ImportFields name={p.name} firstDay={p.firstDay} nameShown={p.nameShown} onName={p.onName} onFirstDay={p.onFirstDay} />
           </>
         ) : null}
         {p.failure ? <ErrorState what={p.failure.what} next={p.failure.next} /> : null}

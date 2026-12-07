@@ -134,3 +134,107 @@ test('a file that is not an xlsx or csv file is told, and the person can remove 
   await expect(dialog(page).getByRole('alert')).toHaveCount(0);
   await expect(dialog(page).getByRole('article')).toHaveCount(0);
 });
+
+// Step 3, SPEC 20.7 points 4 to 6: the answer of the AI is checked, then created as a draft; nothing leaves the browser.
+const ANSWER_FLOW = {
+  schemaVersion: 7,
+  name: 'Long days',
+  nodes: [
+    { id: 'timesheet', type: 'input_file', label: 'Timesheet', settings: { key: 'Timesheet', headerRow: 1 } },
+    { id: 'long_days', type: 'filter', label: 'Hours over 8', settings: { condition: '[Hours] > 8' } },
+    { id: 'result', type: 'output', label: 'Long days', settings: { file: 'Result', format: 'xlsx', sheet: 'Long days' } },
+  ],
+  edges: [
+    { source: 'timesheet', target: 'long_days', targetHandle: 'in' },
+    { source: 'long_days', sourceHandle: 'match', target: 'result', targetHandle: 'in1' },
+  ],
+};
+const answerBox = (page: Page) => dialog(page).getByRole('textbox', { name: 'The answer of the AI' });
+const header = (page: Page) => page.getByRole('banner');
+
+/** Fails the test on any request that is not a GET of a static file of the app (no body, same origin). */
+function watchRequests(page: Page): () => string[] {
+  const seen: string[] = [];
+  page.on('request', (r) => seen.push(`${r.method()} ${r.url()}${r.postData() ? ' (with a body)' : ''}`));
+  return () => {
+    const origin = new URL(page.url()).origin;
+    return seen.filter((s) => !s.startsWith('GET ') || !s.slice(4).startsWith(origin) || s.includes('(with a body)'));
+  };
+}
+
+async function toStep3(page: Page) {
+  await open(page);
+  await describe(page);
+  await dialog(page).getByRole('button', { name: 'Make the brief' }).click();
+  await dialog(page).getByRole('button', { name: 'I have the answer' }).click();
+  await expect(answerBox(page)).toBeVisible();
+  await expect(dialog(page).getByRole('listitem', { name: /Step 3 of 3/ })).toHaveAttribute('aria-current', 'step');
+  await expect(dialog(page).getByRole('button', { name: 'Check the answer' })).toBeDisabled();
+}
+
+test('an answer with an introduction and a fenced block is checked, created as a draft, built and run', async ({ page }) => {
+  const outside = watchRequests(page);
+  await page.clock.setFixedTime(new Date('2026-11-17T09:00:00+07:00'));
+  await toStep3(page);
+  const fenced = `Here is the flow you asked for:\n\n\`\`\`json\n${JSON.stringify(ANSWER_FLOW, null, 2)}\n\`\`\`\n\nCheck the column names.`;
+  await answerBox(page).fill(fenced);
+  await dialog(page).getByRole('button', { name: 'Check the answer' }).click();
+  await expect(dialog(page).getByRole('status')).toContainText('The answer is a valid flow.');
+  await expect(dialog(page)).toContainText('Input file × 1, Filter × 1, Output × 1');
+  await expect(dialog(page)).toContainText('Test tab');
+  await expect(dialog(page).getByRole('textbox', { name: 'Flow name' })).toHaveValue('Long days');
+  await dialog(page).getByRole('button', { name: 'Create draft flow' }).click();
+  await expect(page).toHaveURL(/\/flows\/[^/]+\/versions\/1$/);
+  await expect(header(page).getByText('Draft', { exact: true })).toBeVisible();
+  await expect(page.locator('.react-flow__node')).toHaveCount(3);
+
+  await header(page).getByRole('button', { name: 'Publish' }).click();
+  await page.getByRole('dialog', { name: 'Publish v1?' }).getByRole('button', { name: 'Publish' }).click();
+  await expect(header(page).getByRole('link', { name: 'Run' })).toBeVisible();
+  await header(page).getByRole('link', { name: 'Run' }).click();
+  await page.locator('input[type=file]').setInputFiles({ name: 'ts.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) });
+  await expect(page.getByText('Ready', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: /^Run flow$|^Run again$/ }).click();
+  await expect(page.getByRole('heading', { name: 'Result: run finished' })).toBeVisible({ timeout: 60_000 });
+  expect(outside()).toEqual([]);
+});
+
+test('a plain json answer is checked too, and a wrong answer lists errors with step names, copies them, is corrected and created', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const outside = watchRequests(page);
+  await toStep3(page);
+  const bad = { ...ANSWER_FLOW, nodes: ANSWER_FLOW.nodes.map((n) => (n.id === 'long_days' ? { ...n, settings: { condition: '[Hours] >' } } : n)) };
+  await answerBox(page).fill(JSON.stringify(bad));
+  await dialog(page).getByRole('button', { name: 'Check the answer' }).click();
+  await expect(dialog(page).getByRole('alert')).toContainText('This answer cannot be used yet.');
+  await expect(dialog(page).getByRole('alert')).toContainText('Hours over 8');
+  await expect(dialog(page).getByRole('button', { name: 'Create draft flow' })).toBeDisabled();
+
+  await dialog(page).getByRole('button', { name: 'Copy the errors for the AI' }).click();
+  await expect(dialog(page).getByRole('button', { name: 'Copied' })).toBeVisible();
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toContain('Hours over 8');
+  expect(copied).not.toContain(SENTINEL);
+
+  // Changing the text drops the old check; the corrected answer is checked and created.
+  await answerBox(page).fill(JSON.stringify(ANSWER_FLOW));
+  await expect(dialog(page).getByRole('alert')).toHaveCount(0);
+  await dialog(page).getByRole('button', { name: 'Check the answer' }).click();
+  await expect(dialog(page).getByRole('status')).toContainText('The answer is a valid flow.');
+  await dialog(page).getByRole('button', { name: 'Create draft flow' }).click();
+  await expect(page).toHaveURL(/\/flows\/[^/]+\/versions\/1$/);
+  expect(outside()).toEqual([]);
+});
+
+test('a file with the answer can be chosen, and a wrong answer saves no flow', async ({ page }) => {
+  const outside = watchRequests(page);
+  await toStep3(page);
+  await dialog(page).locator('input[type=file]').setInputFiles({ name: 'answer.md', mimeType: 'text/markdown', buffer: Buffer.from(`Sure.\n\n\`\`\`json\n${JSON.stringify({ ...ANSWER_FLOW, nodes: [] })}\n\`\`\``) });
+  await expect(dialog(page).getByRole('alert')).toContainText('This answer cannot be used yet.');
+  await dialog(page).getByRole('button', { name: 'Back' }).click();
+  await dialog(page).getByRole('button', { name: 'Back' }).click();
+  await page.keyboard.press('Escape');
+  await expect(dialog(page)).toBeHidden();
+  await expect(page).toHaveURL(/\/flows$/);
+  expect(outside()).toEqual([]);
+});

@@ -1,12 +1,21 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Button, Checkbox, Chip, CopyField, Dialog, Dropdown, ErrorState, Field, Icon, InfoTip, QuietWarning, TextAreaField } from '../components';
-import { useT } from '../i18n';
+import { errorText, useT } from '../i18n';
 import type { MessageKey } from '../i18n';
 import type { RefTableView } from '../../store/types';
+import { buildRepairText } from '../../engine/flow-io/brief/build-brief';
+import { MAX_TEXT_BYTES, TOO_LARGE_MESSAGE } from '../../engine/flow-io/read';
+import { COPIED_MS, copyText } from '../components/copy-logic';
+import { useStore } from '../store-context';
 import { BRIEF_FILE_NAME, briefOf, contentsOf, isLongBrief } from './create-ai-logic';
 import type { ContentLine, CreateAiStep } from './create-ai-logic';
 import { MAX_CONTEXT_FILES, MAX_REQUEST, MIN_REQUEST, briefFiles, briefTables, canAddFile, headerRowProblem, labelFromFileName, lengthOf, readFileColumns, repeatedColumns, requestProblem, tableColumns, toggleColumn } from './create-ai-context';
 import type { ContextFile } from './create-ai-context';
+import { ImportErrors, ImportFields, ImportSummaryBlock } from './import-flow-dialog';
+import { importFlow, importStateOf, nameProblem } from './import-flow-logic';
+import type { ImportState } from './import-flow-logic';
+import { todayIso } from './flows-logic';
 import styles from './create-ai.module.css';
 
 const STEP_KEYS = ['flows.ai.step1', 'flows.ai.step2', 'flows.ai.step3'] as const satisfies readonly MessageKey[];
@@ -53,6 +62,24 @@ export interface CreateAiViewProps {
   onNext: () => void;
   onBack: () => void;
   onClose: () => void;
+  /** Step 3: the answer of the AI, and what the check found (`null` before it is run). */
+  answer: string;
+  answerState: ImportState | null;
+  answerFileFailed: boolean;
+  name: string;
+  nameShown: string | null;
+  firstDay: string;
+  failure: { what: string; next: string } | null;
+  busy: boolean;
+  errorsCopied: boolean;
+  errorsCopyFailed: boolean;
+  onAnswer: (text: string) => void;
+  onAnswerFile: (file: File) => void;
+  onCheck: () => void;
+  onCopyErrors: () => void;
+  onName: (name: string) => void;
+  onFirstDay: (day: string) => void;
+  onCreate: () => void;
 }
 
 /** What the dialog "Create with AI" shows in its first two steps (SPEC 20.7 points 1 to 3, DESIGN). */
@@ -65,6 +92,8 @@ export function CreateAiView(p: CreateAiViewProps) {
   const brief = p.step === 2 ? briefOf({ request: p.request, files, tables }) : '';
   const contents: ContentLine[] = p.step === 2 ? contentsOf({ request: p.request, files, tables }) : [];
 
+  const valid = p.answerState?.kind === 'valid' ? p.answerState : null;
+  const answerInput = useRef<HTMLInputElement>(null);
   const actions =
     p.step === 1 ? (
       <>
@@ -73,11 +102,18 @@ export function CreateAiView(p: CreateAiViewProps) {
           {t('flows.ai.next')}
         </Button>
       </>
-    ) : (
+    ) : p.step === 2 ? (
       <>
         <Button onClick={p.onBack}>{t('flows.ai.back')}</Button>
-        <Button variant="primary" onClick={p.onClose}>
-          {t('flows.ai.close')}
+        <Button variant="primary" onClick={p.onNext}>
+          {t('flows.ai.next2')}
+        </Button>
+      </>
+    ) : (
+      <>
+        <Button onClick={p.onBack} disabled={p.busy}>{t('flows.ai.back')}</Button>
+        <Button variant="primary" busy={p.busy} disabled={valid === null || nameProblem(p.name) !== null || p.busy} onClick={p.onCreate}>
+          {t('flows.ai.create')}
         </Button>
       </>
     );
@@ -200,7 +236,7 @@ export function CreateAiView(p: CreateAiViewProps) {
               )}
             </section>
           </>
-        ) : (
+        ) : p.step === 2 ? (
           <>
             <p className={styles.text}>{t('flows.ai.brief.text')}</p>
             <CopyField label={t('flows.ai.brief.title')} value={brief} downloadName={BRIEF_FILE_NAME} />
@@ -213,6 +249,60 @@ export function CreateAiView(p: CreateAiViewProps) {
                 ))}
               </ul>
             </section>
+          </>
+        ) : (
+          <>
+            <p className={styles.text}>{t('flows.ai.answer.text')}</p>
+            <TextAreaField
+              label={t('flows.ai.answer.label')}
+              placeholder={t('flows.ai.answer.placeholder')}
+              value={p.answer}
+              rows={8}
+              mono
+              userContent
+              onChange={(e) => p.onAnswer(e.target.value)}
+            />
+            <div className={styles.answerBar}>
+              <input
+                ref={answerInput}
+                type="file"
+                hidden
+                accept=".json,.txt,.md,text/plain,application/json,text/markdown"
+                aria-label={t('flows.ai.answer.fileLabel')}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = '';
+                  if (f) p.onAnswerFile(f);
+                }}
+              />
+              <Button onClick={() => answerInput.current?.click()}>{t('flows.ai.answer.chooseFile')}</Button>
+              <Button disabled={p.answer.trim() === ''} onClick={p.onCheck}>
+                {t('flows.ai.answer.check')}
+              </Button>
+            </div>
+            {p.answerFileFailed ? <ErrorState what={t('flows.ai.answer.fileFailed')} next={t('flows.ai.answer.fileFailedNext')} /> : null}
+            {p.answerState?.kind === 'errors' ? (
+              <>
+                <ImportErrors errors={p.answerState.errors} what={t('flows.ai.answer.errorsTitle')} next={t('flows.ai.answer.errorsNext')} />
+                <div className={styles.answerBar}>
+                  <Button onClick={p.onCopyErrors}>{p.errorsCopied ? t('common.copied') : t('flows.ai.answer.copyErrors')}</Button>
+                </div>
+                {p.errorsCopyFailed ? <span role="alert">{t('common.copyFailed')}</span> : null}
+              </>
+            ) : null}
+            {valid ? (
+              <>
+                <span role="status" className={styles.ok}>
+                  <Icon name="circle-check" size={16} />
+                  {t('flows.ai.answer.ok')}
+                </span>
+                <ImportSummaryBlock valid={valid} />
+                <QuietWarning lines={valid.warnings.map((w) => t('flows.import.warningLine', { step: w.step?.label ?? t('flows.import.wholeFlow'), message: w.message }))} />
+                <ImportFields name={p.name} firstDay={p.firstDay} nameShown={p.nameShown} onName={p.onName} onFirstDay={p.onFirstDay} />
+                <p className={styles.text}>{t('flows.ai.answer.testNote')}</p>
+              </>
+            ) : null}
+            {p.failure ? <ErrorState what={p.failure.what} next={p.failure.next} /> : null}
           </>
         )}
       </div>
@@ -234,6 +324,21 @@ export function CreateAiDialog({ refTables, onClose }: { refTables: RefTableView
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
   const [reading, setReading] = useState(0);
   const [readFailed, setReadFailed] = useState(false);
+  const [answer, setAnswer] = useState('');
+  const [answerState, setAnswerState] = useState<ImportState | null>(null);
+  const [answerFileFailed, setAnswerFileFailed] = useState(false);
+  const [name, setName] = useState('');
+  const [touched, setTouched] = useState(false);
+  const [firstDay, setFirstDay] = useState(todayIso());
+  const [failure, setFailure] = useState<{ what: string; next: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [errorsCopied, setErrorsCopied] = useState(false);
+  const [errorsCopyFailed, setErrorsCopyFailed] = useState(false);
+  const store = useStore();
+  const navigate = useNavigate();
+  const t = useT();
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(copyTimer.current), []);
   const blobs = useRef(new Map<string, File>());
   const latest = useRef(new Map<string, number>()); // a read that is no longer wanted is ignored when it ends
 
@@ -258,6 +363,77 @@ export function CreateAiDialog({ refTables, onClose }: { refTables: RefTableView
       },
     );
   };
+
+  const changeAnswer = (text: string): void => {
+    setAnswer(text);
+    setAnswerState(null); // the check belongs to the text that was checked
+    setFailure(null);
+    setErrorsCopied(false);
+  };
+
+  const check = (text: string): void => {
+    const state =
+      new TextEncoder().encode(text).length > MAX_TEXT_BYTES
+        ? ({ kind: 'errors', errors: [{ message: TOO_LARGE_MESSAGE }] } as ImportState)
+        : importStateOf(text, { refTableNames: refTables.map((r) => r.name) });
+    setAnswerState(state);
+    setFailure(null);
+    setErrorsCopied(false);
+    setErrorsCopyFailed(false);
+    if (state.kind === 'valid' && !touched) setName(state.fileName);
+  };
+
+  const answerFile = (file: File): void => {
+    setAnswerFileFailed(false);
+    if (file.size > MAX_TEXT_BYTES) {
+      changeAnswer('');
+      setAnswerState({ kind: 'errors', errors: [{ message: TOO_LARGE_MESSAGE }] });
+      return;
+    }
+    file.text().then(
+      (text) => {
+        setAnswer(text);
+        check(text);
+      },
+      () => setAnswerFileFailed(true),
+    );
+  };
+
+  const copyErrors = (): void => {
+    if (answerState?.kind !== 'errors') return;
+    setErrorsCopyFailed(false);
+    void copyText(buildRepairText(answerState.errors)).then((ok) => {
+      setErrorsCopied(ok);
+      setErrorsCopyFailed(!ok);
+      clearTimeout(copyTimer.current);
+      if (ok) copyTimer.current = setTimeout(() => setErrorsCopied(false), COPIED_MS);
+    });
+  };
+
+  const create = async (): Promise<void> => {
+    if (answerState?.kind !== 'valid') return;
+    if (nameProblem(name) !== null) {
+      setTouched(true);
+      return;
+    }
+    setBusy(true);
+    setFailure(null);
+    const out = await importFlow(store, { name, firstDay, definition: answerState.definition });
+    if (out.ok) {
+      navigate(`/flows/${out.flow.id}/versions/1`);
+      onClose();
+      return;
+    }
+    setBusy(false);
+    if (out.stage === 'create') setFailure({ what: t('flows.createDialog.failed'), next: errorText(out.error) });
+    else {
+      const left = out.leftover ? ` ${t('flows.import.leftover', { name: out.leftover.name })}` : '';
+      setFailure({ what: t('flows.import.saveFailed'), next: `${t('flows.import.saveFailedNext', { reason: errorText(out.error) })}${left}` });
+    }
+  };
+
+  const problem = nameProblem(name);
+  const nameShown = problem === null ? null : problem === 'empty' ? (touched ? t('flows.createDialog.emptyName') : null) : t('flows.import.nameTooLong');
 
   const add = (file: File): void => {
     const id = `file-${++nextFileId}`;
@@ -301,9 +477,29 @@ export function CreateAiDialog({ refTables, onClose }: { refTables: RefTableView
           return next;
         })
       }
-      onNext={() => setStep(2)}
-      onBack={() => setStep(1)}
+      onNext={() => setStep(step === 1 ? 2 : 3)}
+      onBack={() => setStep(step === 3 ? 2 : 1)}
       onClose={onClose}
+      answer={answer}
+      answerState={answerState}
+      answerFileFailed={answerFileFailed}
+      name={name}
+      nameShown={nameShown}
+      firstDay={firstDay}
+      failure={failure}
+      busy={busy}
+      errorsCopied={errorsCopied}
+      errorsCopyFailed={errorsCopyFailed}
+      onAnswer={changeAnswer}
+      onAnswerFile={answerFile}
+      onCheck={() => check(answer)}
+      onCopyErrors={copyErrors}
+      onName={(n) => {
+        setName(n);
+        setTouched(true);
+      }}
+      onFirstDay={setFirstDay}
+      onCreate={() => void create()}
     />
   );
 }
