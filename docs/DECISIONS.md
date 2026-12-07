@@ -1491,3 +1491,8 @@ Measured on `/dev/components` in Vietnamese at 1440 px, light theme, with `min-w
 
 - `exportFlow(definition, name, versionNumber)` takes the version number as a third argument, because the file name is `<flow name>-v<number>.flow.json` (SPEC 20.1 point 4) and a definition does not hold its version number. (Decided by the build; the spec only fixed the name.)
 - The name is cut to 80 characters counted as code points, so a surrogate pair (an emoji) is never split. The name is trimmed after the illegal characters become `-`, and a name that is empty or only spaces gives `flow`. `parameters` is written only when the definition has it, so the round trip of T13.4 gives back an equal definition.
+
+## D173 Phase 13: the settings checks that the engine does not export
+
+- Of the 20 step modules, nine export a parse that needs no data (check, clean text, compare, remove duplicates, sort, split column, top N, SQL, and Output through `checkOutputNodes`), five keep a private `parse` (column mapping, group by, lookup / join, pivot, unpivot), five check inline inside `compile` (append, filter, formula column, input file, reference table), and List columns has no settings.
+- Asked and answered by Harold on 7 Dec 2026: the checks of the ten that have no exported parse are written again in `src/engine/flow-io/` (T13.3b), with the messages of the modules, and a parity test for each calls the real `compile` with a stub context and bad settings so that a change in the engine that is not followed here fails a test. The engine files are not edited, so the engine diff of the phase stays new files in `flow-io/`. Exporting the private functions and checking only with `validateFlow` were offered and not chosen.

@@ -3,6 +3,14 @@
  * JSON object, or says what failed. Pure; throws nothing for bad input; no network.
  */
 
+import { arrangeLayout } from '../flow/arrange';
+import { withBindingPlaceholders } from '../flow/bindable';
+import type { FlowDefinition, FlowNode, NodeType } from '../flow/types';
+import { NODE_TYPES } from '../flow/types';
+import { validateFlow } from '../flow/validate';
+import { checkOutputNodes, parseOutputSettings } from '../nodes/output';
+import { SETTINGS_CHECKS } from './settings-checks';
+
 export const MAX_TEXT_BYTES = 2 * 1024 * 1024;
 export const MAX_DEPTH = 50;
 const REFUSED_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
@@ -193,4 +201,120 @@ export function findFlowJson(rawText: string): FindResult {
   if (firstFailure) return { ok: false, error: firstFailure };
   if (!text.includes('{') && /^\s*[[\d"tfn]/.test(text)) sawNonObject = true;
   return { ok: false, error: { message: sawNonObject ? 'The text is not a flow. Give the flow as one JSON object.' : NO_OBJECT } };
+}
+
+// ---- The checking stage (SPEC 20.3 points 4, 5 and 7) ----
+
+export const MAX_STEPS = 300;
+/** The size of a card on the canvas, for the layout of a step that has no position (the builder uses the same). */
+const CARD = { width: 240, height: 56 };
+
+export interface FlowReadError {
+  /** The step the error is about. Missing for an error of the whole flow. */
+  step?: { id: string; label: string };
+  /** The setting, when the error names one. */
+  setting?: string;
+  /** Says what failed and what to do next. */
+  message: string;
+  line?: number;
+  column?: number;
+}
+
+export interface FlowReadWarning {
+  step?: { id: string; label: string };
+  message: string;
+}
+
+export interface ReadContext {
+  /** The names of the reference tables that exist. */
+  refTableNames: readonly string[];
+}
+
+export type ReadResult =
+  | { ok: true; definition: FlowDefinition; name: string; warnings: FlowReadWarning[] }
+  | { ok: false; errors: FlowReadError[] };
+
+const isObject = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
+const labelOf = (n: { id: string; label?: unknown }) => (typeof n.label === 'string' && n.label !== '' ? n.label : n.id);
+
+/** The steps of the raw flow that are well formed enough for their settings to be checked. */
+function checkable(raw: unknown[]): FlowNode[] {
+  return raw.filter(
+    (n): n is FlowNode =>
+      isObject(n) && typeof n.id === 'string' && typeof n.type === 'string' && (NODE_TYPES as readonly string[]).includes(n.type) && isObject(n.settings),
+  );
+}
+
+export function readFlowText(text: string, context: ReadContext): ReadResult {
+  void context.refTableNames; // The warnings of T13.4 compare the table names.
+  const found = findFlowJson(text);
+  if (!found.ok) return { ok: false, errors: [found.error] };
+  const value = found.value;
+  const rawNodes = value.nodes as unknown[];
+  if (rawNodes.length > MAX_STEPS) {
+    return {
+      ok: false,
+      errors: [{ message: `The flow has ${rawNodes.length} steps, but the app reads at most ${MAX_STEPS}. Split it into smaller flows and import them one by one.` }],
+    };
+  }
+
+  const steps = checkable(rawNodes);
+  const stepOf = (id: string | undefined): FlowReadError['step'] => {
+    if (id === undefined) return undefined;
+    const n = steps.find((s) => s.id === id);
+    return n ? { id, label: labelOf(n) } : { id, label: id };
+  };
+  const indexOf = (id: string | undefined): number => (id === undefined ? -1 : steps.findIndex((s) => s.id === id));
+  const collected: { index: number; error: FlowReadError }[] = [];
+  const add = (id: string | undefined, error: Omit<FlowReadError, 'step'>) => {
+    const step = stepOf(id);
+    collected.push({ index: indexOf(id), error: step ? { step, ...error } : error });
+  };
+
+  const validation = validateFlow(value);
+  if (!validation.ok) for (const e of validation.errors) add(e.nodeId, { message: e.message });
+
+  const shapeBroken = !validation.ok && validation.errors.some((e) => e.code === 'invalid_shape');
+  if (!shapeBroken) {
+    for (const node of steps) {
+      const check = SETTINGS_CHECKS[node.type as NodeType];
+      if (typeof check !== 'function') continue;
+      const settings = withBindingPlaceholders({ nodes: [{ type: node.type, settings: node.settings }] }).nodes[0]!.settings;
+      const problem = check(settings, node);
+      if (problem) add(node.id, { message: problem.message });
+    }
+    // The Output steps are checked together: sheet names, one format for a file.
+    const outputs = steps.filter((n) => {
+      if (n.type !== 'output') return false;
+      try {
+        parseOutputSettings(withBindingPlaceholders({ nodes: [{ type: n.type, settings: n.settings }] }).nodes[0]!.settings, n.id);
+        return true;
+      } catch {
+        return false;
+      }
+    });
+    try {
+      checkOutputNodes(withBindingPlaceholders({ nodes: outputs }));
+    } catch (error) {
+      add((error as { nodeId?: string }).nodeId, { message: error instanceof Error ? error.message : String(error) });
+    }
+  }
+
+  if (collected.length > 0) {
+    // Stable: the errors of the whole flow first, then the steps in their order.
+    const errors = collected.map((c, seq) => ({ ...c, seq })).sort((a, b) => a.index - b.index || a.seq - b.seq).map((c) => c.error);
+    return { ok: false, errors };
+  }
+  if (!validation.ok) return { ok: false, errors: [{ message: 'The flow is not valid. Check it and give it again.' }] };
+
+  // The object of the file, not the validated copy, so that reading what the export wrote gives back an equal definition.
+  const flow = value as unknown as FlowDefinition;
+  const missing = flow.nodes.some((n) => n.position === undefined);
+  let definition = flow;
+  if (missing) {
+    const positions = arrangeLayout(flow, CARD);
+    definition = { ...flow, nodes: flow.nodes.map((n) => (n.position === undefined && positions[n.id] ? { ...n, position: positions[n.id] } : n)) };
+  }
+  const name = typeof value.name === 'string' ? value.name.trim() : '';
+  return { ok: true, definition, name, warnings: [] };
 }
