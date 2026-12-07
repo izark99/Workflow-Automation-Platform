@@ -1486,3 +1486,8 @@ Measured on `/dev/components` in Vietnamese at 1440 px, light theme, with `min-w
 - The architecture rule of `PROMPT.md` (section 6) says there is no second format, so the export file is the definition itself with `name` set, without an envelope. A file from `flows/` imports as it is, and an AI is asked for the same format. (Decided by the build from that rule; not a choice that was open.)
 - The brief is a document for a model, written in English and built from the code; it is not a text of the app, so it is not in the message catalog. The person's request stays in the language they wrote it, and the step labels follow it.
 - The new code is a new folder `src/engine/flow-io/`; the phase edits no existing engine file, so the engine diff of the phase is new files only.
+
+## D172 Phase 13: the signature of `exportFlow` and the rules of the file name
+
+- `exportFlow(definition, name, versionNumber)` takes the version number as a third argument, because the file name is `<flow name>-v<number>.flow.json` (SPEC 20.1 point 4) and a definition does not hold its version number. (Decided by the build; the spec only fixed the name.)
+- The name is cut to 80 characters counted as code points, so a surrogate pair (an emoji) is never split. The name is trimmed after the illegal characters become `-`, and a name that is empty or only spaces gives `flow`. `parameters` is written only when the definition has it, so the round trip of T13.4 gives back an equal definition.
