@@ -14,6 +14,7 @@ import { SETTINGS_CHECKS } from './settings-checks';
 
 export const MAX_TEXT_BYTES = 2 * 1024 * 1024;
 export const MAX_DEPTH = 50;
+export const TOO_LARGE_MESSAGE = 'This text is larger than 2 MB, the most the app reads. Give a smaller flow: a flow of this size is not expected.';
 const REFUSED_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 export interface FindError {
@@ -153,7 +154,7 @@ function checkSafety(value: unknown): FindError | undefined {
 
 export function findFlowJson(rawText: string): FindResult {
   if (new TextEncoder().encode(rawText).length > MAX_TEXT_BYTES) {
-    return { ok: false, error: { message: 'This text is larger than 2 MB, the most the app reads. Give a smaller flow: a flow of this size is not expected.' } };
+    return { ok: false, error: { message: TOO_LARGE_MESSAGE } };
   }
   const text = rawText.replace(/^\u{FEFF}/u, '').replace(/\r\n?/g, '\n');
 
@@ -200,7 +201,14 @@ export function findFlowJson(rawText: string): FindResult {
   }
 
   if (firstFailure) return { ok: false, error: firstFailure };
-  if (!text.includes('{') && /^\s*[[\d"tfn]/.test(text)) sawNonObject = true;
+  if (!text.includes('{')) {
+    try {
+      JSON.parse(text);
+      sawNonObject = true; // valid JSON that is a list, a number, a text, true, false or null
+    } catch {
+      /* not JSON at all: the text says there is no flow */
+    }
+  }
   return { ok: false, error: { message: sawNonObject ? 'The text is not a flow. Give the flow as one JSON object.' : NO_OBJECT } };
 }
 

@@ -37,6 +37,10 @@ describe('findFlowJson: finding the object', () => {
   it('says there is no object when the text has none', () => {
     expect(fail('I could not make this flow.').message).toMatch(/one JSON object/i);
   });
+  it('says there is no flow for text that only starts like a JSON word', () => {
+    expect(fail('this is not json').message).toMatch(/No flow found/);
+    expect(fail('nothing here').message).toMatch(/No flow found/);
+  });
   it('refuses a JSON value that is not an object', () => {
     expect(fail('[1, 2]').message).toMatch(/one JSON object/i);
   });

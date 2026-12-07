@@ -5,7 +5,7 @@ import { LocalStore, MemoryAdapter } from '../../store/local-store';
 import { seedSnapshot } from '../../store/seed';
 import type { DataStore, FlowRecord } from '../../store/types';
 import { StoreError } from '../../store/types';
-import { IMPORT_ERROR_LIMIT, MAX_FLOW_NAME, importFlow, importStateOf, limitErrors, nameFromFile, nameProblem, summarizeFlow } from './import-flow-logic';
+import { IMPORT_ERROR_LIMIT, MAX_FLOW_NAME, importFlow, importStateOf, limitErrors, nameFromFile, nameProblem, readImportFile, summarizeFlow } from './import-flow-logic';
 
 const def: FlowDefinition = {
   schemaVersion: 7,
@@ -70,9 +70,25 @@ describe('importStateOf', () => {
     if (s.kind !== 'valid') return;
     expect(s.warnings.map((w) => w.step?.id)).toEqual(['q', 'l']);
     expect(s.summary).toMatchObject({ steps: 5, parameters: 1, schemaVersion: 7 });
+    expect(s.fileName).toBe('X');
   });
   it('is the same for the same text', () => {
     expect(importStateOf(text, ctx)).toEqual(importStateOf(text, ctx));
+  });
+});
+
+describe('readImportFile', () => {
+  const file = (body: string, size = body.length) => ({ name: 'a.flow.json', size, text: async () => body });
+  it('reads and checks the text of a file', async () => {
+    expect((await readImportFile(file(text), ctx)).kind).toBe('valid');
+    expect((await readImportFile(file('nothing here'), ctx)).kind).toBe('errors');
+  });
+  it('refuses a file above 2 MB without reading it', async () => {
+    let read = false;
+    const big = { name: 'big.json', size: 2 * 1024 * 1024 + 1, text: async () => ((read = true), '') };
+    const state = await readImportFile(big, ctx);
+    expect(read).toBe(false);
+    expect(state.kind === 'errors' && state.errors[0]!.message).toMatch(/2 MB/);
   });
 });
 

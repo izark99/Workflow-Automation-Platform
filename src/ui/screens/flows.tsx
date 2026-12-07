@@ -6,6 +6,7 @@ import type { ShellContext } from '../shell';
 import { useLoad, useStore } from '../store-context';
 import { translateMessage, useT, errorText } from '../i18n';
 import type { FlowRecord } from '../../store/types';
+import { ImportFlowDialog } from './import-flow-dialog';
 import { canDeleteFlow, canRunFlow, describeRange, describeSteps, filterFlows, todayIso, versionInEffect, versionToOpen } from './flows-logic';
 import type { ScopeFilter } from './flows-logic';
 import styles from './flows.module.css';
@@ -21,6 +22,9 @@ export function FlowsScreen() {
   const [search, setSearch] = useState('');
   const [toDelete, setToDelete] = useState<FlowRecord | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [importing, setImporting] = useState(false);
+  // The names of the reference tables, so that the import can warn about a table that does not exist. A failure here only means no names.
+  const refs = useLoad((s) => s.listRefTables());
   const today = todayIso();
 
   const confirmDelete = async (): Promise<void> => {
@@ -108,7 +112,13 @@ export function FlowsScreen() {
   } else if (data.loading) {
     body = showSkeleton ? <SkeletonTable weights={[30, 16, 8, 14, 14, 18]} rows={3} label={t('flows.loading')} /> : null;
   } else if (flows.length === 0) {
-    body = <EmptyState illustration="folder" title={t('flows.emptyTitle')} text={t('flows.emptyText')} action={<Button onClick={openCreateFlow}>{t('nav.createFlow')}</Button>} />;
+    body = <EmptyState illustration="folder" title={t('flows.emptyTitle')} text={t('flows.emptyText')} action={
+        <>
+          <Button onClick={openCreateFlow}>{t('nav.createFlow')}</Button>
+          <Button size="sm" variant="ghost" disabled={refs.loading} onClick={() => setImporting(true)}>{t('flows.import.emptyLink')}</Button>
+        </>
+      }
+    />;
   } else if (shown.length === 0) {
     body = (
       <EmptyState
@@ -122,7 +132,9 @@ export function FlowsScreen() {
   }
 
   return (
-    <ScreenFrame breadcrumb={<span>{t('flows.screen.crumb')}</span>} title={t('flows.screen.title')} subtitle={me?.role === 'admin' ? `${t('flows.screen.subtitle')} ${t('flows.adminNote')}` : t('flows.screen.subtitle')}>
+    <ScreenFrame breadcrumb={<span>{t('flows.screen.crumb')}</span>} title={t('flows.screen.title')} subtitle={me?.role === 'admin' ? `${t('flows.screen.subtitle')} ${t('flows.adminNote')}` : t('flows.screen.subtitle')}
+      action={<Button disabled={refs.loading} onClick={() => setImporting(true)}>{t('flows.import.button')}</Button>}
+    >
       <div className={styles.toolbar}>
         <ChipGroup label={t('flows.filterLabel')}>
           {([['all', t('flows.all')], ['personal', t('flows.personal')], ['shared', t('flows.shared')]] as const).map(([key, label]) => (
@@ -140,6 +152,7 @@ export function FlowsScreen() {
           {body}
         </div>
       </Card>
+      {importing ? <ImportFlowDialog refTableNames={(refs.data ?? []).map((r) => r.name)} onClose={() => setImporting(false)} /> : null}
       {toDelete ? (
         <Dialog
           title={t('flows.confirmTitle', { name: toDelete.name })}

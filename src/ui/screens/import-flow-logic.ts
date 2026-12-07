@@ -1,4 +1,4 @@
-import { readFlowText } from '../../engine/flow-io/read';
+import { MAX_TEXT_BYTES, TOO_LARGE_MESSAGE, readFlowText } from '../../engine/flow-io/read';
 import type { FlowReadError, FlowReadWarning, ReadContext } from '../../engine/flow-io/read';
 import { NODE_TYPES } from '../../engine/flow/types';
 import type { FlowDefinition, NodeType } from '../../engine/flow/types';
@@ -38,14 +38,27 @@ export function summarizeFlow(definition: FlowDefinition): ImportSummary {
 export type ImportState =
   | { kind: 'empty' }
   | { kind: 'errors'; errors: FlowReadError[] }
-  | { kind: 'valid'; definition: FlowDefinition; summary: ImportSummary; warnings: FlowReadWarning[] };
+  | { kind: 'valid'; definition: FlowDefinition; /** The name written in the file, which may be empty. */ fileName: string; summary: ImportSummary; warnings: FlowReadWarning[] };
 
 /** The state for the text of the chosen file (`null` before a file is chosen). The same reader as the AI answer (SPEC 20.3). */
 export function importStateOf(text: string | null, context: ReadContext): ImportState {
   if (text === null) return { kind: 'empty' };
   const read = readFlowText(text, context);
   if (!read.ok) return { kind: 'errors', errors: read.errors };
-  return { kind: 'valid', definition: read.definition, summary: summarizeFlow(read.definition), warnings: read.warnings };
+  return { kind: 'valid', definition: read.definition, fileName: read.name, summary: summarizeFlow(read.definition), warnings: read.warnings };
+}
+
+/** What the dialog needs of a chosen file; a `File` has both. */
+export interface ChosenFile {
+  name: string;
+  size: number;
+  text(): Promise<string>;
+}
+
+/** Reads the chosen file in the browser and checks it. A file above the limit is refused without being read into memory. */
+export async function readImportFile(file: ChosenFile, context: ReadContext): Promise<ImportState> {
+  if (file.size > MAX_TEXT_BYTES) return { kind: 'errors', errors: [{ message: TOO_LARGE_MESSAGE }] };
+  return importStateOf(await file.text(), context);
 }
 
 /** The first `IMPORT_ERROR_LIMIT` errors and how many more there are. */

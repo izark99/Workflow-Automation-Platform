@@ -259,6 +259,49 @@ const signInAs = async (page: Page): Promise<void> => {
   await page.getByRole('button', { name: /^\W*Sign in\W*$/ }).click();
 };
 
+
+/** The dialog "Import a flow" with a file chosen (SPEC 20.4): `waitFor` is what the state shows. */
+const importDialog = (file: { name: string; text: string } | null, waitFor: (dialog: ReturnType<Page['locator']>) => Promise<unknown>, after?: (dialog: ReturnType<Page['locator']>) => Promise<unknown>) => async (page: Page): Promise<void> => {
+  await page.locator('tbody tr').first().waitFor();
+  await page.getByRole('button', { name: /Import flow/ }).first().click();
+  const dialog = page.locator('[role="dialog"][aria-modal="true"]');
+  await dialog.waitFor();
+  if (file) await dialog.locator('input[type=file]').setInputFiles({ name: file.name, mimeType: 'application/json', buffer: Buffer.from(file.text) });
+  await waitFor(dialog);
+  await after?.(dialog);
+};
+const FLOW_NODES_OK = [{ id: 'in', type: 'input_file', label: 'People', settings: { key: 'people' }, position: { x: 0, y: 0 } }];
+const importFlowRoutes = (): RuleRoute[] => {
+  const flowText = (nodes: unknown[], edges: unknown[] = []) => JSON.stringify({ schemaVersion: 7, name: 'Imported flow', nodes, edges });
+  const errorsFor = (n: number) => flowText(Array.from({ length: n }, (_, i) => ({ id: `n${i}`, type: 'top_n', label: `Top ${i + 1}`, settings: { n: 'many' } })));
+  const state = (name: string, prepare: RuleRoute['prepare']): RuleRoute => ({ path: '/flows', name: `/flows (import dialog: ${name})`, sidebar: true, table: true, prepare });
+  return [
+    state('no file', importDialog(null, async () => undefined)),
+    state('a file with errors', importDialog({ name: 'bad.flow.json', text: errorsFor(3) }, (d) => d.getByRole('alert').waitFor())),
+    state('a file with 27 errors', importDialog({ name: 'many.flow.json', text: errorsFor(27) }, (d) => d.getByRole('alert').getByRole('listitem').nth(20).waitFor())),
+    state(
+      'a valid flow with warnings',
+      importDialog(
+        {
+          name: 'ok.flow.json',
+          text: flowText(
+            [...FLOW_NODES_OK, { id: 'q', type: 'sql', label: 'My query', settings: { sql: 'SELECT * FROM in1' }, position: { x: 1, y: 0 } }, { id: 'r', type: 'reference_table', label: 'Limits', settings: { table: 'No such table' }, position: { x: 2, y: 0 } }],
+            [{ source: 'in', target: 'q' }],
+          ),
+        },
+        (d) => d.getByRole('textbox').first().waitFor(),
+      ),
+    ),
+    state(
+      'a name that is too long',
+      importDialog({ name: 'ok.flow.json', text: flowText(FLOW_NODES_OK) }, (d) => d.getByRole('textbox').first().waitFor(), async (d) => {
+        await d.getByRole('textbox').first().fill('a'.repeat(101));
+        await d.getByRole('alert').waitFor();
+      }),
+    ),
+  ];
+};
+
 export const ROUTES: RuleRoute[] = [
   // The sign-in screen has no sidebar and no page header. It is shown instead of any route when nobody is signed in.
   { path: '/flows', name: 'sign-in screen', sidebar: false, nav: false, before: withSignIn },
@@ -1408,4 +1451,6 @@ export const ROUTES: RuleRoute[] = [
       await page.getByRole('dialog', { name: 'Delete HR Analytics?' }).waitFor();
     },
   },
+  // Phase 13 (T13.7): the dialog "Import a flow" in each of its states. The steps match the names by a pattern, so the pseudo-locale check also runs.
+  ...importFlowRoutes(),
 ];
