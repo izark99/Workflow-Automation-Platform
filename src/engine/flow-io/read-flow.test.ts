@@ -4,7 +4,7 @@ import type { FlowDefinition, FlowNode } from '../flow/types';
 import { sqlNode } from '../nodes/sql-node';
 import { EngineError } from '../types';
 import { MAX_STEPS, readFlowText } from './read';
-import { PENDING_TYPES, SETTINGS_CHECKS } from './settings-checks';
+import { SETTINGS_CHECKS } from './settings-checks';
 
 const ctx = { refTableNames: [] as string[] };
 const node = (id: string, type: FlowNode['type'], settings: Record<string, unknown> = {}, extra: Partial<FlowNode> = {}): FlowNode => ({
@@ -121,6 +121,14 @@ describe('readFlowText: settings that need no data', () => {
     expect(mine.length).toBeGreaterThan(0);
     expect(mine[0]!.message).toMatch(pattern);
   });
+  it('reports a bad Group by and a bad formula with the step, whose checks are written in flow-io', () => {
+    const e = errorsOf(
+      flow([input(), node('g', 'group_by', {}, { label: 'Totals' }), node('f', 'filter', { condition: '[A] >' })], [edge('in', 'g'), edge('in', 'f')]),
+    );
+    expect(e.find((x) => x.step?.id === 'g')).toMatchObject({ step: { label: 'Totals' } });
+    expect(e.find((x) => x.step?.id === 'g')!.message).toMatch(/Group by step "g"/);
+    expect(e.find((x) => x.step?.id === 'f')!.message).toMatch(/character/);
+  });
   it('reports an Output step whose sheet names clash', () => {
     const out = (id: string) => node(id, 'output', { file: 'F', format: 'xlsx', sheet: 'Same' });
     const e = errorsOf(flow([input(), out('o1'), out('o2')], [edge('in', 'o1'), edge('in', 'o2')]));
@@ -141,12 +149,10 @@ describe('the registry of settings checks', () => {
   it('lists every step type, so a new type cannot be forgotten', () => {
     expect(Object.keys(SETTINGS_CHECKS).sort()).toEqual([...NODE_TYPES].sort());
   });
-  it('names the types whose check comes in T13.3b, and each of them is a real type', () => {
-    for (const t of PENDING_TYPES) expect(NODE_TYPES).toContain(t);
+  it('has a check or none for each type', () => {
     for (const t of NODE_TYPES) {
       const entry = SETTINGS_CHECKS[t];
-      if (PENDING_TYPES.includes(t)) expect(entry).toBe('pending');
-      else expect(entry === 'none' || typeof entry === 'function').toBe(true);
+      expect(entry === 'none' || typeof entry === 'function').toBe(true);
     }
   });
   it('List columns has no settings and so no check', () => {

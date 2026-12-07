@@ -1,4 +1,5 @@
 import type { FlowNode, NodeType } from '../flow/types';
+import { MORE_CHECKS } from './settings-checks-more';
 import { parseCheckSettings } from '../nodes/check';
 import { parseCleanSettings } from '../nodes/clean-text';
 import { parseCompareSettings } from '../nodes/compare';
@@ -17,15 +18,16 @@ import { parseTopNSettings } from '../nodes/top-n';
  *  - an exported parse that is called here: check, clean_text, compare, dedupe, split_column, top_n, sort (`parseSortKeys`),
  *    sql (`checkSqlText`, with the same two checks that `compile` makes first) and output (`checkOutputNodes`, in read.ts,
  *    because it looks at all Output steps together);
+ *  - input_file: `parseInputSettings` of `input/load.ts`, which is exported (the survey first missed it);
  *  - a private parse or an inline check in `compile`, written again in `settings-checks-more.ts` (T13.3b, with a parity
  *    test against the real module): column_mapping, group_by, lookup_join, pivot, unpivot, append, filter, formula_column,
- *    input_file, reference_table;
+ *    reference_table;
  *  - no settings, so nothing to check: column_list.
  */
 export type SettingsCheck = (settings: Record<string, unknown>, node: FlowNode) => { message: string } | undefined;
 
-/** `none`: the type has no settings to check. `pending`: its check is written in T13.3b. */
-export type SettingsCheckEntry = SettingsCheck | 'none' | 'pending';
+/** `none`: the type has no settings to check. */
+export type SettingsCheckEntry = SettingsCheck | 'none';
 
 /** Runs a parse that throws, and turns its error into a message. */
 const fromParse =
@@ -49,16 +51,16 @@ const sqlCheck: SettingsCheck = (settings, node) => {
 };
 
 export const SETTINGS_CHECKS: Record<NodeType, SettingsCheckEntry> = {
-  input_file: 'pending',
-  reference_table: 'pending',
-  column_mapping: 'pending',
-  filter: 'pending',
-  formula_column: 'pending',
-  lookup_join: 'pending',
-  group_by: 'pending',
-  unpivot: 'pending',
-  pivot: 'pending',
-  append: 'pending',
+  input_file: MORE_CHECKS.input_file,
+  reference_table: MORE_CHECKS.reference_table,
+  column_mapping: MORE_CHECKS.column_mapping,
+  filter: MORE_CHECKS.filter,
+  formula_column: MORE_CHECKS.formula_column,
+  lookup_join: MORE_CHECKS.lookup_join,
+  group_by: MORE_CHECKS.group_by,
+  unpivot: MORE_CHECKS.unpivot,
+  pivot: MORE_CHECKS.pivot,
+  append: MORE_CHECKS.append,
   // Checked together with the other Output steps in read.ts (`checkOutputNodes`).
   output: 'none',
   sql: sqlCheck,
@@ -72,5 +74,3 @@ export const SETTINGS_CHECKS: Record<NodeType, SettingsCheckEntry> = {
   column_list: 'none',
 };
 
-/** The types whose check is written in T13.3b. The list is empty when that task is done. */
-export const PENDING_TYPES: readonly NodeType[] = (Object.keys(SETTINGS_CHECKS) as NodeType[]).filter((t) => SETTINGS_CHECKS[t] === 'pending');
