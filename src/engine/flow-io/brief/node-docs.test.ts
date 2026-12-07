@@ -4,7 +4,7 @@ import { BINDABLE_SETTINGS, NOT_BINDABLE_SETTINGS } from '../../flow/bindable';
 import { NODE_PORTS, NODE_TYPES, type NodeType } from '../../flow/types';
 import { validateFlow } from '../../flow/validate';
 import { SETTINGS_CHECKS } from '../settings-checks';
-import { NODE_DOCS, NOT_YET_DOCUMENTED } from './node-docs';
+import { NODE_DOCS } from './node-docs';
 
 const read = (path: string): string => readFileSync(new URL(`../../../${path}`, import.meta.url), 'utf8');
 
@@ -43,14 +43,12 @@ function settingsRead(type: NodeType): string[] {
   return [...names].sort();
 }
 
-const documented = NODE_TYPES.filter((t) => !NOT_YET_DOCUMENTED.includes(t));
+const documented = NODE_TYPES;
 
 describe('the registry of the steps (SPEC 20.6 point 1)', () => {
-  it('skips only the nine types of T13.9, and every other type has an entry', () => {
-    expect([...NOT_YET_DOCUMENTED].sort()).toEqual(['check', 'clean_text', 'column_list', 'compare', 'dedupe', 'sort', 'split_column', 'sql', 'top_n'].sort());
+  it('has an entry for each of the 20 step types', () => {
+    expect(documented).toHaveLength(20);
     for (const type of documented) expect(NODE_DOCS[type]?.type, type).toBe(type);
-    for (const type of NOT_YET_DOCUMENTED) expect(NODE_DOCS[type], type).toBeUndefined();
-    expect(documented).toHaveLength(11);
   });
 
   describe('test 1: the settings that the module reads are the documented ones', () => {
@@ -105,7 +103,10 @@ describe('the registry of the steps (SPEC 20.6 point 1)', () => {
         expect(doc.settings.filter((x) => x.bindable).map((x) => x.name).sort()).toEqual(bindable.map((b) => b.name).sort());
         for (const b of bindable) {
           const setting = doc.settings.find((x) => x.name === b.name)!;
-          expect(setting.required, `${type}.${b.name} required`).toBe(!b.optional);
+          // The form of the app may insist on a value that the module fills in when it is left out (a default): that is documented as optional with its default.
+          if (b.optional) expect(setting.required, `${type}.${b.name} required`).toBe(false);
+          else if (setting.required) expect(setting.default, `${type}.${b.name}`).toBeUndefined();
+          else expect(setting.default, `${type}.${b.name} has a default`).toBeDefined();
           if (b.type === 'choice') expect([...(setting.allowed ?? [])], `${type}.${b.name}`).toEqual([...(b.choices ?? [])]);
         }
         for (const name of Object.keys(NOT_BINDABLE_SETTINGS[type])) expect(doc.settings.find((x) => x.name === name)?.bindable, `${type}.${name}`).toBe(false);

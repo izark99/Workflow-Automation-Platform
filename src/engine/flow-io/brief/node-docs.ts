@@ -53,7 +53,7 @@ const s = (name: string, kind: SettingKind, required: boolean, meaning: string, 
 const AGGREGATES = ['sum', 'count', 'min', 'max', 'average'] as const;
 const SORT_NOTE = 'Each item is {"column": "name"} or {"expression": "formula"}, plus an optional "direction": "asc" (default) or "desc".';
 
-export const NODE_DOCS: Partial<Record<NodeType, NodeDoc>> = {
+export const NODE_DOCS: Readonly<Record<NodeType, NodeDoc>> = {
   input_file: {
     type: 'input_file',
     title: 'Input file',
@@ -72,7 +72,7 @@ export const NODE_DOCS: Partial<Record<NodeType, NodeDoc>> = {
       s('lastColumn', 'text', false, 'The last column to read, as a letter or a number. It is not before the first column.', { default: 'the last column with data', bindable: true }),
       s('stopAt', 'object', false, 'Where the table ends: {"kind": "end"}, {"kind": "blank_rows", "count": 1}, {"kind": "marker", "text": "Total", "match": "contains" | "starts_with" | "equals", "column": "optional name"} or {"kind": "row", "row": 120}.', { default: '{"kind": "end"}' }),
       s('ignoreRows', 'list', false, 'Rows to leave out: a list of {"column": "name", "text": "value"}. A row whose cell in that column equals the text is dropped.', { default: 'no row' }),
-      s('dropLastRows', 'number', false, 'A number of rows to drop at the end of the table (a total row), 0 to 1000.', { default: '0' }),
+      s('dropLastRows', 'number', false, 'A number of rows to drop at the end of the table (a total row), 0 to 10.', { default: '0' }),
       s('expect', 'list', false, 'The columns to read: a list of column names. Other columns are left out. Do not use it with "exclude".', { default: 'all columns' }),
       s('exclude', 'list', false, 'The columns to leave out: a list of column names. Do not use it with "expect".', { default: 'no column' }),
     ],
@@ -211,7 +211,122 @@ export const NODE_DOCS: Partial<Record<NodeType, NodeDoc>> = {
     ],
     example: { file: 'Result', format: 'xlsx', sheet: 'Summary', columns: ['employee_id', 'total_hours'], sort: [{ column: 'employee_id' }] },
   },
+  sql: {
+    type: 'sql',
+    title: 'SQL',
+    description:
+      'Runs one SELECT (or WITH) query on its inputs. The inputs are the tables in1, in2, ...; a flow that has parameters also has the one-row table params, with one column for each parameter key. Use it only when no other step can do the work.',
+    inputs: [],
+    variadic: { min: 1 },
+    outputs: ['out'],
+    settings: [
+      s('sql', 'text', true, 'One SELECT or WITH query, with no other statement and no statement that writes or reads a file. Column names are in double quotes. A column of the result is text, a number, a date or a boolean.'),
+    ],
+    example: { sql: 'SELECT "employee_id", SUM("hours") AS "total_hours" FROM in1 GROUP BY "employee_id"' },
+  },
+  sort: {
+    type: 'sort',
+    title: 'Sort',
+    description: 'Puts the rows in order. Blank values go last in both directions, and rows with equal keys keep their order.',
+    inputs: ['in'],
+    outputs: ['out'],
+    settings: [s('keys', 'list', true, `The sort keys, at least one, the first is the main key. ${SORT_NOTE}`)],
+    example: { keys: [{ column: 'department' }, { column: 'hours', direction: 'desc' }] },
+  },
+  dedupe: {
+    type: 'dedupe',
+    title: 'Remove duplicates',
+    description: 'Splits the rows into the first (or last) row of each group of equal rows, which go to "kept", and the other rows, which go to "removed". Together the two outputs hold every row once.',
+    inputs: ['in'],
+    outputs: ['kept', 'removed'],
+    settings: [
+      s('columns', 'list', false, 'The columns that decide whether two rows are the same. A blank value equals a blank value.', { default: 'all columns' }),
+      s('keep', 'choice', false, 'Which row of a group is kept, by the order of the input.', { default: 'first', allowed: ['first', 'last'], bindable: true }),
+    ],
+    example: { columns: ['employee_id'], keep: 'first' },
+  },
+  top_n: {
+    type: 'top_n',
+    title: 'Top N',
+    description: 'Keeps the first N rows of the table, or of each group: the largest or the smallest by a column or a formula, or the first rows in the current order. A tie at the limit is cut by the order of the input.',
+    inputs: ['in'],
+    outputs: ['out'],
+    settings: [
+      s('n', 'number', true, 'How many rows to keep, a whole number from 1.', { bindable: true }),
+      s('order', 'choice', false, 'largest or smallest by the "by" value, or first (the first rows as they are, "by" is not used).', { default: 'largest', allowed: ['largest', 'smallest', 'first'], bindable: true }),
+      s('by', 'object', false, 'What the order uses: {"column": "name"} or {"expression": "formula"}. Required unless "order" is first.', { default: 'none' }),
+      s('groupBy', 'list', false, 'Columns that make the groups: N rows are kept in each group.', { default: 'no group (the whole table)' }),
+    ],
+    example: { n: 3, order: 'largest', by: { column: 'hours' }, groupBy: ['department'] },
+  },
+  split_column: {
+    type: 'split_column',
+    title: 'Split column',
+    description: 'Cuts a text column into several new columns at a comma, a semicolon, a space, a tab, a given text, or at the first or last space.',
+    inputs: ['in'],
+    outputs: ['out'],
+    settings: [
+      s('column', 'text', true, 'The text column to split.'),
+      s('cut', 'choice', false, 'Where to cut.', { default: 'space', allowed: ['comma', 'semicolon', 'space', 'tab', 'text', 'first_space', 'last_space'], bindable: true }),
+      s('separator', 'text', false, 'The text to cut at. Needed when "cut" is text.', { default: 'none', bindable: true }),
+      s('names', 'list', true, 'The names of the new columns, in order, at least one and at most 100, each once. Their number is the number of parts.'),
+      s('rest', 'choice', false, 'What happens to the parts after the last name: last keeps them in the last column, drop leaves them out.', { default: 'last', allowed: ['last', 'drop'], bindable: true }),
+      s('trim', 'boolean', false, 'Remove spaces at both ends of each part.', { default: 'true', bindable: true }),
+      s('keepOriginal', 'boolean', false, 'Keep the column that is split.', { default: 'false', bindable: true }),
+    ],
+    example: { column: 'Full name', cut: 'last_space', names: ['first_name', 'last_name'], trim: true, keepOriginal: false },
+  },
+  clean_text: {
+    type: 'clean_text',
+    title: 'Clean text',
+    description: 'Cleans the text of some columns: spaces, characters that do not print, accents and letter case. A text that becomes empty is blank.',
+    inputs: ['in'],
+    outputs: ['out'],
+    settings: [
+      s('columns', 'list', true, 'The text columns to clean. At least one.'),
+      s('trim', 'boolean', false, 'Remove spaces at both ends.', { default: 'true', bindable: true }),
+      s('collapse', 'boolean', false, 'Turn runs of spaces into one space.', { default: 'true', bindable: true }),
+      s('nonPrinting', 'boolean', false, 'Turn line breaks, tabs and non-breaking spaces into a space and remove characters that do not print.', { default: 'false', bindable: true }),
+      s('removeMarks', 'boolean', false, 'Remove accents from letters (also the stroke of d).', { default: 'false', bindable: true }),
+      s('caseMode', 'choice', false, 'The letter case.', { default: 'keep', allowed: ['keep', 'upper', 'lower', 'proper'], bindable: true }),
+      s('target', 'choice', false, 'replace writes the result into the same columns; suffix writes new columns named with the suffix.', { default: 'replace', allowed: ['replace', 'suffix'], bindable: true }),
+      s('suffix', 'text', false, 'The text added to the name of each new column. Needed when "target" is suffix.', { default: '_clean', bindable: true }),
+    ],
+    example: { columns: ['Full name'], trim: true, collapse: true, caseMode: 'proper', target: 'replace' },
+  },
+  check: {
+    type: 'check',
+    title: 'Check',
+    description:
+      'Tests every row against rules. "ok" holds the rows that pass every rule. "errors" holds the columns of the input plus Rule and Message, one row for each rule that a row fails. The input must not already have a column named Rule or Message.',
+    inputs: ['in'],
+    outputs: ['ok', 'errors'],
+    settings: [
+      s('rules', 'list', true, 'At least one rule: {"name": "short name", "condition": "formula that is true when the row is fine", "message": "what is wrong with a row that fails"}. Names are different. A blank condition counts as a fail.'),
+      s('stop', 'boolean', false, 'Stop the run when a rule fails, instead of a warning with the counts.', { default: 'false', bindable: true }),
+    ],
+    example: { rules: [{ name: 'Hours are positive', condition: '[hours] > 0', message: 'Hours must be more than zero.' }], stop: false },
+  },
+  compare: {
+    type: 'compare',
+    title: 'Compare',
+    description:
+      'Compares a new table with an old one by key. "added" holds the rows of the new table whose key the old one lacks, "removed" the rows of the old table whose key the new one lacks, and "changed" the keys that are in both with a different value, with Changed columns and, for each compared column, the new value and the old value (the name plus " (old)"). A key that repeats in a table stops the run.',
+    inputs: ['new', 'old'],
+    outputs: ['added', 'removed', 'changed'],
+    settings: [
+      s('keys', 'list', true, 'The key columns, at least one: a list of {"new": "column of the new table", "old": "column of the old table"}.'),
+      s('compare', 'list', false, 'The columns to compare, by name.', { default: 'every column that both tables have, except the keys' }),
+    ],
+    example: { keys: [{ new: 'employee_id', old: 'employee_id' }], compare: ['hours'] },
+  },
+  column_list: {
+    type: 'column_list',
+    title: 'List columns',
+    description: 'Gives one row for each column of its input, with Position (from 1) and Column name. It reads the names of the columns, not the rows, so an input with no rows still lists its columns.',
+    inputs: ['in'],
+    outputs: ['out'],
+    settings: [],
+    example: {},
+  },
 };
-
-/** The nine types that T13.9 documents. Until then the tests skip exactly these. */
-export const NOT_YET_DOCUMENTED: readonly NodeType[] = ['sql', 'sort', 'dedupe', 'top_n', 'split_column', 'clean_text', 'check', 'compare', 'column_list'];
