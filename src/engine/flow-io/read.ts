@@ -9,6 +9,7 @@ import type { FlowDefinition, FlowNode, NodeType } from '../flow/types';
 import { NODE_TYPES } from '../flow/types';
 import { validateFlow } from '../flow/validate';
 import { checkOutputNodes, parseOutputSettings } from '../nodes/output';
+import { referencedTables } from '../versions';
 import { SETTINGS_CHECKS } from './settings-checks';
 
 export const MAX_TEXT_BYTES = 2 * 1024 * 1024;
@@ -206,6 +207,8 @@ export function findFlowJson(rawText: string): FindResult {
 // ---- The checking stage (SPEC 20.3 points 4, 5 and 7) ----
 
 export const MAX_STEPS = 300;
+/** The line that each SQL step gets as a warning (SPEC 20.3 point 6). */
+export const SQL_WARNING = 'This step runs a query in your browser on the data of this flow only. Read it before you run the flow.';
 /** The size of a card on the canvas, for the layout of a step that has no position (the builder uses the same). */
 const CARD = { width: 240, height: 56 };
 
@@ -245,8 +248,27 @@ function checkable(raw: unknown[]): FlowNode[] {
   );
 }
 
+/** Warnings do not stop an import: a reference table that is named and missing, and each SQL step. In the order of the steps. */
+function warningsOf(definition: FlowDefinition, tableNames: readonly string[]): FlowReadWarning[] {
+  const known = new Set(tableNames);
+  const warnings: FlowReadWarning[] = [];
+  for (const node of definition.nodes) {
+    const step = { id: node.id, label: labelOf(node) };
+    // The names are compared as the Lookup, Pivot and Reference table steps compare them: exactly (`versions.ts`).
+    for (const table of referencedTables({ nodes: [node] })) {
+      if (!known.has(table)) {
+        warnings.push({
+          step,
+          message: `The reference table "${table}" does not exist in this app. The flow is imported, but it cannot run until a table with this name exists. Create the table, or change the name in the step.`,
+        });
+      }
+    }
+    if (node.type === 'sql') warnings.push({ step, message: SQL_WARNING });
+  }
+  return warnings;
+}
+
 export function readFlowText(text: string, context: ReadContext): ReadResult {
-  void context.refTableNames; // The warnings of T13.4 compare the table names.
   const found = findFlowJson(text);
   if (!found.ok) return { ok: false, errors: [found.error] };
   const value = found.value;
@@ -316,5 +338,5 @@ export function readFlowText(text: string, context: ReadContext): ReadResult {
     definition = { ...flow, nodes: flow.nodes.map((n) => (n.position === undefined && positions[n.id] ? { ...n, position: positions[n.id] } : n)) };
   }
   const name = typeof value.name === 'string' ? value.name.trim() : '';
-  return { ok: true, definition, name, warnings: [] };
+  return { ok: true, definition, name, warnings: warningsOf(definition, context.refTableNames) };
 }

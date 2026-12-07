@@ -17,6 +17,8 @@ for (const ds of DATASETS) {
     const flow = JSON.parse(readFileSync(TIMESHEET_FLOW, 'utf8'));
     const requests = watchRequests(page);
     const ran = await runDataset(page, flow, ds);
+    // Phase 13: the acceptance flow was exported, read and run, and the workbook below is the one of the flow that came back.
+    expect(ran.roundTrip).toBe('same');
     const workbook = ran.files.find((f) => f.name.endsWith('.xlsx'));
     expect(workbook, 'the flow wrote no xlsx file').toBeDefined();
 

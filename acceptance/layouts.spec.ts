@@ -41,7 +41,9 @@ async function run(page: Page, layout: Layout, overrides: Record<string, unknown
     edges: [{ source: 'in', target: 'out' }],
   };
   const base64 = Buffer.from(layout.file.bytes).toString('base64');
-  return page.evaluate((a) => window.runDataset(a), { flow, effectiveDate: '2026-09-30', files: { File: { name: layout.file.name, base64 } } });
+  const reply = await page.evaluate((a) => window.runDataset(a), { flow, effectiveDate: '2026-09-30', files: { File: { name: layout.file.name, base64 } } });
+  if (reply.ok) expect(reply.roundTrip, 'the reader of the import must accept this flow').toBe('same');
+  return reply;
 }
 
 /** The positions of the columns of the truth that have a name in the file: the ones that the flow lists in `expect`. */

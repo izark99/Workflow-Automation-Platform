@@ -103,6 +103,8 @@ export interface ExpectedSheet {
 /** Compares the workbook of the reply with the expected sheets, cell by cell. Dates are written as ISO texts in `rows`. */
 export function expectWorkbook(reply: RunReply, sheets: ExpectedSheet[]): void {
   if (!reply.ok) throw new Error(`The engine stopped (${reply.code}): ${reply.message}`);
+  // Phase 13: the flow that ran is the one that the export and the reader gave back.
+  expect(reply.roundTrip, 'the reader of the import must accept this flow').toBe('same');
   expect(reply.files.map((f) => f.name)).toEqual(['Result.xlsx']);
   const actual = readWorkbook(new Uint8Array(Buffer.from(reply.files[0]!.base64, 'base64')));
   const expected = readWorkbook(

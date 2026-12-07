@@ -3,7 +3,7 @@ import { NODE_TYPES } from '../flow/types';
 import type { FlowDefinition, FlowNode } from '../flow/types';
 import { sqlNode } from '../nodes/sql-node';
 import { EngineError } from '../types';
-import { MAX_STEPS, readFlowText } from './read';
+import { MAX_STEPS, readFlowText, SQL_WARNING } from './read';
 import { SETTINGS_CHECKS } from './settings-checks';
 
 const ctx = { refTableNames: [] as string[] };
@@ -168,5 +168,51 @@ describe('the registry of settings checks', () => {
       const real = await Promise.resolve(sqlNode.compile(stub as never)).then(() => undefined, (e: unknown) => (e instanceof EngineError ? e.message : String(e)));
       expect(mine).toBe(real);
     }
+  });
+});
+
+describe('readFlowText: warnings', () => {
+  const lookup = (table: string) =>
+    node('l', 'lookup_join', { source: { kind: 'reference', table }, keys: [{ left: 'A', right: 'A' }], bring: [{ column: 'B' }] }, { label: 'Get limits' });
+  const warnings = (text: string, names: string[]) => {
+    const r = readFlowText(text, { refTableNames: names });
+    if (!r.ok) throw new Error(JSON.stringify(r.errors));
+    return r.warnings;
+  };
+
+  it('warns about a reference table that is named and missing, with the step', () => {
+    const w = warnings(flow([input(), lookup('Limits')], [edge('in', 'l')]), ['Other']);
+    expect(w).toHaveLength(1);
+    expect(w[0]).toMatchObject({ step: { id: 'l', label: 'Get limits' } });
+    expect(w[0]!.message).toContain('"Limits"');
+  });
+  it('does not warn when the table exists, and compares the name exactly', () => {
+    const text = flow([input(), lookup('Limits')], [edge('in', 'l')]);
+    expect(warnings(text, ['Limits'])).toEqual([]);
+    expect(warnings(text, ['limits'])).toHaveLength(1);
+  });
+  it('checks the Pivot and Reference table steps too', () => {
+    const text = flow(
+      [
+        input(),
+        node('p', 'pivot', { aggregation: 'count', columnSource: 'A', columns: { from: 'reference', table: 'Codes', column: 'X' } }),
+        node('r', 'reference_table', { table: 'Rates' }),
+      ],
+      [edge('in', 'p')],
+    );
+    const w = warnings(text, []);
+    expect(w.map((x) => x.step?.id)).toEqual(['p', 'r']);
+  });
+  it('names each SQL step with the fixed line, in the order of the steps', () => {
+    const text = flow(
+      [input(), node('q1', 'sql', { sql: 'SELECT * FROM in1' }, { label: 'First query' }), node('q2', 'sql', { sql: 'SELECT 1 FROM in1' })],
+      [edge('in', 'q1'), edge('in', 'q2')],
+    );
+    const w = warnings(text, []);
+    expect(w).toEqual([
+      { step: { id: 'q1', label: 'First query' }, message: SQL_WARNING },
+      { step: { id: 'q2', label: 'q2' }, message: SQL_WARNING },
+    ]);
+    expect(SQL_WARNING).toBe('This step runs a query in your browser on the data of this flow only. Read it before you run the flow.');
   });
 });
