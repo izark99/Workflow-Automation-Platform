@@ -41,7 +41,7 @@ export function ImportSummaryBlock({ valid }: { valid: Extract<ImportState, { ki
   const t = useT();
   return (
     <section className={styles.summary} aria-label={t('flows.import.summaryTitle')}>
-      <h3 className={styles.summaryTitle}>{t('flows.import.summaryTitle')}</h3>
+      <h2 className={styles.summaryTitle}>{t('flows.import.summaryTitle')}</h2>
       <dl className={styles.facts}>
         <dt>{t('flows.import.summaryName')}</dt>
         <dd data-user-content>{valid.fileName === '' ? t('flows.import.summaryNoName') : valid.fileName}</dd>

@@ -278,6 +278,7 @@ const importFlowRoutes = (): RuleRoute[] => {
   return [
     state('no file', importDialog(null, async () => undefined)),
     state('a file with errors', importDialog({ name: 'bad.flow.json', text: errorsFor(3) }, (d) => d.getByRole('alert').waitFor())),
+    state('a file with 60 errors', importDialog({ name: 'sixty.flow.json', text: errorsFor(60) }, (d) => d.getByRole('alert').getByRole('listitem').nth(20).waitFor())),
     state('a file with 27 errors', importDialog({ name: 'many.flow.json', text: errorsFor(27) }, (d) => d.getByRole('alert').getByRole('listitem').nth(20).waitFor())),
     state(
       'a valid flow with warnings',
@@ -312,6 +313,7 @@ const aiDialog = (setup: (dialog: ReturnType<Page['locator']>, page: Page) => Pr
 };
 const AI_REQUEST = 'In the timesheet, keep the rows where Hours is more than 8 and give me an Excel file with those rows.';
 const aiCsv = { name: 'Timesheet.csv', mimeType: 'text/csv', buffer: Buffer.from('Employee,Hours,Day,Department\nAnn,9,D1,Sales\n') };
+const wideCsv = (n: number) => ({ name: `Wide ${n}.csv`, mimeType: 'text/csv', buffer: Buffer.from(`${Array.from({ length: 100 }, (_, i) => `Column ${n}-${i + 1}`).join(',')}\n${Array.from({ length: 100 }, () => '1').join(',')}\n`) });
 const aiFlow = (condition: string) => JSON.stringify({
   schemaVersion: 7,
   name: 'Long days',
@@ -368,6 +370,24 @@ const createWithAiRoutes = (): RuleRoute[] => {
       await d.getByRole('button', { name: 'Make the brief' }).click();
       await d.getByRole('button', { name: /^\W*Copy\W*$/ }).click();
       await d.getByRole('button', { name: /Copied/ }).waitFor();
+    })),
+    state('step 1, a long description and 5 files of 100 columns', aiDialog(async (d) => {
+      await d.getByRole('textbox', { name: 'What should the flow do?' }).fill(`${AI_REQUEST} `.repeat(40).slice(0, 4000));
+      for (let i = 1; i <= 5; i++) await d.locator('input[type=file]').setInputFiles(wideCsv(i));
+      await d.getByRole('article').nth(4).waitFor();
+    })),
+    state('step 2, a long brief', aiDialog(async (d) => {
+      await d.getByRole('textbox', { name: 'What should the flow do?' }).fill(`${AI_REQUEST} `.repeat(40).slice(0, 4000));
+      for (let i = 1; i <= 5; i++) await d.locator('input[type=file]').setInputFiles(wideCsv(i));
+      await d.getByRole('article').nth(4).waitFor();
+      await d.getByRole('button', { name: 'Make the brief' }).click();
+      await d.getByRole('textbox', { name: 'The brief for the AI' }).waitFor();
+    })),
+    state('step 3, an answer with 60 errors', aiDialog(async (d) => {
+      await toAnswer(d);
+      await d.getByRole('textbox', { name: 'The answer of the AI' }).fill(JSON.stringify({ schemaVersion: 7, name: 'Many', nodes: Array.from({ length: 60 }, (_, i) => ({ id: `n${i}`, type: 'top_n', label: `Top ${i + 1}`, settings: { n: 'many' } })), edges: [] }));
+      await d.getByRole('button', { name: 'Check the answer' }).click();
+      await d.getByRole('alert').getByRole('listitem').nth(20).waitFor();
     })),
     state('step 3, empty', aiDialog(async (d) => {
       await toAnswer(d);

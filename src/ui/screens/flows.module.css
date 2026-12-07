@@ -30,3 +30,10 @@
 .tableSlot {
   min-height: 200px;
 }
+
+/* The two entry points of the header stay together on the right (the header spreads its children). */
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}

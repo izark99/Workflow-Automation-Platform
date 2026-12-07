@@ -136,10 +136,10 @@ export function FlowsScreen() {
   return (
     <ScreenFrame breadcrumb={<span>{t('flows.screen.crumb')}</span>} title={t('flows.screen.title')} subtitle={me?.role === 'admin' ? `${t('flows.screen.subtitle')} ${t('flows.adminNote')}` : t('flows.screen.subtitle')}
       action={
-        <>
+        <div className={styles.headerActions}>
           <Button disabled={refs.loading} onClick={() => setCreatingWithAi(true)}>{t('flows.ai.button')}</Button>
           <Button disabled={refs.loading} onClick={() => setImporting(true)}>{t('flows.import.button')}</Button>
-        </>
+        </div>
       }
     >
       <div className={styles.toolbar}>

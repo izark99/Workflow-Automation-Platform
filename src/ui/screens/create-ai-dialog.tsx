@@ -136,11 +136,11 @@ export function CreateAiView(p: CreateAiViewProps) {
               error={problem === 'tooLong' ? t('common.pair', { a: t('flows.ai.request.tooLong'), b: t('flows.ai.request.tooLongNext', { max: MAX_REQUEST }) }) : undefined}
             />
             <div className={styles.contextTitle}>
-              <h3 className={styles.h3}>{t('flows.ai.context.title')}</h3>
+              <h2 className={styles.h3}>{t('flows.ai.context.title')}</h2>
               <InfoTip label={t('flows.ai.info.label')}>{t('flows.ai.info.body')}</InfoTip>
             </div>
             <section className={styles.group} aria-label={t('flows.ai.files.title')}>
-              <h4 className={styles.h4}>{t('flows.ai.files.title')}</h4>
+              <h3 className={styles.h4}>{t('flows.ai.files.title')}</h3>
               <p className={styles.text}>{t('flows.ai.files.text', { max: MAX_CONTEXT_FILES })}</p>
               {p.files.map((f) => {
                 const draft = p.headerDrafts[f.id] ?? String(f.headerRow);
@@ -210,7 +210,7 @@ export function CreateAiView(p: CreateAiViewProps) {
               </div>
             </section>
             <section className={styles.group} aria-label={t('flows.ai.tables.title')}>
-              <h4 className={styles.h4}>{t('flows.ai.tables.title')}</h4>
+              <h3 className={styles.h4}>{t('flows.ai.tables.title')}</h3>
               <p className={styles.text}>{t('flows.ai.tables.text')}</p>
               {p.tables.length === 0 ? (
                 <p className={styles.text}>{t('flows.ai.tables.empty')}</p>
@@ -242,7 +242,7 @@ export function CreateAiView(p: CreateAiViewProps) {
             <CopyField label={t('flows.ai.brief.title')} value={brief} downloadName={BRIEF_FILE_NAME} />
             {isLongBrief(Array.from(brief).length) ? <QuietWarning lines={[t('flows.ai.brief.long', { n: Array.from(brief).length.toLocaleString('en-US') })]} /> : null}
             <section className={styles.group} aria-label={t('flows.ai.has.title')}>
-              <h4 className={styles.h4}>{t('flows.ai.has.title')}</h4>
+              <h2 className={styles.h4}>{t('flows.ai.has.title')}</h2>
               <ul className={styles.has}>
                 {contents.map((line) => (
                   <li key={line.key}>{t(`flows.ai.has.${line.key}` as MessageKey, line.params)}</li>
@@ -283,11 +283,11 @@ export function CreateAiView(p: CreateAiViewProps) {
             {p.answerFileFailed ? <ErrorState what={t('flows.ai.answer.fileFailed')} next={t('flows.ai.answer.fileFailedNext')} /> : null}
             {p.answerState?.kind === 'errors' ? (
               <>
-                <ImportErrors errors={p.answerState.errors} what={t('flows.ai.answer.errorsTitle')} next={t('flows.ai.answer.errorsNext')} />
                 <div className={styles.answerBar}>
                   <Button onClick={p.onCopyErrors}>{p.errorsCopied ? t('common.copied') : t('flows.ai.answer.copyErrors')}</Button>
                 </div>
                 {p.errorsCopyFailed ? <span role="alert">{t('common.copyFailed')}</span> : null}
+                <ImportErrors errors={p.answerState.errors} what={t('flows.ai.answer.errorsTitle')} next={t('flows.ai.answer.errorsNext')} />
               </>
             ) : null}
             {valid ? (

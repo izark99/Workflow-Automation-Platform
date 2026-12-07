@@ -238,3 +238,19 @@ test('a file with the answer can be chosen, and a wrong answer saves no flow', a
   await expect(page).toHaveURL(/\/flows$/);
   expect(outside()).toEqual([]);
 });
+
+test('the two entry buttons sit together at the right of the header, and the answer buttons do not touch', async ({ page }) => {
+  await page.goto('/flows');
+  const ai = await page.getByRole('button', { name: 'Create with AI' }).boundingBox();
+  const imp = await page.getByRole('button', { name: 'Import flow' }).boundingBox();
+  expect(imp!.x - (ai!.x + ai!.width)).toBeLessThanOrEqual(16);
+  await toStep3(page);
+  const choose = await dialog(page).getByRole('button', { name: 'Choose a file with the answer' }).boundingBox();
+  const check = await dialog(page).getByRole('button', { name: 'Check the answer' }).boundingBox();
+  expect(check!.x - (choose!.x + choose!.width)).toBeGreaterThanOrEqual(8);
+  await answerBox(page).fill('not a flow');
+  await dialog(page).getByRole('button', { name: 'Check the answer' }).click();
+  const copy = await dialog(page).getByRole('button', { name: 'Copy the errors for the AI' }).boundingBox();
+  const errors = await dialog(page).getByRole('alert').boundingBox();
+  expect(copy!.y).toBeLessThan(errors!.y);
+});
