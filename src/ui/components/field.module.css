@@ -177,6 +177,13 @@
     box-shadow 300ms var(--ux-ease);
 }
 
+.textarea::placeholder {
+  color: var(--ux-ink-3);
+  opacity: 1;
+  /* A hint is not code: it keeps the text face even in a monospace area, so it reads as a hint and wraps. */
+  font: 400 15px/22px var(--family-sans);
+}
+
 .textarea:hover {
   border-color: var(--ux-ink-2);
 }
