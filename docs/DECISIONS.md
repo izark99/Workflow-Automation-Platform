@@ -1496,3 +1496,9 @@ Measured on `/dev/components` in Vietnamese at 1440 px, light theme, with `min-w
 
 - Of the 20 step modules, nine export a parse that needs no data (check, clean text, compare, remove duplicates, sort, split column, top N, SQL, and Output through `checkOutputNodes`), five keep a private `parse` (column mapping, group by, lookup / join, pivot, unpivot), five check inline inside `compile` (append, filter, formula column, input file, reference table), and List columns has no settings.
 - Asked and answered by Harold on 7 Dec 2026: the checks of the ten that have no exported parse are written again in `src/engine/flow-io/` (T13.3b), with the messages of the modules, and a parity test for each calls the real `compile` with a stub context and bad settings so that a change in the engine that is not followed here fails a test. The engine files are not edited, so the engine diff of the phase stays new files in `flow-io/`. Exporting the private functions and checking only with `validateFlow` were offered and not chosen.
+
+## D174 Phase 13: sizes and the one-primary rule in the Create with AI dialog
+
+- Pages build after Phase 13: the main file is 2,131,679 bytes (2,047,914 after Phase 12; limit 2,300,000) and `dist` is 3,557,656 bytes (3,470,084). The brief is 35,214 characters without a request or a file; the warning above 100,000 characters is unchanged. (Measured by the build.)
+- In step 3 "Check the answer" is a normal button and "Create draft flow" is the one primary button, because the UI rules allow one primary button in a dialog. The check can also be run by choosing a file. (Decided by the build; cosmetic and reversible.)
+

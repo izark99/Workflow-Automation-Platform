@@ -51,6 +51,11 @@ phase at a time.
   row), rows to ignore, and the columns that the file must have. "Analyze file" on the Test tab reads a sample file in the
   browser and proposes these settings with a confidence and a reason; nothing is applied until you press "Apply to the step".
 
-To put the app online, see `docs/DEPLOY.md` (a first deployment, "Upgrade an existing deployment", "Upgrade from Phase 4", "Upgrade from Phase 5", "Upgrade from Phase 6", "Upgrade from Phase 7", "Upgrade to Phase 8", "Upgrade to Phase 9", "Upgrade to Phase 10", "Upgrade to Phase 11" and "Upgrade to Phase 12").
+- Export and import of flows: "Export" on the Versions screen and in the builder menu writes `<name>-v<number>.flow.json`, the flow
+  definition itself. "Import flow" on the Flows screen reads such a file, lists every error with its step, and makes a new draft.
+- "Create with AI": describe the flow, add the column names of your files (never their rows), copy the brief to an AI of your
+  choice, paste the answer back, check it and create a draft. The app sends nothing anywhere.
+
+To put the app online, see `docs/DEPLOY.md` (a first deployment, "Upgrade an existing deployment", "Upgrade from Phase 4", "Upgrade from Phase 5", "Upgrade from Phase 6", "Upgrade from Phase 7", "Upgrade to Phase 8", "Upgrade to Phase 9", "Upgrade to Phase 10", "Upgrade to Phase 11", "Upgrade to Phase 12" and "Upgrade to Phase 13").
 
 All data in `testcase/` and `design/` is sample data made for testing.
