@@ -498,6 +498,33 @@ server part. A deployment that is on Phase 11 (migrations 1 to 21) needs only th
    buttons in a list are at least 56 px wide.
 8. **If something is wrong,** roll back the app in Cloudflare Pages. Flows saved as version 7 do not open in the older app until the app is back.
 
+## Upgrade to Phase 13
+
+Phase 13 adds export of a flow version to a file, import of a flow file, and "Create with AI". It has no server part. A deployment that
+is on Phase 12 (migrations 1 to 21) needs only the app.
+
+1. **There is no migration.** The database is the same (migrations 1 to 21). Do not run `npx supabase db push`.
+2. **There is no new function.** `admin-users` stays as it is.
+3. **A backup is not needed.** Nothing stored is rewritten when the app starts.
+4. **Deploy the app** (`npm run build:pages`). There is no new dependency. The main file is 2,131,679 bytes (2,047,914 before Phase 13; limit
+   2,300,000); the whole `dist` folder is 3,557,656 bytes (3,470,084 before).
+5. **What a flow file holds.** A file is the flow definition itself with the flow name: every step with its settings, the connections,
+   the parameters and the texts that people typed into the settings (for example a formula or an SQL query). It holds no input data. It
+   is as sensitive as the flow: share it as you would share the flow. Import always makes a new flow, a personal draft, version 1;
+   nothing is published by an import.
+6. **Nothing is sent anywhere.** Export, import and the brief for the AI all run in the browser. "Create with AI" does not call an AI: the
+   person copies the brief to an AI they choose and pastes the answer back. The brief holds the request, the names of the columns and
+   the names of reference tables the person ticked; it never holds a cell value. The brief is about 35,000 characters before the
+   person's request and the context are added, and the dialog warns above 100,000.
+7. **Limits of reading a file.** A text above 2 MB or a flow above 300 steps is refused with a message that says so. The file or the AI
+   answer is checked as a whole and all the errors are listed with their steps; nothing is saved when there is an error. A reference
+   table that the flow names and that does not exist is a warning: the draft is made and a run stops with the usual message.
+8. **Check it**: export a version from the Versions screen and from the builder menu; import the file in another browser profile and
+   compare the two flows and a run on the same file; paste a wrong answer in "Create with AI" and see the errors; in the browser's
+   network panel see that no request carries a file.
+9. **If something is wrong,** roll back the app in Cloudflare Pages. Nothing in the database depends on Phase 13. A flow made by an
+   import is an ordinary flow and stays.
+
 ## Limits
 
 - There is no sign-up and no email invitation. The admin creates accounts in the app (Admin, Users, Add user) with a
@@ -513,7 +540,8 @@ server part. A deployment that is on Phase 11 (migrations 1 to 21) needs only th
   breaks (D141).
 - Run history stores counts and ids only, never file content.
 - Backups and point-in-time recovery depend on your Supabase plan. Check what your plan offers before the data
-  matters. The app has no export of flows or reference tables.
+  matters. From Phase 13 the app exports a flow version to a file (Versions screen and the builder menu); it still has no export of
+  reference tables.
 - Parameter values and the texts that people type into a flow stay in the browser; the run history keeps counts only.
 - Sign-out after inactivity is checked in the browser. It removes the session from the browser, but the access token that
   Supabase issued stays valid until it expires, up to one hour later. A person who copied the token could use it for that

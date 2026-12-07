@@ -7,6 +7,7 @@ import type { FlowDefinition } from '../../engine/flow/types';
 import type { FlowRecord, FlowVersionRecord } from '../../store/types';
 import { PublishDialog } from '../builder/builder-dialogs';
 import { canEditFlow, publishBlockers, publishSummary } from '../builder/version-logic';
+import { downloadFlowFile } from '../flow-export';
 import { useLoad, useStore } from '../store-context';
 import { useT, errorText, formatDate } from '../i18n';
 import { todayIso } from './flows-logic';
@@ -102,6 +103,9 @@ export function VersionsScreen() {
               <ButtonLink size="sm" className={styles.mainAction} to={`/flows/${flow.id}/versions/${v.versionNo}`} aria-label={t('versions.actionLabel', { action: editDraft ? t('versions.edit') : t('versions.view'), n: v.versionNo })}>
                 {editDraft ? t('versions.edit') : t('versions.view')}
               </ButtonLink>
+              <Button size="sm" aria-label={t('versions.exportLabel', { n: v.versionNo })} onClick={() => toast(t('common.exported', { name: downloadFlowFile(flow.name, v.versionNo, v.definition) }))}>
+                {t('versions.export')}
+              </Button>
               {menu.length > 0 ? (
                 <Dropdown
                   compact

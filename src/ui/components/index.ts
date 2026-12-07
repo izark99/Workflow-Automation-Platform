@@ -14,6 +14,8 @@ export type { DatePickerProps } from './date-picker';
 export { Dropdown } from './dropdown';
 export type { DropdownOption, DropdownProps } from './dropdown';
 export { Checkbox, Switch } from './checkbox';
+export { CopyField } from './copy-field';
+export type { CopyFieldProps } from './copy-field';
 export type { CheckboxProps, SwitchProps } from './checkbox';
 export { Dialog } from './dialog';
 export { ErrorState } from './states';

@@ -24,6 +24,8 @@ export interface DatasetConfig {
 export interface RanOutput {
   files: { name: string; bytes: Uint8Array }[];
   resolved: unknown;
+  /** `same` when the flow that ran is the one that the export and the reader of the import gave back (Phase 13). */
+  roundTrip: 'same' | 'unreadable';
 }
 
 const b64 = (file: string) => readFileSync(file).toString('base64');
@@ -48,6 +50,7 @@ export async function runDataset(page: Page, flow: unknown, ds: DatasetConfig): 
   return {
     files: reply.files.map((f) => ({ name: f.name, bytes: new Uint8Array(Buffer.from(f.base64, 'base64')) })),
     resolved: reply.resolved,
+    roundTrip: reply.roundTrip,
   };
 }
 
