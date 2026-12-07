@@ -6,6 +6,7 @@ import type { ShellContext } from '../shell';
 import { useLoad, useStore } from '../store-context';
 import { translateMessage, useT, errorText } from '../i18n';
 import type { FlowRecord } from '../../store/types';
+import { CreateAiDialog } from './create-ai-dialog';
 import { ImportFlowDialog } from './import-flow-dialog';
 import { canDeleteFlow, canRunFlow, describeRange, describeSteps, filterFlows, todayIso, versionInEffect, versionToOpen } from './flows-logic';
 import type { ScopeFilter } from './flows-logic';
@@ -23,6 +24,7 @@ export function FlowsScreen() {
   const [toDelete, setToDelete] = useState<FlowRecord | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
+  const [creatingWithAi, setCreatingWithAi] = useState(false);
   // The names of the reference tables, so that the import can warn about a table that does not exist. A failure here only means no names.
   const refs = useLoad((s) => s.listRefTables());
   const today = todayIso();
@@ -133,7 +135,12 @@ export function FlowsScreen() {
 
   return (
     <ScreenFrame breadcrumb={<span>{t('flows.screen.crumb')}</span>} title={t('flows.screen.title')} subtitle={me?.role === 'admin' ? `${t('flows.screen.subtitle')} ${t('flows.adminNote')}` : t('flows.screen.subtitle')}
-      action={<Button disabled={refs.loading} onClick={() => setImporting(true)}>{t('flows.import.button')}</Button>}
+      action={
+        <>
+          <Button disabled={refs.loading} onClick={() => setCreatingWithAi(true)}>{t('flows.ai.button')}</Button>
+          <Button disabled={refs.loading} onClick={() => setImporting(true)}>{t('flows.import.button')}</Button>
+        </>
+      }
     >
       <div className={styles.toolbar}>
         <ChipGroup label={t('flows.filterLabel')}>
@@ -152,6 +159,7 @@ export function FlowsScreen() {
           {body}
         </div>
       </Card>
+      {creatingWithAi ? <CreateAiDialog refTables={refs.data ?? []} onClose={() => setCreatingWithAi(false)} /> : null}
       {importing ? <ImportFlowDialog refTableNames={(refs.data ?? []).map((r) => r.name)} onClose={() => setImporting(false)} /> : null}
       {toDelete ? (
         <Dialog

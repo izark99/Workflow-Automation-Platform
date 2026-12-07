@@ -302,6 +302,55 @@ const importFlowRoutes = (): RuleRoute[] => {
   ];
 };
 
+
+const aiDialog = (setup: (dialog: ReturnType<Page['locator']>, page: Page) => Promise<unknown>): RuleRoute['prepare'] => async (page) => {
+  await page.locator('tbody tr').first().waitFor();
+  await page.getByRole('button', { name: /Create with AI/ }).first().click();
+  const dialog = page.locator('[role="dialog"][aria-modal="true"]');
+  await dialog.waitFor();
+  await setup(dialog, page);
+};
+const AI_REQUEST = 'In the timesheet, keep the rows where Hours is more than 8 and give me an Excel file with those rows.';
+const aiCsv = { name: 'Timesheet.csv', mimeType: 'text/csv', buffer: Buffer.from('Employee,Hours,Day,Department\nAnn,9,D1,Sales\n') };
+const createWithAiRoutes = (): RuleRoute[] => {
+  const state = (name: string, prepare: RuleRoute['prepare']): RuleRoute => ({ path: '/flows', name: `/flows (create with AI: ${name})`, sidebar: true, table: true, prepare });
+  const typed = async (d: ReturnType<Page['locator']>) => d.getByRole('textbox', { name: 'What should the flow do?' }).fill(AI_REQUEST);
+  return [
+    state('step 1, empty', aiDialog(async () => undefined)),
+    state('step 1, a description, a file and a table', aiDialog(async (d) => {
+      await typed(d);
+      await d.locator('input[type=file]').setInputFiles(aiCsv);
+      await d.getByRole('article').waitFor();
+      await d.getByRole('checkbox', { name: /OT limits/ }).click();
+    })),
+    state('step 1, a description that is too long', aiDialog(async (d) => {
+      await d.getByRole('textbox', { name: 'What should the flow do?' }).fill('a'.repeat(4001));
+      await d.getByRole('alert').first().waitFor();
+    })),
+    state('step 1, a header row that is not a number', aiDialog(async (d) => {
+      await typed(d);
+      await d.locator('input[type=file]').setInputFiles(aiCsv);
+      await d.getByRole('article').waitFor();
+      await d.getByRole('article').getByRole('textbox', { name: 'Header row' }).fill('0');
+      await d.getByRole('alert').first().waitFor();
+    })),
+    state('step 2, the brief', aiDialog(async (d) => {
+      await typed(d);
+      await d.locator('input[type=file]').setInputFiles(aiCsv);
+      await d.getByRole('article').waitFor();
+      await d.getByRole('button', { name: 'Make the brief' }).click();
+      await d.getByRole('textbox', { name: 'The brief for the AI' }).waitFor();
+    })),
+    state('step 2, copied', aiDialog(async (d, page) => {
+      await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+      await typed(d);
+      await d.getByRole('button', { name: 'Make the brief' }).click();
+      await d.getByRole('button', { name: /^\W*Copy\W*$/ }).click();
+      await d.getByRole('button', { name: /Copied/ }).waitFor();
+    })),
+  ];
+};
+
 export const ROUTES: RuleRoute[] = [
   // The sign-in screen has no sidebar and no page header. It is shown instead of any route when nobody is signed in.
   { path: '/flows', name: 'sign-in screen', sidebar: false, nav: false, before: withSignIn },
@@ -1453,4 +1502,5 @@ export const ROUTES: RuleRoute[] = [
   },
   // Phase 13 (T13.7): the dialog "Import a flow" in each of its states. The steps match the names by a pattern, so the pseudo-locale check also runs.
   ...importFlowRoutes(),
+  ...createWithAiRoutes(),
 ];

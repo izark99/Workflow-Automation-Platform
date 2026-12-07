@@ -1,0 +1,170 @@
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-height: calc(100vh - 220px);
+  overflow-y: auto;
+  padding: 2px 4px 2px 0;
+  color: var(--ux-ink);
+}
+
+.steps {
+  display: flex;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ux-ink-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.step[data-state='current'] {
+  color: var(--ux-ink);
+  font-weight: 700;
+}
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--ux-ink-3);
+  border-radius: var(--radius-full);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.step[data-state='current'] .mark {
+  border-color: var(--ux-accent);
+  background: var(--ux-accent);
+  color: var(--ux-accent-ink);
+}
+
+.step[data-state='done'] .mark {
+  border-color: var(--ux-ink-2);
+}
+
+.contextTitle {
+  display: flex;
+  align-items: center;
+}
+
+.h3 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 700;
+}
+
+.h4 {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 700;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ux-ink-2);
+}
+
+.small {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ux-ink-2);
+}
+
+.file {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--ux-surface-2);
+}
+
+.fileHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.fileName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.fileFields {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.dropdown {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.tables {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tables li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tableName {
+  font-weight: 600;
+}
+
+.tableNote {
+  padding-left: var(--space-6);
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ux-ink-2);
+  overflow-wrap: anywhere;
+}
+
+.has {
+  margin: 0;
+  padding-left: var(--space-5);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+/* The columns are separate chips that are pressed or not, so they are not in a ChipGroup (its one sliding pill would hide the others). */
+.chipRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
