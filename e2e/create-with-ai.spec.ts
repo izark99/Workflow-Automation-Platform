@@ -172,10 +172,24 @@ async function toStep3(page: Page) {
   await expect(dialog(page).getByRole('button', { name: 'Check the answer' })).toBeDisabled();
 }
 
-test('an answer with an introduction and a fenced block is checked, created as a draft, built and run', async ({ page }) => {
+test('an answer with an introduction and a fenced block is checked, created as a draft, built and run', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   const outside = watchRequests(page);
   await page.clock.setFixedTime(new Date('2026-11-17T09:00:00+07:00'));
-  await toStep3(page);
+  // The whole journey is under the watcher, including the step where the cells of a file enter the browser (the context file),
+  // the reference table, Copy and Download of the brief.
+  await open(page);
+  await describe(page);
+  await addCsv(page);
+  await dialog(page).getByRole('checkbox', { name: /OT limits/ }).click();
+  await dialog(page).getByRole('button', { name: 'Make the brief' }).click();
+  expect(await briefBox(page).inputValue()).not.toContain(SENTINEL);
+  await dialog(page).getByRole('button', { name: 'Copy', exact: true }).click();
+  await expect(dialog(page).getByRole('button', { name: 'Copied' })).toBeVisible();
+  const [brief] = await Promise.all([page.waitForEvent('download'), dialog(page).getByRole('button', { name: 'Download as file' }).click()]);
+  expect(brief.suggestedFilename()).toBe('flow-brief.md');
+  await dialog(page).getByRole('button', { name: 'I have the answer' }).click();
+  await expect(answerBox(page)).toBeVisible();
   const fenced = `Here is the flow you asked for:\n\n\`\`\`json\n${JSON.stringify(ANSWER_FLOW, null, 2)}\n\`\`\`\n\nCheck the column names.`;
   await answerBox(page).fill(fenced);
   await dialog(page).getByRole('button', { name: 'Check the answer' }).click();
@@ -228,6 +242,9 @@ test('a plain json answer is checked too, and a wrong answer lists errors with s
 
 test('a file with the answer can be chosen, and a wrong answer saves no flow', async ({ page }) => {
   const outside = watchRequests(page);
+  await page.goto('/flows');
+  await page.locator('tbody tr').first().waitFor();
+  const rows = await page.locator('tbody tr').count();
   await toStep3(page);
   await dialog(page).locator('input[type=file]').setInputFiles({ name: 'answer.md', mimeType: 'text/markdown', buffer: Buffer.from(`Sure.\n\n\`\`\`json\n${JSON.stringify({ ...ANSWER_FLOW, nodes: [] })}\n\`\`\``) });
   await expect(dialog(page).getByRole('alert')).toContainText('This answer cannot be used yet.');
@@ -236,6 +253,7 @@ test('a file with the answer can be chosen, and a wrong answer saves no flow', a
   await page.keyboard.press('Escape');
   await expect(dialog(page)).toBeHidden();
   await expect(page).toHaveURL(/\/flows$/);
+  await expect(page.locator('tbody tr')).toHaveCount(rows); // a wrong answer saved no flow
   expect(outside()).toEqual([]);
 });
 

@@ -33,7 +33,7 @@ export function StepIndicator({ current }: { current: 1 | 2 | 3 }) {
             <span className={styles.mark} aria-hidden="true">
               {state === 'done' ? <Icon name="check" size={16} /> : n}
             </span>
-            <span className={styles.stepName}>{t(key)}</span>
+            <span>{t(key)}</span>
           </li>
         );
       })}

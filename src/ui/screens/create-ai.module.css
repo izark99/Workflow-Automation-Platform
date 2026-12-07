@@ -174,3 +174,10 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+
+.ok {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ux-ink);
+}
