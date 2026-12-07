@@ -1805,5 +1805,6 @@ export const vi: Record<MessageKey, string> = {
   'flows.ai.has.examples': 'Ba ví dụ về một luồng hoàn chỉnh',
   'flows.ai.has.noRows': 'Không có dòng dữ liệu',
   'dev.demo.copyField': 'Ô sao chép',
+  'dev.demo.stepIndicator': 'Chỉ báo các bước',
   'dev.demo.copyFieldText': 'Văn bản mà AI đọc. Nó chỉ nằm trên trang này.',
 };

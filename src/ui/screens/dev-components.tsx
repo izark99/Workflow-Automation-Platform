@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { StepIndicator } from './create-ai-dialog';
 import { Badge, Button, CopyField, Icon, Card, Checkbox, Chip, ChipGroup, QuietWarning, Switch, DatePicker, Dialog, Dropdown, EmptyState, ErrorState, Field, InfoTip, PageHeader, PreviewTable, ProgressBar, SearchField, SkeletonTable, Tabs, ToastProvider, useToast } from '../components';
 import { useT } from '../i18n';
 import { ParameterControl } from '../builder/parameter-control/parameter-control';
@@ -187,6 +188,9 @@ function Content() {
         </Card>
         <Card title={t('dev.demo.copyField')}>
           <CopyField label={t('dev.demo.copyField')} value={t('dev.demo.copyFieldText')} downloadName="demo.md" rows={3} />
+        </Card>
+        <Card title={t('dev.demo.stepIndicator')}>
+          <StepIndicator current={2} />
         </Card>
         <Card title={t('dev.datePicker')}>
           <div className={styles.popovers} style={{ minHeight: 360 }}>

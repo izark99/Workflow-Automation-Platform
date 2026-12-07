@@ -1856,6 +1856,7 @@ export const en = {
   'flows.ai.has.examples': 'Three examples of a finished flow',
   'flows.ai.has.noRows': 'No data rows',
   'dev.demo.copyField': 'Copy field',
+  'dev.demo.stepIndicator': 'Step indicator',
   'dev.demo.copyFieldText': 'The text that the AI reads. It stays on this page.',
 } as const;
 

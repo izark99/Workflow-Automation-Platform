@@ -1544,6 +1544,29 @@ export const ROUTES: RuleRoute[] = [
       await page.getByRole('dialog', { name: 'Delete HR Analytics?' }).waitFor();
     },
   },
+  // Phase 13 (T13.16): the entry points. The Flows screen in its empty state (the two buttons with no flows), and the builder with the menu "More" open (Export version).
+  {
+    path: '/flows',
+    name: '/flows (empty state, with Import flow and Create with AI)',
+    sidebar: true,
+    before: async (page) => {
+      const s = seedSnapshot();
+      s.flows = [];
+      await page.addInitScript((json) => localStorage.setItem('dfw.seed', json), JSON.stringify(s));
+    },
+    prepare: async (page) => {
+      await page.locator('[class*="_empty_"]').first().waitFor();
+    },
+  },
+  {
+    path: '/flows/flow-timesheet/versions/4',
+    name: '/flows/flow-timesheet/versions/4 (header menu open)',
+    sidebar: false,
+    prepare: async (page) => {
+      await page.getByRole('banner').getByRole('button', { name: /^\W*More\W*$/ }).click();
+      await page.getByRole('option').first().waitFor();
+    },
+  },
   // Phase 13 (T13.7): the dialog "Import a flow" in each of its states. The steps match the names by a pattern, so the pseudo-locale check also runs.
   ...importFlowRoutes(),
   ...createWithAiRoutes(),
