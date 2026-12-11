@@ -1,4 +1,4 @@
-import { useMemo, useReducer, useRef, useState } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { CanvasWarning } from '../../../engine/output/print/canvas/place';
 import type { PrintLanguage } from '../../../engine/output/print/language';
@@ -187,6 +187,15 @@ export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames,
       duplicate();
     }
   };
+  // A button that was just used can become disabled (Undo at the start of the history), and the focus then falls to the page behind the popup: the shortcuts
+  // must still work, so a key that has no target but the page is handled as if it came from the popup.
+  useEffect(() => {
+    const lost = (e: KeyboardEvent): void => {
+      if (e.target === document.body) onKeys(e as unknown as React.KeyboardEvent<HTMLDivElement>);
+    };
+    document.addEventListener('keydown', lost);
+    return () => document.removeEventListener('keydown', lost);
+  });
   const startEdit = (id: string): void => {
     cancelled.current = false;
     setSelected(id);
