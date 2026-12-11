@@ -629,7 +629,7 @@ Rules, docs and review
 - [x] T15.22 Run the full `npm run test:ui-rules` in the background and fix what it finds.
 - [x] T15.23 `docs/UI_AUDIT_P15.md`: the review of the popup in both themes and in Vietnamese (a page with 30 objects, a long text, an image on the table, the page in A3 landscape at zoom 400%).
 - [x] T15.24 The findings of T15.23: none left as a task. Findings 1 to 3 were fixed in T15.23 (a few lines each, with tests); 4 to 6 match limits accepted in earlier reviews (`docs/UI_AUDIT_P15.md`).
-- [ ] T15.25 `git diff main -- src/store supabase flows` is empty, `git status --porcelain testcase` is empty, and `git diff main --stat -- src/engine` lists only files in `src/engine/output/print/` and the check of `print.canvas`, with their tests.
+- [x] T15.25 `git diff main -- src/store supabase flows` is empty, `git status --porcelain testcase` is empty, and `git diff main --stat -- src/engine` lists only files in `src/engine/output/print/` and the check of `print.canvas`, with their tests.
 - [ ] T15.26 Final run: `npm ci`, then `npm run gates` (seven gates), then `npm run test:acceptance:pages`; check the diff conditions of T15.25 and the full UI rules; set `STATUS: COMPLETE` only if all pass. Consult the advisor before the last tick if one is enabled; if none is, say so in the log.
 
 ## Needs Harold
@@ -756,6 +756,10 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 
 ## Log
 
+### 2026-12-11 T15.25 The diff conditions
+Checked against `main`: `git diff main -- src/store supabase flows` is empty; `git status --porcelain testcase` is empty; `git diff main --stat -- e2e/canvas-drag.spec.ts` is empty (unchanged). `git diff main --name-only -- src/engine` lists 20 files in `src/engine/output/print/` and 8 files for the new setting `print.canvas` and schemaVersion 8, which Harold allowed in D190: `flow/steps-version.ts`, `flow/types.ts`, `flow/validate.ts`, `messages.ts` and the tests `flow/canvas-version.test.ts`, `flow/parameters.test.ts`, `flow/validate.test.ts`, `nodes/output-sheets.test.ts` (the last three only name the versions). No other file of `src/engine/` changed.
+Gates run: none (checks of the diff).
+
 ### 2026-12-11 T15.23 and T15.24 UI audit of the editor
 Changed: `docs/UI_AUDIT_P15.md` (screenshots in both themes, Vietnamese, 30 objects, a long text, an image on the table, A3 landscape at 400 %); fixes: the sample cells showed the key `builder.printEditor.sample` (missing catalog key, now `sampleCell` in en and vi, with an e2e test), the token menu had an empty button (now one button "Insert a token"; the first try broke the axe rule "label-content-name-mismatch" and was corrected), a dead refusal code `tooBig` removed. No finding is left as a task, so T15.24 is ticked with that note.
 Gates run: check PASS (3100 tests); e2e print-editor (30) PASS; ui-rules routes "print editor" 450 passed in 3 projects.
@@ -787,7 +791,7 @@ Gates run: check PASS (3099 tests); e2e print- (65 tests, includes print-preview
 ### 2026-12-11 T15.16 Apply and save
 Changed: `forms/print-logic.ts` (`hasCanvas`, `applyCanvas`: the canvas is set and the header lines, the date line and the signers are emptied; `resetCanvas`: back to the Phase 9 defaults, page setup kept) and tests, `editor-dialog.tsx` (Apply stores the objects with the places that the plan gave them and the texts as typed, with their tokens; only a layout that `checkCanvas` accepts; the reason shows when it does not; Apply is off when nothing changed, except for a layout of the group, which can be applied as it is), `forms/print-group.tsx` ("Edited in the layout editor", "Reset layout" with a confirm dialog; the header lines, the signatures and the switches for page numbers and the repeated header row go or are off for a canvas layout), `settings-panel.tsx` (`withCanvasVersion` in both paths that apply settings, so a canvas layout is schemaVersion 8), catalog en and vi, `e2e/print-editor-apply.spec.ts` (3 journeys: a Phase 9 layout opens as objects, Apply, Save draft, reload, the same objects; Reset layout; a parameter token in the text survives). Found while testing: the first version of Apply took the texts from the plan, which had its tokens replaced; fixed, and the test holds it.
 Gates run: check PASS (3098 tests); e2e print-editor, print-editor-apply, print-layout, print-parameters, forms PASS.
-Next: T15.25.
+Next: T15.26.
 
 ### 2026-12-11 T15.15 Images in the popup
 Changed: `print-editor/image-file.ts` and test (type by the first bytes, png and jpg size from the header, base64 in pieces, the refusals: over 200 KB with its size, SVG, another type, unreadable header, a fourth image; the placed size and the kept shape), `editor-ops.ts` (`addImage` at a cell, off the table row), `properties-panel.tsx` (alternative text, keep the shape, offset and size in exact pixels, the note that the picture is stored in the flow), `editor-dialog.tsx` (the Image button and its file field, a file dropped on the page lands at the cell of the drop, the alert with what to do), catalog en and vi, `e2e/print-editor.spec.ts` (journeys 13 to 15: add, exact size, refusals, drop, a fourth image). A field of pixels ignores an empty text, so the last digit cannot be erased: type the new number over it. Images resize by their size fields, not by the handles. The limit of 10 images in the flow is checked by the flow check (T15.2), not in the popup.
