@@ -556,6 +556,7 @@ export const en = {
   'builder.printEditor.pageArea': 'Layout page',
   'builder.printEditor.sampleNote': 'The page is drawn with sample rows. Run the flow to see the layout with real rows.',
   'builder.printEditor.sampleColumn': 'Column {n}',
+  'builder.printEditor.sampleCell': 'Sample',
   'builder.printEditor.apply.problem': 'The layout cannot be applied: {problem}',
   'builder.printEditor.edited': 'Edited in the layout editor',
   'builder.printEditor.editedHint': 'The header lines, the date line, the signatures, the page numbers and the repeated header row are in the layout. Open the editor to change them.',

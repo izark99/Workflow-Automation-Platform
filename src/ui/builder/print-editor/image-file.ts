@@ -9,7 +9,6 @@ export type ImageRefusal =
   | { code: 'svg' }
   | { code: 'wrongType' }
   | { code: 'unreadable' }
-  | { code: 'tooBig'; width: number; height: number; max: number }
   | { code: 'tooMany'; max: number };
 
 export interface ReadImage {

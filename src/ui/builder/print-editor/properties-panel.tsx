@@ -46,9 +46,9 @@ export function PropertiesPanel({ canvas, selected, tableColumns, onChange }: Pr
             <>
               <TextAreaField label={t('builder.printEditor.props.text')} rows={3} maxLength={MAX_LINE_LENGTH} value={o.text} userContent onChange={(e) => onChange(patchObject(canvas, o.id, { text: e.target.value }), `text:${o.id}`)} />
               <div>
-                <span className={styles.label}>{t('builder.printEditor.props.token')}</span>
                 <Dropdown
                   label={t('builder.printEditor.props.token')}
+                  buttonLabel={t('builder.printEditor.props.token')}
                   options={TOKEN_MENU.map((k) => ({ value: k, label: k === 'param' ? t('builder.printEditor.tokenNames.param', { token: '{param:key}' }) : `{${k}}` }))}
                   value=""
                   width="100%"

@@ -38,6 +38,13 @@ test.describe('Print layout editor popup', () => {
     await expect(dialog.getByRole('button', { name: 'Apply' })).toBeEnabled();
   });
 
+  test('the sample rows read "Sample n", never a key of the catalog (UI audit P15, finding 1)', async ({ page }) => {
+    const dialog = await openEditor(page);
+    const paper = dialog.locator('[data-drawing="print-editor-page"]');
+    await expect(paper).toContainText('Sample 1');
+    await expect(paper).not.toContainText('builder.');
+  });
+
   test('Show grid adds the grid lines and Show all pages keeps the page', async ({ page }) => {
     const dialog = await openEditor(page);
     expect(await dialog.locator('[data-grid]').count()).toBe(0);

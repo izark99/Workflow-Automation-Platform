@@ -549,6 +549,7 @@ export const vi: Record<MessageKey, string> = {
   'builder.printEditor.pageArea': 'Trang bố cục',
   'builder.printEditor.sampleNote': 'Trang được vẽ với các dòng mẫu. Hãy chạy luồng để xem bố cục với dòng thật.',
   'builder.printEditor.sampleColumn': 'Cột {n}',
+  'builder.printEditor.sampleCell': 'Mẫu',
   'builder.printEditor.apply.problem': 'Không áp dụng được bố cục: {problem}',
   'builder.printEditor.edited': 'Được sửa trong trình sửa bố cục',
   'builder.printEditor.editedHint': 'Các dòng đầu trang, dòng ngày, chữ ký, số trang và dòng tiêu đề lặp lại nằm trong bố cục. Hãy mở trình sửa để thay đổi.',

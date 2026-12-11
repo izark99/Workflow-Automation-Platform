@@ -83,7 +83,7 @@ export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames,
   const [grid, setGrid] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const opened = useMemo(() => openCanvas(storedCanvas, print, Math.max(1, columnNames.length)), [storedCanvas, print, columnNames.length]);
-  const table = useMemo(() => sampleTable(columnNames, t('builder.printEditor.sample' as MessageKey)), [columnNames, t]);
+  const table = useMemo(() => sampleTable(columnNames, t('builder.printEditor.sampleCell')), [columnNames, t]);
   const [hist, dispatch] = useReducer(reduce, opened.canvas, startHistory);
   const canvas = hist.present;
   const [initial] = useState(() => JSON.stringify(opened.canvas));
