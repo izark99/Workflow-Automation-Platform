@@ -624,7 +624,7 @@ The popup (SPEC 22.1)
 - [x] T15.19 Performance and size: a layout with 40 objects and a table of 20,000 rows opens and drags within the budgets; the Pages build size stays below its limit (record in `docs/DECISIONS.md`); ExcelJS is still loaded only for a sheet with a layout.
 
 Rules, docs and review
-- [ ] T15.20 Docs: `docs/DEPLOY.md` ("Upgrade to Phase 15": no migration, the app only, that an image is stored in the flow definition and what the limits are, how to check it), the sentence in "Limits", `README.md`, `docs/DESIGN.md` (the popup, the page surface, the handles, the guides, the properties panel), `docs/PRINT_EDITOR_PERF.md`, and `CLAUDE.md`.
+- [x] T15.20 Docs: `docs/DEPLOY.md` ("Upgrade to Phase 15": no migration, the app only, that an image is stored in the flow definition and what the limits are, how to check it), the sentence in "Limits", `README.md`, `docs/DESIGN.md` (the popup, the page surface, the handles, the guides, the properties panel), `docs/PRINT_EDITOR_PERF.md`, and `CLAUDE.md`.
 - [ ] T15.21 The sweep of the rules: every state of the popup (empty, many objects, an object selected, a warning, all pages shown, the image error, the cancel prompt) and the group Print layout, in light 1280 and 1440 and dark 1440, with the pseudo-locale; `/dev/components` for any new component.
 - [ ] T15.22 Run the full `npm run test:ui-rules` in the background and fix what it finds.
 - [ ] T15.23 `docs/UI_AUDIT_P15.md`: the review of the popup in both themes and in Vietnamese (a page with 30 objects, a long text, an image on the table, the page in A3 landscape at zoom 400%).
@@ -756,6 +756,10 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 
 ## Log
 
+### 2026-12-11 T15.20 Docs
+Changed: `docs/DEPLOY.md` ("Upgrade to Phase 15", the limits sentence), `README.md`, `docs/DESIGN.md` (the whole section of the popup, replacing the T15.8 stub), `CLAUDE.md` (the files of the editor), `docs/DECISIONS.md` (D193). `docs/PRINT_EDITOR_PERF.md` was finished by T15.19. Text only.
+Gates run: check PASS (3100 tests).
+
 ### 2026-12-11 T15.19 Performance and size
 Changed: `plan-canvas.ts` (`previewPages` reads only the items of the rows of a page: 38,457 ms to 72 ms for 20,001 pages, same pages), `plan-canvas.test.ts` (40 objects over 20,000 rows), `e2e/print-editor-drag.spec.ts` (40 objects drag: median 16.0 ms against 25 ms; no ExcelJS request while the editor is used), `docs/PRINT_EDITOR_PERF.md`, D192. `npm run build:pages` passes: main file 2,238,841 bytes of 2,300,000; ExcelJS is not loaded at start.
 Gates run: check PASS (3100 tests); e2e print-preview, print-zoom, print-editor (52) PASS; build:pages PASS.
@@ -771,7 +775,7 @@ Gates run: check PASS (3099 tests); e2e print- (65 tests, includes print-preview
 ### 2026-12-11 T15.16 Apply and save
 Changed: `forms/print-logic.ts` (`hasCanvas`, `applyCanvas`: the canvas is set and the header lines, the date line and the signers are emptied; `resetCanvas`: back to the Phase 9 defaults, page setup kept) and tests, `editor-dialog.tsx` (Apply stores the objects with the places that the plan gave them and the texts as typed, with their tokens; only a layout that `checkCanvas` accepts; the reason shows when it does not; Apply is off when nothing changed, except for a layout of the group, which can be applied as it is), `forms/print-group.tsx` ("Edited in the layout editor", "Reset layout" with a confirm dialog; the header lines, the signatures and the switches for page numbers and the repeated header row go or are off for a canvas layout), `settings-panel.tsx` (`withCanvasVersion` in both paths that apply settings, so a canvas layout is schemaVersion 8), catalog en and vi, `e2e/print-editor-apply.spec.ts` (3 journeys: a Phase 9 layout opens as objects, Apply, Save draft, reload, the same objects; Reset layout; a parameter token in the text survives). Found while testing: the first version of Apply took the texts from the plan, which had its tokens replaced; fixed, and the test holds it.
 Gates run: check PASS (3098 tests); e2e print-editor, print-editor-apply, print-layout, print-parameters, forms PASS.
-Next: T15.20.
+Next: T15.21.
 
 ### 2026-12-11 T15.15 Images in the popup
 Changed: `print-editor/image-file.ts` and test (type by the first bytes, png and jpg size from the header, base64 in pieces, the refusals: over 200 KB with its size, SVG, another type, unreadable header, a fourth image; the placed size and the kept shape), `editor-ops.ts` (`addImage` at a cell, off the table row), `properties-panel.tsx` (alternative text, keep the shape, offset and size in exact pixels, the note that the picture is stored in the flow), `editor-dialog.tsx` (the Image button and its file field, a file dropped on the page lands at the cell of the drop, the alert with what to do), catalog en and vi, `e2e/print-editor.spec.ts` (journeys 13 to 15: add, exact size, refusals, drop, a fourth image). A field of pixels ignores an empty text, so the last digit cannot be erased: type the new number over it. Images resize by their size fields, not by the handles. The limit of 10 images in the flow is checked by the flow check (T15.2), not in the popup.

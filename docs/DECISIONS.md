@@ -1582,3 +1582,14 @@ Asked and answered on 11 Dec 2026: the version list is outside `src/engine/outpu
 ## D192 (T15.19): size of the Pages build and the plan of a large report
 
 Context: Phase 15 adds the editor and the canvas plan to the main file. Decision: the main file of the Pages build stays below the existing limit of 2,300,000 bytes, with no change to the limit; it was 2,238,841 bytes after T15.19. `previewPages` is indexed by the first row of the items so that a report of 20,000 rows is drawn in tens of milliseconds (it took 38 s). Not a choice that changes behaviour, so it is not asked.
+
+## D193 (T15.20): choices of the editor that were made while it was built
+
+None of these changes data or scope; they are recorded so that a later phase does not undo them by accident.
+- The editor draws a sample table of 3 rows, because the Configure tab has no real rows; the Test tab preview draws the real rows.
+- The table cannot be deleted or duplicated (a sheet always has its table). It moves up and down only.
+- Rows count in uniform 15 pt steps when dragging; a taller row can shift a drag by one row. A drop goes to the nearest free place (down, up, right, left).
+- Apply empties the Phase 9 header lines, date line and signers (they became objects). A layout converted from Phase 9 can be applied unchanged.
+- The page is not in the tab order. The list of objects is the keyboard model (D179 rule: every action by keyboard).
+- The limit of 10 images for each flow is checked by the flow check, not in the popup; the popup checks the size, the type and 3 for each sheet.
+- A change to the sheet cards goes through `withCanvasVersion` as well as the settings of the step (found by the two-sheet journey in T15.18).

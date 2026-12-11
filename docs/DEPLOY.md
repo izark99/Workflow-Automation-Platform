@@ -545,6 +545,21 @@ Phase 14 adds export and import of reference tables. It is the app only: **no mi
    the dates and the rows; as a user, see that there is no "Import table file" button; in the browser's network panel see that an export and an import send no request.
 7. **If something is wrong,** roll back the app in Cloudflare Pages. A table that an import made is an ordinary table (delete it on the Reference tables screen if it is wrong).
 
+## Upgrade to Phase 15
+
+Phase 15 adds the print layout editor. It is the app only: **no migration** (the migrations stay 1 to 21), **no Edge Function** and no new dependency.
+
+1. **Deploy the app** as in "Upgrade an existing deployment". Nothing in the database or the function changes.
+2. **Old flows are not touched.** A flow with a Phase 9 layout, or none, keeps its version and prints the same bytes as before. A flow is saved as `schemaVersion` 8 only after someone uses "Apply" in the editor
+   (the sheet then holds `print.canvas`). A version of schemaVersion 8 does not open in an older build of the app: roll back the app only before anyone has applied a canvas, or reset the layout of those sheets first.
+3. **An image is stored in the flow definition**, as base64 text, not as a file. Every version of the flow that holds it carries it, so it counts in the size of the flow. The limits (SPEC 22): png and jpg only,
+   200 KB for each image, 3 images for each sheet, 10 for each flow. A larger file is refused in the editor with its size.
+4. **What the editor does not do.** It draws a sample table of 3 rows (the real rows are in the preview of the Test tab). The table cannot be deleted or copied. A layout is for reports of up to 20,000 rows, as before.
+   ExcelJS is still loaded only when a sheet with a layout is written.
+5. **Check it**: open an Output step, turn on "Print layout", "Edit layout"; add a text box, signatures and an image; "Apply", save, publish and run the flow on a small csv; open the xlsx in Excel and compare the cells with the editor;
+   see on the Test tab that the print preview shows the same page; open a flow with a Phase 9 layout and see its header lines as text boxes; in the network panel see that nothing is sent.
+6. **If something is wrong,** roll back the app in Cloudflare Pages (see 2 for versions with a canvas). Nothing in the database changed.
+
 ## Limits
 
 - There is no sign-up and no email invitation. The admin creates accounts in the app (Admin, Users, Add user) with a
@@ -554,7 +569,7 @@ Phase 14 adds export and import of reference tables. It is the app only: **no mi
 - A person without a profile (for example an account whose email matches another profile) can sign in but sees a
   message that they have no profile. Fix it in the dashboard: change the email, then ask them to sign in again.
 - A reference table version holds at most 50,000 rows. Published versions cannot change; a change is a new version. A table file (`.reftable.json`) holds at most 20 versions and 40 MB, and it imports only as a new table with every version a draft (Phase 14).
-- A print layout is for reports of up to 20,000 rows; a larger table is refused with a message that says to turn the layout off
+- A print layout is for reports of up to 20,000 rows and, from Phase 15, can hold up to 60 objects on a sheet and at most 3 images (200 KB each; 10 for each flow) that are stored in the flow definition; a larger table is refused with a message that says to turn the layout off
   (`docs/PRINT_PERF.md` has the measurements). The file states its own layout (row heights, scale, a break after every page), so
   Excel does not move the pages; a row that is edited later in Excel does not grow, and a changed paper or margin does not move the
   breaks (D141).
