@@ -582,8 +582,8 @@ Import in the app (SPEC 21.4)
 Rules, docs and review
 - [x] T14.11 Docs: `docs/DEPLOY.md` ("Upgrade to Phase 14": no migration, no function, the app only, what the files hold, that the table file is as sensitive as the table, that a link is set again after an import, the limits of 21.3, how to check it, and the sentence in "Limits" about reference tables), `README.md`, `docs/DESIGN.md` (the export menu, the import dialog) and `CLAUDE.md` are updated.
 - [x] T14.12 The sweep of the rules: the Reference tables route with the Export menu open and closed, the import dialog in each state, the entry points for the admin and for a user, in light 1280 and 1440 and dark 1440, with the pseudo-locale; run the full `npm run test:ui-rules` in the background and fix what it finds.
-- [ ] T14.13 `docs/UI_AUDIT_P14.md`: the review of the new screens in both themes and in Vietnamese (the header with the menu, the dialog in each state with a long name, 20 errors, a table file with 20 versions); add each finding that is not cosmetic to the list below as a new task.
-- [ ] T14.14 The findings of T14.13, each as a task of its own (leave this line open until the audit is written, then replace it with the tasks).
+- [x] T14.13 `docs/UI_AUDIT_P14.md`: the review of the new screens in both themes and in Vietnamese (the header with the menu, the dialog in each state with a long name, 20 errors, a table file with 20 versions); add each finding that is not cosmetic to the list below as a new task.
+- [x] T14.14 The findings of T14.13: none left open; findings 1 and 2 were fixed in place (`flex: none` on the button of the file row, `title` on the file name), the rest match accepted limits (see `docs/UI_AUDIT_P14.md`).
 - [ ] T14.15 `git diff main -- src/store supabase flows` is empty, `git status --porcelain testcase` is empty, and `git diff main --stat -- src/engine` lists only new files in `src/engine/reftable-io/` and their tests; then the full `npm run test:ui-rules` once more.
 - [ ] T14.16 Final run: `npm ci`, then `npm run gates` (seven gates), then `npm run test:acceptance:pages`; check the diff conditions of T14.15; set `STATUS: COMPLETE` only if all pass. Consult the advisor before the last tick if one is enabled; if none is, say so in the log.
 
@@ -753,6 +753,11 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 - [x] T9.23 `dropLastRows` for the Input step (SPEC 13.2, D143): engine setting (xlsx and csv), analysis proposal (the last 1 or 2 rows are sums), line in the analysis panel, field in the form, messages en and vi, layout fixtures `trailing-total` and `trailing-totals`. Then the full gates again.
 
 ## Log
+
+### 2026-12-11 T14.13, T14.14 UI review
+Changed: docs/UI_AUDIT_P14.md (new); src/ui/screens/import-flow.module.css (`.row > button { flex: none }`); src/ui/screens/import-table-dialog.tsx (`title` on the file name). Findings: 2 fixed in place, 3 accepted limits; no open task. 20 audits (light, dark) plus 9 Vietnamese screenshots were read.
+Gates run: check (see the evidence of this turn); `npx playwright test -c playwright.ui-audit.config.ts -g "Import table file"` PASS (14) on a rebuilt `dist-ui-rules`: the title finding is gone and the button measures 110 px.
+Next: T14.15.
 
 ### 2026-12-11 T14.12 The sweep of the rules
 Changed: ui-rules/routes.ts (10 new routes: the Export menu open for the admin on a published table, on a draft, and for a user; the dialog Import table file with no file, a valid file with warnings, 20 versions and a long name, 3 errors, 20 errors and more, a taken name, a failure of the import; the user seed is one function now). The routes for the menu closed and the entry points for the admin and a user are the existing `/reference-tables` routes. Nothing needed a fix.

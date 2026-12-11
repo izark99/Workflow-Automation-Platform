@@ -85,7 +85,7 @@ export function ImportTableView(p: ImportTableViewProps) {
             }}
           />
           <Button onClick={() => input.current?.click()}>{p.file ? t('refTables.tableImport.changeFile') : t('refTables.tableImport.chooseFile')}</Button>
-          <span className={styles.fileName} data-user-content={p.file ? '' : undefined}>
+          <span className={styles.fileName} data-user-content={p.file ? '' : undefined} title={p.file ? p.file.name : undefined}>
             {p.file ? t('refTables.tableImport.fileInfo', { name: p.file.name, size: sizeLabel(p.file.size) }) : t('refTables.tableImport.noFile')}
           </span>
         </div>
