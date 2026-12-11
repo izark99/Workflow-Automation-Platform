@@ -525,6 +525,26 @@ is on Phase 12 (migrations 1 to 21) needs only the app.
 9. **If something is wrong,** roll back the app in Cloudflare Pages. Nothing in the database depends on Phase 13. A flow made by an
    import is an ordinary flow and stays.
 
+## Upgrade to Phase 14
+
+Phase 14 adds export and import of reference tables. It is the app only: **no migration** (the migrations stay 1 to 21), **no Edge Function** and no new dependency.
+
+1. **Deploy the app** as in "Upgrade an existing deployment". Nothing in the database or the function changes.
+2. **What the files hold.** On the Reference tables screen, "Export" (for everyone who can open the rows of a table) gives one version as `<table name>-v<n>.xlsx` or `.csv`,
+   or the whole table as `<table name>.reftable.json` with every version, its dates, its columns with their types and its rows. The file has no id, no link and no notice of a link,
+   no user and no run history. It is made in the browser and nothing is sent.
+3. **The table file is as sensitive as the table.** Anyone who has the file has every row of every version. The Phase 5 rule applies: a reference table holds rules and no personal data.
+   Keep the files where you keep the tables.
+4. **Import** is for the admin only ("Import table file" next to "Import file"). It always makes a **new table**, with **every version as a draft**, even a version that was published in the
+   file; it never changes an existing table and never publishes. Drafts may share days, and the dialog warns. The new table has **no link**: set a link again on the Reference tables screen
+   if the table had one.
+5. **The limits of reading a file** (SPEC 21.3): 40 MB; 1 to 20 versions; 1 to 100 columns; at most 50,000 rows for each version; a name of 1 to 100 characters that is not taken (a name that
+   is taken is changed to `name (2)` in the dialog); the keys `__proto__`, `constructor` and `prototype` are refused. Up to 20 errors are listed with the version, the row and the column.
+   Nothing is saved when there is an error. A table file above 40 MB cannot be made: export the versions one by one as xlsx.
+6. **Check it**: export a table on one browser profile (the three kinds) and open the xlsx and the csv in Excel; import the table file as the admin in another profile and compare the versions,
+   the dates and the rows; as a user, see that there is no "Import table file" button; in the browser's network panel see that an export and an import send no request.
+7. **If something is wrong,** roll back the app in Cloudflare Pages. A table that an import made is an ordinary table (delete it on the Reference tables screen if it is wrong).
+
 ## Limits
 
 - There is no sign-up and no email invitation. The admin creates accounts in the app (Admin, Users, Add user) with a
@@ -533,7 +553,7 @@ is on Phase 12 (migrations 1 to 21) needs only the app.
 - The app does not delete users. Lock an account to stop it; a locked account cannot sign in and its sessions end.
 - A person without a profile (for example an account whose email matches another profile) can sign in but sees a
   message that they have no profile. Fix it in the dashboard: change the email, then ask them to sign in again.
-- A reference table version holds at most 50,000 rows. Published versions cannot change; a change is a new version.
+- A reference table version holds at most 50,000 rows. Published versions cannot change; a change is a new version. A table file (`.reftable.json`) holds at most 20 versions and 40 MB, and it imports only as a new table with every version a draft (Phase 14).
 - A print layout is for reports of up to 20,000 rows; a larger table is refused with a message that says to turn the layout off
   (`docs/PRINT_PERF.md` has the measurements). The file states its own layout (row heights, scale, a break after every page), so
   Excel does not move the pages; a row that is edited later in Excel does not grow, and a changed paper or margin does not move the

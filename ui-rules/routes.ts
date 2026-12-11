@@ -208,6 +208,99 @@ function linkDialogRoute(name: string, table: string, source?: string): RuleRout
   };
 }
 
+/** A user (Lan) whose four flows read "OT limits": the list with a Used by line and the rows of that table. */
+const seedUserTables = async (page: Page): Promise<void> => {
+  const s = seedSnapshot();
+  s.currentUserId = 'user-lan';
+  const node = (id: string, type: string, settings: Record<string, unknown>, y: number) => ({ id, type, label: id, position: { x: 0, y }, settings });
+  const def = (table: string) => ({ schemaVersion: 1, nodes: [node('L', 'lookup_join', { source: { kind: 'reference', table }, keys: [], bring: [], onNoMatch: 'blank' }, 0)], edges: [] });
+  const version = (definition: unknown) => [{ versionNo: 1, validFrom: '2026-01-01', validTo: null, status: 'published' as const, changeNote: '', definition }];
+  s.flows.push(
+    { id: 'f-a', name: 'Flow A', ownerId: 'user-lan', scope: 'personal', deletedAt: null, groupIds: [], versions: version(def('OT limits')) },
+    { id: 'f-b', name: 'Flow B', ownerId: 'user-lan', scope: 'personal', deletedAt: null, groupIds: [], versions: version(def('OT limits')) },
+    { id: 'f-c', name: 'Flow C', ownerId: 'user-lan', scope: 'personal', deletedAt: null, groupIds: [], versions: version(def('OT limits')) },
+    { id: 'f-d', name: 'Flow D', ownerId: 'user-lan', scope: 'personal', deletedAt: null, groupIds: [], versions: version(def('OT limits')) },
+  );
+  await page.addInitScript((json) => localStorage.setItem('dfw.seed', json), JSON.stringify(s));
+};
+
+/** The Export menu of the Reference tables screen (SPEC 21.2), open: for the admin on a published table and on a draft, and for a user. The trigger is the first menu button of the header. */
+const exportMenu = async (page: Page): Promise<void> => {
+  await page.locator('section[aria-label] [aria-haspopup=listbox]').first().click();
+  await page.getByRole('option').first().waitFor();
+};
+const exportMenuRoutes = (): RuleRoute[] => [
+  { path: '/reference-tables', name: '/reference-tables (Export menu open)', sidebar: true, table: true, prepare: exportMenu },
+  { path: '/reference-tables?table=ref-big&v=1', name: '/reference-tables (Export menu open on a draft)', sidebar: true, table: true, before: seedBigDraft, prepare: exportMenu },
+  { path: '/reference-tables', name: '/reference-tables (as a user, Export menu open)', sidebar: true, table: true, before: seedUserTables, prepare: exportMenu },
+];
+
+/** The dialog "Import table file" (SPEC 21.4), in each state. The file texts are made here from the format of SPEC 21.1. */
+const importTableRoutes = (): RuleRoute[] => {
+  const columns = [{ name: 'Grade', type: 'text' }, { name: 'Cap', type: 'number' }];
+  const version = (n: number, over: Record<string, unknown> = {}) => ({ versionNo: n, validFrom: `2026-${String((n % 12) + 1).padStart(2, '0')}-01`, validTo: null, status: n % 2 === 0 ? 'draft' : 'published', columns, rows: [['A', n], ['B', null]], ...over });
+  const file = (versions: unknown[], name = 'Grade caps', description = 'Caps per grade') => JSON.stringify({ format: 'data-flow-reference-table', formatVersion: 1, name, description, versions }, null, 2);
+  const opened = (setup: (dialog: ReturnType<Page['locator']>, page: Page) => Promise<unknown>): RuleRoute['prepare'] => async (page) => {
+    await page.getByRole('button', { name: /Import table file|^\W*Nhập tệp bảng/ }).click();
+    const dialog = page.locator('[role="dialog"][aria-modal="true"]');
+    await dialog.waitFor();
+    await setup(dialog, page);
+  };
+  const choose = (name: string, text: string) => (dialog: ReturnType<Page['locator']>) => dialog.locator('input[type=file]').setInputFiles({ name, mimeType: 'application/json', buffer: Buffer.from(text) });
+  const badCells = (n: number) => file([version(1, { rows: Array.from({ length: n }, (_, i) => ['A', `x${i}`]) })]);
+  const route = (name: string, prepare: RuleRoute['prepare']): RuleRoute => ({ path: '/reference-tables', name: `/reference-tables (Import table file: ${name})`, sidebar: true, table: true, prepare });
+  return [
+    route('no file', opened(async () => undefined)),
+    route(
+      'a valid file with warnings',
+      opened(async (d) => {
+        await choose('Grade caps.reftable.json', file([version(1, { validTo: '2026-06-30' }), version(2, { validFrom: '2026-03-01' })]))(d);
+        await d.getByRole('textbox').first().waitFor();
+      }),
+    ),
+    route(
+      'a file with 20 versions and a long name',
+      opened(async (d) => {
+        await choose(`${'Long name '.repeat(9)}.reftable.json`, file(Array.from({ length: 20 }, (_, i) => version(i + 1, { validFrom: `2026-${String((i % 12) + 1).padStart(2, '0')}-${String((i % 27) + 1).padStart(2, '0')}` })), 'Long name '.repeat(9).trim()))(d);
+        await d.getByRole('textbox').first().waitFor();
+      }),
+    ),
+    route(
+      'a file with 3 errors',
+      opened(async (d) => {
+        await choose('bad.reftable.json', badCells(3))(d);
+        await d.getByRole('alert').waitFor();
+      }),
+    ),
+    route(
+      'a file with 20 errors and more',
+      opened(async (d) => {
+        await choose('many.reftable.json', badCells(57))(d);
+        await d.getByRole('alert').getByRole('listitem').nth(20).waitFor();
+      }),
+    ),
+    route(
+      'a name that is taken',
+      opened(async (d) => {
+        await choose('Grade caps.reftable.json', file([version(1)]))(d);
+        await d.getByRole('textbox').first().fill('ot limits');
+        await d.getByRole('alert').waitFor();
+      }),
+    ),
+    route(
+      'a failure of the import',
+      opened(async (d, page) => {
+        await choose('Grade caps.reftable.json', file([version(1)]))(d);
+        await d.getByRole('textbox').first().fill('Raced name');
+        // The name is taken after the dialog checked it: the store refuses and the dialog says what failed.
+        await page.evaluate(() => (window as unknown as { dfwStore: { createRefTable: (i: object) => Promise<unknown> } }).dfwStore.createRefTable({ name: 'raced NAME', description: '', columns: [] }));
+        await d.getByRole('button').last().click();
+        await d.getByRole('alert').waitFor();
+      }),
+    ),
+  ];
+};
+
 export interface RuleRoute {
   path: string;
   /** Names this state of the route when the same path is listed twice. */
@@ -951,6 +1044,8 @@ export const ROUTES: RuleRoute[] = [
       await page.getByRole('alert').filter({ hasText: 'Row ' }).waitFor();
     },
   },
+  ...exportMenuRoutes(),
+  ...importTableRoutes(),
   { path: '/dev/components', sidebar: true, nav: false },
   {
     path: '/dev/components',
@@ -1468,20 +1563,7 @@ export const ROUTES: RuleRoute[] = [
     sidebar: true,
     table: true,
     // A user: no admin buttons, the list with a Used by line in each item, and the Used by line above the grid.
-    before: async (page) => {
-      const s = seedSnapshot();
-      s.currentUserId = 'user-lan';
-      const node = (id: string, type: string, settings: Record<string, unknown>, y: number) => ({ id, type, label: id, position: { x: 0, y }, settings });
-      const def = (table: string) => ({ schemaVersion: 1, nodes: [node('L', 'lookup_join', { source: { kind: 'reference', table }, keys: [], bring: [], onNoMatch: 'blank' }, 0)], edges: [] });
-      const version = (definition: unknown) => [{ versionNo: 1, validFrom: '2026-01-01', validTo: null, status: 'published' as const, changeNote: '', definition }];
-      s.flows.push(
-        { id: 'f-a', name: 'Flow A', ownerId: 'user-lan', scope: 'personal', deletedAt: null, groupIds: [], versions: version(def('OT limits')) },
-        { id: 'f-b', name: 'Flow B', ownerId: 'user-lan', scope: 'personal', deletedAt: null, groupIds: [], versions: version(def('OT limits')) },
-        { id: 'f-c', name: 'Flow C', ownerId: 'user-lan', scope: 'personal', deletedAt: null, groupIds: [], versions: version(def('OT limits')) },
-        { id: 'f-d', name: 'Flow D', ownerId: 'user-lan', scope: 'personal', deletedAt: null, groupIds: [], versions: version(def('OT limits')) },
-      );
-      await page.addInitScript((json) => localStorage.setItem('dfw.seed', json), JSON.stringify(s));
-    },
+    before: seedUserTables,
   },
   {
     path: '/reference-tables',

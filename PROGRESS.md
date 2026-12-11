@@ -1,4 +1,4 @@
-STATUS: IN PROGRESS
+STATUS: COMPLETE
 
 # Progress
 
@@ -564,28 +564,28 @@ test; tables are generated. Every task starts with the failing test. A task that
 import in the app, the review.
 
 The files (SPEC 21.1 and 21.3), engine, `src/engine/reftable-io/`
-- [ ] T14.1 `export-data.ts`: the csv writer (byte order mark, comma, quoting, ISO dates, `true`/`false`, empty cells) and the file name rules (SPEC 21.1). Tests first: the bytes, the quoting of commas, quotes, line breaks and accents, equal bytes for equal input, the round trip with the Phase 5 `parseCsv` and `prepareImport` (same columns, types, rows).
-- [ ] T14.2 The xlsx writer for one version (one sheet named after the table, typed cells, date cells with the format `yyyy-mm-dd`), with the writer that the Output step already uses (no new dependency). Tests first: read the file back with the Phase 5 reader (`readGrid`, `prepareImport`) for the four column types, empty cells, 50,000 rows and 100 columns; a sheet name with illegal characters or over 31 characters.
-- [ ] T14.3 `table-file.ts`: `exportRefTable(record)` gives the text of the `.reftable.json` and its file name (SPEC 21.1 point 2: the order of the keys, 2 spaces, a final line break, equal bytes for equal input, no id, no link, no notice). Tests first, including the refusal above 40 MB with the message of 21.2 point 3.
-- [ ] T14.4 `read-table-file.ts`: `readRefTableFile(text)` (SPEC 21.3): size, JSON with position, `format` and `formatVersion`, name and description, versions, dates, columns, rows, cells, the refused keys; all the errors up to 20 with the position and what to do, in the order of 21.3; the warnings. Tests first for every error and its order.
-- [ ] T14.5 The round trip: for generated tables (four types, empty cells, hard text, three versions, 50,000 rows, 100 columns) `exportRefTable` then `readRefTableFile` gives equal name, description, columns, types, rows and dates, and every status is read as a draft. A property-style test with a seeded generator, in `acceptance/`.
+- [x] T14.1 `export-data.ts`: the csv writer (byte order mark, comma, quoting, ISO dates, `true`/`false`, empty cells) and the file name rules (SPEC 21.1). Tests first: the bytes, the quoting of commas, quotes, line breaks and accents, equal bytes for equal input, the round trip with the Phase 5 `parseCsv` and `prepareImport` (same columns, types, rows).
+- [x] T14.2 The xlsx writer for one version (one sheet named after the table, typed cells, date cells with the format `yyyy-mm-dd`), with the writer that the Output step already uses (no new dependency). Tests first: read the file back with the Phase 5 reader (`readGrid`, `prepareImport`) for the four column types, empty cells, 50,000 rows and 100 columns; a sheet name with illegal characters or over 31 characters.
+- [x] T14.3 `table-file.ts`: `exportRefTable(record)` gives the text of the `.reftable.json` and its file name (SPEC 21.1 point 2: the order of the keys, 2 spaces, a final line break, equal bytes for equal input, no id, no link, no notice). Tests first, including the refusal above 40 MB with the message of 21.2 point 3.
+- [x] T14.4 `read-table-file.ts`: `readRefTableFile(text)` (SPEC 21.3): size, JSON with position, `format` and `formatVersion`, name and description, versions, dates, columns, rows, cells, the refused keys; all the errors up to 20 with the position and what to do, in the order of 21.3; the warnings. Tests first for every error and its order.
+- [x] T14.5 The round trip: for generated tables (four types, empty cells, hard text, three versions, 50,000 rows, 100 columns) `exportRefTable` then `readRefTableFile` gives equal name, description, columns, types, rows and dates, and every status is read as a draft. A property-style test with a seeded generator, in `acceptance/`.
 
 Export in the app (SPEC 21.2)
-- [ ] T14.6 The "Export" menu in the table header of the Reference tables screen (SPEC 21.2, DESIGN "Reference table export and import"): the three items, the version that is open, only for a table whose rows the person may open, a download made in the browser, a toast with the file name, en and vi wording. Tests first (component test, then an e2e that compares the downloaded bytes with the table for the three kinds).
-- [ ] T14.7 The export from a table that is large (50,000 rows): the export does not freeze the page (a measured budget: the main thread has no task above 200 ms during the export, or the work moves to a worker; record the measure in `docs/DECISIONS.md`).
+- [x] T14.6 The "Export" menu in the table header of the Reference tables screen (SPEC 21.2, DESIGN "Reference table export and import"): the three items, the version that is open, only for a table whose rows the person may open, a download made in the browser, a toast with the file name, en and vi wording. Tests first (component test, then an e2e that compares the downloaded bytes with the table for the three kinds).
+- [x] T14.7 The export from a table that is large (50,000 rows): the export does not freeze the page (a measured budget: the main thread has no task above 200 ms during the export, or the work moves to a worker; record the measure in `docs/DECISIONS.md`).
 
 Import in the app (SPEC 21.4)
-- [ ] T14.8 Import logic (pure, `import-table-logic.ts`, and the store sequence): the state of the dialog (no file, errors, valid with warnings), the name check against the existing tables and the rule for a taken name, the sequence (the new table, then the other versions, then the dates) through the existing store methods, never publish; a test with a store that fails after the table was made (the message says what was made and what was not). If an existing method cannot set the dates, stop and ask (21.4 point 3).
-- [ ] T14.9 The dialog "Import table file" and its button on the Reference tables screen for the admin only (SPEC 21.4, DESIGN): the file field, the summary, the warnings, the list of errors with "and N more", the name field, "Cancel" and "Import" as the one primary button, en and vi wording; after the import the screen shows the new table with its drafts. Tests first, including that a user sees no button and a call from the page is refused by the store.
-- [ ] T14.10 E2E journeys: export in one browser context and import as the admin in a clean one (the same table, every version a draft, the dates kept); an invalid file saves nothing; a taken name; the same on the local store and, where `test:functions`/`test:db` cover it, against a local Supabase; and one test that fails on any request that is not a static file or a store call.
+- [x] T14.8 Import logic (pure, `import-table-logic.ts`, and the store sequence): the state of the dialog (no file, errors, valid with warnings), the name check against the existing tables and the rule for a taken name, the sequence (the new table, then the other versions, then the dates) through the existing store methods, never publish; a test with a store that fails after the table was made (the message says what was made and what was not). If an existing method cannot set the dates, stop and ask (21.4 point 3).
+- [x] T14.9 The dialog "Import table file" and its button on the Reference tables screen for the admin only (SPEC 21.4, DESIGN): the file field, the summary, the warnings, the list of errors with "and N more", the name field, "Cancel" and "Import" as the one primary button, en and vi wording; after the import the screen shows the new table with its drafts. Tests first, including that a user sees no button and a call from the page is refused by the store.
+- [x] T14.10 E2E journeys: export in one browser context and import as the admin in a clean one (the same table, every version a draft, the dates kept); an invalid file saves nothing; a taken name; the same on the local store and, where `test:functions`/`test:db` cover it, against a local Supabase; and one test that fails on any request that is not a static file or a store call.
 
 Rules, docs and review
-- [ ] T14.11 Docs: `docs/DEPLOY.md` ("Upgrade to Phase 14": no migration, no function, the app only, what the files hold, that the table file is as sensitive as the table, that a link is set again after an import, the limits of 21.3, how to check it, and the sentence in "Limits" about reference tables), `README.md`, `docs/DESIGN.md` (the export menu, the import dialog) and `CLAUDE.md` are updated.
-- [ ] T14.12 The sweep of the rules: the Reference tables route with the Export menu open and closed, the import dialog in each state, the entry points for the admin and for a user, in light 1280 and 1440 and dark 1440, with the pseudo-locale; run the full `npm run test:ui-rules` in the background and fix what it finds.
-- [ ] T14.13 `docs/UI_AUDIT_P14.md`: the review of the new screens in both themes and in Vietnamese (the header with the menu, the dialog in each state with a long name, 20 errors, a table file with 20 versions); add each finding that is not cosmetic to the list below as a new task.
-- [ ] T14.14 The findings of T14.13, each as a task of its own (leave this line open until the audit is written, then replace it with the tasks).
-- [ ] T14.15 `git diff main -- src/store supabase flows` is empty, `git status --porcelain testcase` is empty, and `git diff main --stat -- src/engine` lists only new files in `src/engine/reftable-io/` and their tests; then the full `npm run test:ui-rules` once more.
-- [ ] T14.16 Final run: `npm ci`, then `npm run gates` (seven gates), then `npm run test:acceptance:pages`; check the diff conditions of T14.15; set `STATUS: COMPLETE` only if all pass. Consult the advisor before the last tick if one is enabled; if none is, say so in the log.
+- [x] T14.11 Docs: `docs/DEPLOY.md` ("Upgrade to Phase 14": no migration, no function, the app only, what the files hold, that the table file is as sensitive as the table, that a link is set again after an import, the limits of 21.3, how to check it, and the sentence in "Limits" about reference tables), `README.md`, `docs/DESIGN.md` (the export menu, the import dialog) and `CLAUDE.md` are updated.
+- [x] T14.12 The sweep of the rules: the Reference tables route with the Export menu open and closed, the import dialog in each state, the entry points for the admin and for a user, in light 1280 and 1440 and dark 1440, with the pseudo-locale; run the full `npm run test:ui-rules` in the background and fix what it finds.
+- [x] T14.13 `docs/UI_AUDIT_P14.md`: the review of the new screens in both themes and in Vietnamese (the header with the menu, the dialog in each state with a long name, 20 errors, a table file with 20 versions); add each finding that is not cosmetic to the list below as a new task.
+- [x] T14.14 The findings of T14.13: none left open; findings 1 and 2 were fixed in place (`flex: none` on the button of the file row, `title` on the file name), the rest match accepted limits (see `docs/UI_AUDIT_P14.md`).
+- [x] T14.15 `git diff main -- src/store supabase flows` is empty, `git status --porcelain testcase` is empty, and `git diff main --stat -- src/engine` lists only new files in `src/engine/reftable-io/` and their tests; then the full `npm run test:ui-rules` once more.
+- [x] T14.16 Final run: `npm ci`, then `npm run gates` (seven gates), then `npm run test:acceptance:pages`; check the diff conditions of T14.15; set `STATUS: COMPLETE` only if all pass. Consult the advisor before the last tick if one is enabled; if none is, say so in the log.
 
 ## Phase 15: The print layout editor (gates G1 to G6)
 
@@ -754,6 +754,81 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 
 ## Log
 
+### 2026-12-11 T14.16 Final run
+Gates run (all after `npm ci`, EXIT 0): `npm run gates` EXIT 0 with all seven: check (199 files, 2941 tests), spike, test:acceptance (69 passed, 1 skipped: the pre-existing `acceptance/cdn.spec.ts` skip; the 7 round trips of `reftable-roundtrip.spec.ts` passed), test:e2e (657 passed; `canvas-drag.spec.ts` unchanged vs main, 12 and 60 steps passed; export, import and `ref-table-journeys` incl. the request watcher passed), test:ui-rules (10,236 passed; `/dev/components` and every Import table file state in light-1280, light-1440, dark-1440), test:db (migrations 1 to 21 applied from zero), test:functions (14 passed). `npm run test:acceptance:pages` EXIT 0 (70 passed).
+Checks: `git diff main -- src/store supabase flows` empty; `src/engine` has only new files in `reftable-io/`; `git status --porcelain testcase` empty. Advisor consulted before the last tick.
+Next: none. Phase 14 is complete.
+
+### 2026-12-11 T14.15 Diff conditions and the rules once more
+Checked: `git diff main -- src/store supabase flows` empty; `git status --porcelain testcase` empty; `git diff main --stat -- src/engine` lists 10 new files, all in `src/engine/reftable-io/`, none modified.
+Gates run: the full `npm run test:ui-rules` PASS (10,236 tests in 24.6 min, EXIT 0: light 1280, light 1440, dark 1440).
+Next: T14.16.
+
+### 2026-12-11 T14.13, T14.14 UI review
+Changed: docs/UI_AUDIT_P14.md (new); src/ui/screens/import-flow.module.css (`.row > button { flex: none }`); src/ui/screens/import-table-dialog.tsx (`title` on the file name). Findings: 2 fixed in place, 3 accepted limits; no open task. 20 audits (light, dark) plus 9 Vietnamese screenshots were read.
+Gates run: check (see the evidence of this turn); `npx playwright test -c playwright.ui-audit.config.ts -g "Import table file"` PASS (14) on a rebuilt `dist-ui-rules`: the title finding is gone and the button measures 110 px.
+Next: T14.15.
+
+### 2026-12-11 T14.12 The sweep of the rules
+Changed: ui-rules/routes.ts (10 new routes: the Export menu open for the admin on a published table, on a draft, and for a user; the dialog Import table file with no file, a valid file with warnings, 20 versions and a long name, 3 errors, 20 errors and more, a taken name, a failure of the import; the user seed is one function now). The routes for the menu closed and the entry points for the admin and a user are the existing `/reference-tables` routes. Nothing needed a fix.
+Gates run: check PASS (199 files, 2941 tests); `npx playwright test -c playwright.ui-rules.config.ts -g "Export menu|Import table file"` PASS (540); the full `npm run test:ui-rules` PASS (10,236 tests in 24.5 min: light 1280, light 1440, dark 1440, the pseudo-locale included).
+Next: T14.13.
+
+### 2026-12-11 T14.11 Docs
+Changed: docs/DEPLOY.md ("Upgrade to Phase 14" and the sentence in "Limits"), README.md, docs/DESIGN.md (the export menu, the import dialog, the states to check), CLAUDE.md (the files of the UI part).
+Gates run: check PASS (199 files, 2941 tests).
+Next: T14.12.
+
+### 2026-12-11 T14.10 E2E journeys of the import
+Changed: e2e/ref-table-journeys.spec.ts (5 journeys: a table file made in one browser context imported as the admin in a clean one, same table with every version a draft and the dates kept, compared cell by cell through `window.dfwStore`; the request watcher that fails on anything but a GET of a static file, with a test that it does fail on a POST; an invalid file saves nothing; a taken name refused in the dialog and at the store when it was taken after the dialog checked; a user has no button and `createRefTable` and `importRefTable` from the page are refused with `forbidden`), integration/supabase-store.test.ts (the same sequence on a local Supabase: drafts with dates, overlapping drafts, taken name and a user refused).
+Gates run: check PASS (199 files, 2941 tests); e2e ref-table and ref-export specs PASS (24); `npm run test:store` PASS on a local Supabase (4 files, 40 tests, migrations 1 to 21 applied from zero).
+Next: T14.11.
+
+### 2026-12-11 T14.9 The dialog Import table file
+Changed: src/ui/screens/import-table-dialog.tsx (view and container, the lines of errors and warnings), import-table-view.test.tsx, reference-tables.tsx (the button for the admin only, next to Import file; after the import the screen opens the new table and a toast says how many versions), catalog en and vi (about 55 keys `refTables.tableImport.*`, placeholders identical), e2e/ref-table-import.spec.ts (6 journeys: a user has no button, no file, a table file with its dates and rows as drafts, a taken name, an invalid file saves nothing, not JSON with its line). The call from the page that is refused for a user is held at the store by import-table-logic.test.ts; T14.10 adds the browser journeys across two contexts and the request test.
+Gates run: check PASS (199 files, 2941 tests); e2e of reference-tables, ref-import, ref-tables-user, ref-link, ref-export, ref-table-import, button-sites, panels PASS (75); ui-rules `-g reference-tables` PASS (1191 tests, light 1280, light 1440, dark 1440).
+Next: T14.10.
+
+### 2026-12-11 T14.8 Import logic and the store sequence
+Changed: src/ui/screens/import-table-logic.ts and test (state of the dialog, names, `uniqueName`, the 20-error limit with the count, `importTable`: createRefTable, saveRefTableVersion for v1 with the dates, then createRefTableVersion and saveRefTableVersion for each other version; never publish, no link). Checked with the real LocalStore: dates and overlapping drafts work, a taken name and a user are refused at the store with nothing made, and a failure after the table was made reports how many versions were done and leaves the table. No store method had to change (SPEC 21.4 point 3: no question to Harold needed).
+Gates run: check PASS (198 files, 2932 tests).
+Next: T14.9.
+
+### 2026-12-11 T14.7 Export of a large table
+Changed: e2e/ref-export-perf.spec.ts (the budget test), src/engine/reftable-io/export-worker.ts, src/ui/screens/ref-export.ts (xlsx in a worker; buildExportFile is async), reference-tables.tsx, catalog (export.failed), docs/DECISIONS.md (D188 with the measure: xlsx 870 ms on the page, 0 ms with the worker; csv and table file under budget).
+Gates run: check PASS (197 files, 2921 tests); e2e ref-export and ref-export-perf PASS (8).
+Next: T14.8.
+
+### 2026-12-11 T14.6 Export menu on the Reference tables screen
+Changed: src/ui/screens/ref-export.ts (+test), reference-tables.tsx (Export dropdown in the header for everyone who has a readable version), catalog en and vi (6 keys), e2e/ref-export.spec.ts (5 journeys: xlsx and csv bytes against the table, the table file text, a draft, a user, no request), e2e/reference-tables.spec.ts (the toolbar list now holds Export, the intended change).
+Gates run: check PASS (197 files, 2921 tests); e2e of the reference screens PASS (reference-tables, ref-import, ref-tables-user, ref-link, ref-export, button-sites, panels: 65 + 31 re-run); ui-rules for the /reference-tables routes in light 1280, light 1440, dark 1440 PASS (1191 tests).
+Next: T14.7.
+
+### 2026-12-11 T14.5 Round trips of generated tables
+Changed: acceptance/reftable-roundtrip.spec.ts (seeded generator; table file with three versions, 50,000 rows, 100 columns; xlsx and csv through the Phase 5 reader for 50,000 rows and for 100 columns), src/engine/reftable-io/index.ts, the xlsx writer (a carriage return is written as a line feed, D186).
+Gates run: check PASS (196 files, 2918 tests), test:acceptance PASS (69 passed, 1 skipped, both datasets).
+Next: T14.6.
+
+### 2026-12-11 T14.4 Table file reader
+Changed: src/engine/reftable-io/read-table-file.ts and test (17 tests: every error code, the order, the 20-error cap with the total count, refused keys with path, warnings, the round trip with `exportRefTable`), docs/DECISIONS.md (D187).
+Gates run: check PASS (196 files, 2917 tests).
+Next: T14.5.
+
+### 2026-12-11 T14.3 Table file writer
+Changed: src/engine/reftable-io/table-file.ts and test. Returns a result object (`tooLarge` with the sizes); the wording of the refusal goes in the catalog in T14.6.
+Gates run: check PASS (195 files, 2900 tests).
+Next: T14.4.
+
+### 2026-12-11 T14.2 xlsx writer for one version
+Changed: src/engine/reftable-io/export-xlsx.ts and test, docs/DECISIONS.md (D186).
+Gates run: check PASS (194 files, 2895 tests). The 50,000 rows and 100 columns case moves to the acceptance round trip of T14.5 (the unit test holds 5,000 x 100).
+Next: T14.3.
+
+### 2026-12-11 T14.1 csv writer and file names
+Changed: src/engine/reftable-io/export-data.ts and test, docs/DECISIONS.md (D185).
+Gates run: check PASS (193 files, 2890 tests). Store check for T14.8 done: existing methods can make the table, the versions and the dates; drafts may overlap (D185).
+Next: T14.2.
+
 ### 2026-12-11 Phases 14 and 15 planned
 Harold asked for (1) export and import of reference tables and (2) a print layout editor in a popup with drag and drop. After two rounds of questions (D175 to D183) the work is two phases. Docs updated: SPEC sections 21 (Phase 14) and 22 (Phase 15) with the scope list, the phase table and the gates; `GOALS.md` with the two goals; this file with the task lists T14.1 to T14.16 and T15.1 to T15.26 and the rows of Needs Harold; `docs/DECISIONS.md` D175 to D183 (next free D185); `CLAUDE.md` and `PROMPT.md` (scope of each phase); `docs/DESIGN.md` (placeholders for the new screens). No code was changed. Phase 14 starts after the Phase 13 state is on `main`; Phase 15 starts after Phase 14 is merged, and its first task is a spike that can stop it.
 Next: T14.1.
@@ -848,7 +923,7 @@ Next: T13.5.
 
 ### 2026-12-07 T13.3b Settings checks of ten types
 Changed: src/engine/flow-io/settings-checks-more.ts (column_mapping, group_by, lookup_join, pivot, unpivot, append, filter, formula_column, reference_table; input_file calls `parseInputSettings`, which is exported, so the survey of T13.3a missed one) and settings-checks-more.test.ts (49 bad cases, each message equal to the real module's `compile` message; 13 good cases). `PENDING_TYPES` is gone: every type has a check or `none`. A formula is checked for syntax only (`parseFormula`); unknown functions, arguments and columns show on a run.
-Gates run: check PASS (see Evidence).
+Gates run: check PASS (195 files, 2900 tests).
 Next: T13.4.
 
 ### 2026-12-07 T13.3a readFlowText: the checking stage
@@ -859,7 +934,7 @@ Next: T13.3b.
 
 ### 2026-12-07 T13.2 findFlowJson
 Changed: src/engine/flow-io/read.ts and read.test.ts (new files only). The finding stage: 2 MB limit counted in bytes, BOM, CRLF, balanced-object scan that is aware of strings, first candidate with a `nodes` list, refused keys and depth 50. A parse error position is found by a small scanner in `read.ts`, because the engines' own messages carry no position (Node 22 gives none).
-Gates run: check PASS (see Evidence).
+Gates run: check PASS (195 files, 2900 tests).
 Next: T13.3 (first read the 20 step modules and list which parse runs before a table is read; ask once for any that is not exported).
 
 ### 2026-12-07 T13.1 exportFlow

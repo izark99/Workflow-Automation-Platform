@@ -56,6 +56,6 @@ phase at a time.
 - "Create with AI": describe the flow, add the column names of your files (never their rows), copy the brief to an AI of your
   choice, paste the answer back, check it and create a draft. The app sends nothing anywhere.
 
-To put the app online, see `docs/DEPLOY.md` (a first deployment, "Upgrade an existing deployment", "Upgrade from Phase 4", "Upgrade from Phase 5", "Upgrade from Phase 6", "Upgrade from Phase 7", "Upgrade to Phase 8", "Upgrade to Phase 9", "Upgrade to Phase 10", "Upgrade to Phase 11", "Upgrade to Phase 12" and "Upgrade to Phase 13").
+To put the app online, see `docs/DEPLOY.md` (a first deployment, "Upgrade an existing deployment", "Upgrade from Phase 4", "Upgrade from Phase 5", "Upgrade from Phase 6", "Upgrade from Phase 7", "Upgrade to Phase 8", "Upgrade to Phase 9", "Upgrade to Phase 10", "Upgrade to Phase 11", "Upgrade to Phase 12", "Upgrade to Phase 13" and "Upgrade to Phase 14").
 
 All data in `testcase/` and `design/` is sample data made for testing.

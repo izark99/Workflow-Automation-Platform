@@ -422,7 +422,8 @@ test.describe('the toolbar of a table is short: the main action, and a More menu
     await page.goto(`${URL}?table=ref-d&v=1`);
     await expect(page.getByRole('button', { name: 'Save changes' })).toBeVisible();
     const names = await toolbar(page).evaluateAll((els) => els.map((e) => (e.getAttribute('aria-label') ?? e.textContent ?? '').trim()).filter((n) => !/^(Remove row|Add row|v\d)/.test(n)));
-    expect(names).toEqual(['Save changes', 'Publish', 'More actions for this table']);
+    // Phase 14 (SPEC 21.2): Export sits in the header, before More.
+    expect(names).toEqual(['Save changes', 'Publish', 'Export this table', 'More actions for this table']);
     await page.getByRole('button', { name: /^More actions for this table/ }).click();
     await expect(page.getByRole('option')).toHaveText(['Edit description', 'Link to a table', 'Columns', 'Paste from Excel', 'Edit dates', 'New version', 'Delete table']);
   });

@@ -1538,3 +1538,21 @@ A flow with a Phase 9 print layout (header lines, date line, signers, page numbe
 ## D183 Phase 15 comes with a stated risk and a first task that can stop it
 
 A free canvas, a new plan and writer, images and an editor with undo is the largest phase so far, and the main risk is that the preview and the xlsx file disagree. Its first task (T15.1) is a spike on the model (snap to grid, page modes, one image) with a test that the plan of the preview and the cells of the file agree. If the spike shows that the model cannot hold, the task stops and asks Harold before any screen is built (D162 is the precedent). (Decided with Harold's choices in D179 to D181.)
+
+## D185 Phase 14: csv line ends, number text, and the store check for the import
+
+The csv of an export ends every line with CRLF (as Excel writes it) and starts with the UTF-8 byte order mark; the Phase 5 reader takes both. A number is written as plain digits, never with an exponent (`1e21` is written in full), because the Phase 5 reader does not accept an exponent. A row whose cells are all empty is dropped by the Phase 5 reader (a blank row is not a data row), so a csv or xlsx round trip keeps every row that has at least one filled cell; the table file keeps all rows. Checked before T14.8, against the existing store: `createRefTable` (admin only) makes version 1 as a draft starting today; `saveRefTableVersion` sets `validFrom`, `validTo`, columns and rows of a draft; `createRefTableVersion` adds a draft; `checkDraftRange` and the database constraint (`where status = 'published'`) let drafts overlap each other. So the import sequence of SPEC 21.4 point 3 needs no change to `src/store/` or `supabase/`.
+
+## D186 Phase 14: the xlsx export writes text through the shared strings table
+
+SheetJS writes a text cell that holds a line break (or a space at its end) as `<v xml:space="preserve">`, and the Phase 5 streaming reader (`src/engine/xlsx-stream/`) reads only `<v>`, so such a cell came back empty. The reader is an existing engine file and Phase 14 does not edit it, so the export writes with `bookSST: true` (shared strings, which the reader reads with any `<t>` attribute). A test with a line break in a cell holds it.
+
+## D187 Phase 14: what the table file reader returns
+
+`readRefTableFile` returns codes, positions and parameters, never English text (no new id in `src/engine/messages.ts`, which Phase 14 does not edit); the wording is in the catalog in en and vi. The refused keys are searched in the whole tree after the other checks (the last item of SPEC 21.3). A cell must have the exact type of its column (a text column holds text, a number column a finite number, a date column an ISO date that exists, a boolean column true or false, any column may hold null): the file comes from the app, so there is no guessing as in a csv file. The warning "a link that the file does not hold" is given only when the file carries a `link` key (it is ignored); the dialog says in every case that a link is set again on the Reference tables screen. The position of a JSON failure is taken from the message of the engine (Node 22 gives no number, so the reader finds the quoted window in the text); when it cannot be found the error has no position.
+
+D186 addition: SheetJS also writes a carriage return in a text cell as `_x000d_`, which the Phase 5 reader does not decode. The xlsx export therefore writes `\r\n` and `\r` as `\n` (Excel itself uses a line feed inside a cell). The csv and the table file keep the text byte for byte.
+
+## D188 Phase 14: the xlsx export runs in a worker
+
+Measured in Chromium with a table of 50,000 rows and 5 columns (four types), with a `longtask` observer on the page during the export (`e2e/ref-export-perf.spec.ts`, budget 200 ms; the observer reports tasks above 50 ms): the xlsx written on the main thread had a task of 870 ms; the csv wrote with no task above 50 ms (reported as 0 and 50 ms in two runs); the table file with a task of 60 ms. So only the xlsx moved: `src/engine/reftable-io/export-worker.ts` (a module worker, a new file of the allowed folder) builds the bytes and the screen waits for the reply. With the worker the same measure gives 0 ms for the xlsx. Where a `Worker` does not exist (unit tests in Node) the writer runs in place. If the worker fails, a toast says what failed and to export as csv.
