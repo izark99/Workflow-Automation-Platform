@@ -710,6 +710,12 @@ export const en = {
   'versions.inEffectBadge': 'In effect',
 
   // refTables
+  'refTables.export.button': 'Export',
+  'refTables.export.label': 'Export this table',
+  'refTables.export.xlsx': 'Version as xlsx',
+  'refTables.export.csv': 'Version as csv',
+  'refTables.export.table': 'Whole table (.reftable.json)',
+  'refTables.export.tooLarge': 'The table file would be {size} MB, and the limit is {max} MB. Export the versions one by one as xlsx instead.',
   'refTables.importFile': 'Import file',
   'refTables.import.title': 'Import a file',
   'refTables.import.sharedLabel': 'Who sees the table',

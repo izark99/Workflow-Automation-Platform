@@ -15,6 +15,9 @@ import { todayIso } from './flows-logic';
 import { columnsProblem, planOf, reshapeGrid, looksLikeGrid, newTableFromPaste, pageRange, pasteAt, pasteIntoGrid, pastedCells, rowsToText, textToRows, tooManyRows, usedByParts, versionToShow, tableSummary } from './reftable-logic';
 import type { ColumnPlan, RowErrors } from './reftable-logic';
 import { draftRangeProblem, newVersionProblem, suggestStart } from './versions-logic';
+import { buildExportFile } from './ref-export';
+import type { ExportKind } from './ref-export';
+import { download } from '../download';
 import { usePanel } from '../panels/use-panel';
 import { PanelToggle } from '../panels/panel-toggle';
 import { announceRefNoticesChanged } from '../ref-notices-event';
@@ -48,6 +51,17 @@ export function ReferenceTablesScreen() {
   const table = tables.find((x) => x.id === params.get('table')) ?? tables[0];
   const version: RefTableVersionRecord | undefined = table ? (table.versions.find((v) => v.versionNo === Number(params.get('v'))) ?? versionToShow(table, today)) : undefined;
   const editable = isAdmin && version?.status === 'draft';
+  /** Makes the file of one Export item in the browser and downloads it. Nothing is sent anywhere (SPEC 21.2). */
+  const exportTable = (kind: ExportKind): void => {
+    if (!table || !version) return;
+    const made = buildExportFile(kind, table, version.versionNo);
+    if (!made.ok) {
+      toast(t('refTables.export.tooLarge', { size: made.sizeMb, max: made.maxMb }));
+      return;
+    }
+    download(made.file.fileName, made.file.mime, made.file.bytes);
+    toast(t('common.exported', { name: made.file.fileName }));
+  };
   // The open notice of this table, the values that need their other columns, and which keys A does not hold any more (SPEC 16.2 items 3 and 4).
   const notice = isAdmin && table ? (data.data?.notices ?? []).find((n) => n.tableId === table.id) : undefined;
   const linkedFrom = isAdmin && table?.link ? tables.find((x) => x.id === table.link!.tableId) : undefined;
@@ -391,6 +405,21 @@ export function ReferenceTablesScreen() {
                 ) : null}
                 {/* A published version is read-only: the one thing to do with it is a new version. */}
                 {isAdmin && !editable ? <Button onClick={() => { setDialogError(null); setDialog('newVersion'); }}>{t('refTables.newVersion')}</Button> : null}
+                {/* Export is for everyone who can open the rows of the table (SPEC 21.2): a table with no readable version has none. */}
+                {version ? (
+                  <Dropdown
+                    width={128}
+                    label={t('refTables.export.label')}
+                    buttonLabel={t('refTables.export.button')}
+                    options={[
+                      { value: 'xlsx', label: t('refTables.export.xlsx') },
+                      { value: 'csv', label: t('refTables.export.csv') },
+                      { value: 'table', label: t('refTables.export.table') },
+                    ]}
+                    value=""
+                    onChange={(kind) => exportTable(kind as ExportKind)}
+                  />
+                ) : null}
                 {isAdmin ? (
                   <Dropdown
                     width={112}

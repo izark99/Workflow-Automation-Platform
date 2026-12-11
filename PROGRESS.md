@@ -571,7 +571,7 @@ The files (SPEC 21.1 and 21.3), engine, `src/engine/reftable-io/`
 - [x] T14.5 The round trip: for generated tables (four types, empty cells, hard text, three versions, 50,000 rows, 100 columns) `exportRefTable` then `readRefTableFile` gives equal name, description, columns, types, rows and dates, and every status is read as a draft. A property-style test with a seeded generator, in `acceptance/`.
 
 Export in the app (SPEC 21.2)
-- [ ] T14.6 The "Export" menu in the table header of the Reference tables screen (SPEC 21.2, DESIGN "Reference table export and import"): the three items, the version that is open, only for a table whose rows the person may open, a download made in the browser, a toast with the file name, en and vi wording. Tests first (component test, then an e2e that compares the downloaded bytes with the table for the three kinds).
+- [x] T14.6 The "Export" menu in the table header of the Reference tables screen (SPEC 21.2, DESIGN "Reference table export and import"): the three items, the version that is open, only for a table whose rows the person may open, a download made in the browser, a toast with the file name, en and vi wording. Tests first (component test, then an e2e that compares the downloaded bytes with the table for the three kinds).
 - [ ] T14.7 The export from a table that is large (50,000 rows): the export does not freeze the page (a measured budget: the main thread has no task above 200 ms during the export, or the work moves to a worker; record the measure in `docs/DECISIONS.md`).
 
 Import in the app (SPEC 21.4)
@@ -753,6 +753,11 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 - [x] T9.23 `dropLastRows` for the Input step (SPEC 13.2, D143): engine setting (xlsx and csv), analysis proposal (the last 1 or 2 rows are sums), line in the analysis panel, field in the form, messages en and vi, layout fixtures `trailing-total` and `trailing-totals`. Then the full gates again.
 
 ## Log
+
+### 2026-12-11 T14.6 Export menu on the Reference tables screen
+Changed: src/ui/screens/ref-export.ts (+test), reference-tables.tsx (Export dropdown in the header for everyone who has a readable version), catalog en and vi (6 keys), e2e/ref-export.spec.ts (5 journeys: xlsx and csv bytes against the table, the table file text, a draft, a user, no request), e2e/reference-tables.spec.ts (the toolbar list now holds Export, the intended change).
+Gates run: check PASS (197 files, 2921 tests); e2e of the reference screens PASS (reference-tables, ref-import, ref-tables-user, ref-link, ref-export, button-sites, panels: 65 + 31 re-run); ui-rules for the /reference-tables routes in light 1280, light 1440, dark 1440 PASS (1191 tests).
+Next: T14.7.
 
 ### 2026-12-11 T14.5 Round trips of generated tables
 Changed: acceptance/reftable-roundtrip.spec.ts (seeded generator; table file with three versions, 50,000 rows, 100 columns; xlsx and csv through the Phase 5 reader for 50,000 rows and for 100 columns), src/engine/reftable-io/index.ts, the xlsx writer (a carriage return is written as a line feed, D186).
