@@ -8,6 +8,8 @@ import styles from './print-zoom-view.module.css';
 
 /** The space around the page inside the scrolling region, in pixels. */
 export const ZOOM_PADDING = 22;
+/** The pointer moves this far, in pixels, before a press becomes a pan. */
+const PAN_THRESHOLD = 4;
 
 export interface PrintZoomViewProps {
   /** The paper in pixels at 96 dpi. */
@@ -39,7 +41,7 @@ export function PrintZoomView({ paper, pageCount, initialPage = 0, renderPage, l
   const [panning, setPanning] = useState(false);
   const [canPan, setCanPan] = useState(false);
   const anchor = useRef<{ x: number; y: number; from: number } | null>(null);
-  const drag = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
+  const drag = useRef<{ x: number; y: number; left: number; top: number; moved: boolean } | null>(null);
 
   const scale = resolveScale(mode, area, paper, ZOOM_PADDING);
   const scaleRef = useRef(scale);
@@ -137,20 +139,27 @@ export function PrintZoomView({ paper, pageCount, initialPage = 0, renderPage, l
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>): void => {
     const el = regionRef.current;
     if (!el || e.button !== 0 || !overflows()) return;
-    drag.current = { x: e.clientX, y: e.clientY, left: el.scrollLeft, top: el.scrollTop };
-    el.setPointerCapture(e.pointerId);
-    setPanning(true);
+    // The pointer is captured only once it has moved, so a plain click still reaches what is under it (an object of the layout editor).
+    drag.current = { x: e.clientX, y: e.clientY, left: el.scrollLeft, top: el.scrollTop, moved: false };
   };
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>): void => {
     const el = regionRef.current;
     const d = drag.current;
     if (!el || !d) return;
+    if (!d.moved) {
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < PAN_THRESHOLD) return;
+      d.moved = true;
+      el.setPointerCapture(e.pointerId);
+      setPanning(true);
+    }
     el.scrollLeft = d.left - (e.clientX - d.x);
     el.scrollTop = d.top - (e.clientY - d.y);
   };
   const endPan = (e: ReactPointerEvent<HTMLDivElement>): void => {
     if (!drag.current) return;
+    const moved = drag.current.moved;
     drag.current = null;
+    if (!moved) return;
     regionRef.current?.releasePointerCapture(e.pointerId);
     setPanning(false);
   };

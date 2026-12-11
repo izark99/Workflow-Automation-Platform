@@ -86,3 +86,15 @@
   font-size: 13px;
   color: var(--ux-ink-2);
 }
+
+.selected {
+  outline: 2px solid var(--ux-accent);
+  outline-offset: -1px;
+  z-index: 1;
+}
+
+.item,
+.cell,
+.picture {
+  cursor: pointer;
+}

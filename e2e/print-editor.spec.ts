@@ -55,4 +55,48 @@ test.describe('Print layout editor popup', () => {
     await expect(dialog).toBeHidden();
     await expect(panel(page).getByRole('button', { name: 'Edit layout' })).toBeVisible();
   });
+
+  test('a click on the page or on the list selects an object and shows its properties; a change redraws the page', async ({ page }) => {
+    const dialog = await openEditor(page);
+    const props = dialog.getByRole('region', { name: 'Properties' });
+    await expect(props.getByText('Select an object to see its settings.')).toBeVisible();
+    await dialog.getByRole('button', { name: /^Table, columns A to C/ }).click();
+    await expect(props.getByRole('switch', { name: 'Repeat the header row on every page' })).toBeVisible();
+    await expect(props.getByRole('combobox', { name: 'Page mode' })).toHaveCount(0);
+    await dialog.getByRole('button', { name: /^Page numbers/ }).click();
+    await expect(props.getByText(/footer of the file/)).toBeVisible();
+    // A click on the drawing selects the object under the pointer.
+    await dialog.locator('[data-drawing="print-editor-page"] [data-object="table"]').first().click();
+    await expect(dialog.getByRole('button', { name: /^Table, columns A to C/ })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('a header line of an old layout is a text box: its text, its mode and a token are edited and drawn', async ({ page }) => {
+    await page.goto('/flows');
+    await page.getByRole('button', { name: 'Create flow' }).click();
+    await page.getByRole('textbox', { name: 'Flow name' }).fill('Editor flow');
+    await page.getByRole('textbox', { name: 'Flow name' }).press('Enter');
+    await page.getByRole('button', { name: 'Add step Input file' }).click();
+    await page.getByRole('button', { name: 'Add step Output' }).click();
+    await panel(page).getByRole('tab', { name: 'Configure' }).click();
+    await panel(page).getByRole('switch', { name: 'Print layout' }).click();
+    await panel(page).getByRole('button', { name: 'Add line' }).click();
+    await panel(page).getByRole('textbox', { name: 'Header line 1' }).fill('Monthly report');
+    await panel(page).getByRole('button', { name: 'Edit layout' }).click();
+    const dialog = page.getByRole('dialog', { name: /Edit layout/ });
+    await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)).then(() => undefined));
+    await dialog.getByRole('button', { name: /^Text box, columns A to C, row 1/ }).click();
+    const props = dialog.getByRole('region', { name: 'Properties' });
+    const text = props.getByRole('textbox', { name: 'Text' });
+    await expect(text).toHaveValue('Monthly report');
+    await text.fill('Report of {flow}');
+    await expect(dialog.locator('[data-drawing="print-editor-page"]')).toContainText('Report of');
+    await props.getByRole('button', { name: /^Page mode/ }).click();
+    await page.getByRole('option', { name: 'Every page' }).click();
+    await expect(dialog.getByRole('button', { name: /^Text box, columns A to C, row 1/ })).toContainText('Every page');
+    // A new header line is bold; the switch turns it off and the page follows.
+    const bold = props.getByRole('switch', { name: 'Bold' });
+    await expect(bold).toBeChecked();
+    await bold.click();
+    await expect(bold).not.toBeChecked();
+  });
 });

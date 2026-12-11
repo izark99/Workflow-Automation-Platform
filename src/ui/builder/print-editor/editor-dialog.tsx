@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import type { CanvasWarning } from '../../../engine/output/print/canvas/place';
-import type { CanvasObject } from '../../../engine/output/print/canvas/types';
 import type { PrintLanguage } from '../../../engine/output/print/language';
 import type { PrintSettings } from '../../../engine/output/print/settings';
 import type { TokenContext } from '../../../engine/output/print/tokens';
@@ -10,7 +9,9 @@ import type { MessageKey } from '../../i18n';
 import { paperPixels } from '../print-zoom';
 import { PrintZoomView } from '../print-zoom-view';
 import '../print-paper.css';
-import { columnLetter, editorPlan, objectPlace, openCanvas, pagesToShow, sampleTable } from './editor-model';
+import { editorPlan, openCanvas, pagesToShow, sampleTable } from './editor-model';
+import { objectName } from './object-name';
+import { PropertiesPanel } from './properties-panel';
 import { PageView } from './page-view';
 import styles from './editor-dialog.module.css';
 
@@ -29,14 +30,6 @@ export interface PrintEditorDialogProps {
   onClose: () => void;
 }
 
-const objectName = (o: CanvasObject, tableColumns: number, t: ReturnType<typeof useT>): string => {
-  const kind = t(`builder.printEditor.kind.${o.kind}` as MessageKey);
-  const place = objectPlace(o, tableColumns);
-  if (!place) return t('builder.printEditor.positionFooter', { kind });
-  if (place.c1 === place.c2) return t('builder.printEditor.positionOne', { kind, col: columnLetter(place.c1), row: place.r1 });
-  return t('builder.printEditor.position', { kind, from: columnLetter(place.c1), to: columnLetter(place.c2), row: place.r1 });
-};
-
 /**
  * The large popup of the print layout editor (SPEC 22.1). This version only shows: the page drawn from the plan of the file, the grid and all
  * pages on request, the objects with their names and modes, and the warnings of the plan. Nothing changes until "Apply" exists to write it.
@@ -47,7 +40,9 @@ export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames,
   const [showAll, setShowAll] = useState(false);
   const opened = useMemo(() => openCanvas(storedCanvas, print, Math.max(1, columnNames.length)), [storedCanvas, print, columnNames.length]);
   const table = useMemo(() => sampleTable(columnNames, t('builder.printEditor.sample' as MessageKey)), [columnNames, t]);
-  const model = useMemo(() => editorPlan({ print, canvas: opened.canvas, table, tokens, language }), [print, opened.canvas, table, tokens, language]);
+  const [canvas, setCanvas] = useState(opened.canvas);
+  const [selected, setSelected] = useState<string | null>(null);
+  const model = useMemo(() => editorPlan({ print, canvas, table, tokens, language }), [print, canvas, table, tokens, language]);
   const { plan, pages } = model;
   const shown = pagesToShow(pages, showAll);
   const pageLabel = (n: number): string => t('builder.printPreview.pageLabel', { n, total: pages.length });
@@ -81,7 +76,7 @@ export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames,
                 {shown.map((p) => (
                   <div key={p.number}>
                     {showAll ? <p className={styles.label}>{pageLabel(p.number)}</p> : null}
-                    <PageView plan={plan} table={model.table} preview={p} margins={print.margins} scale={scale} grid={grid} label={pageLabel(p.number)} />
+                    <PageView plan={plan} table={model.table} preview={p} margins={print.margins} scale={scale} grid={grid} label={pageLabel(p.number)} selected={selected} onSelect={setSelected} />
                   </div>
                 ))}
               </div>
@@ -93,15 +88,18 @@ export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames,
           {plan.objects.length === 0 ? <p className={styles.note}>{t('builder.printEditor.noObjects')}</p> : null}
           <ul className={styles.list}>
             {plan.objects.map((o) => (
-              <li key={o.id} className={styles.object} data-object-id={o.id}>
-                {objectName(o, plan.tableColumns, t)}
-                {o.kind !== 'table' ? <span className={styles.mode}>{` · ${t(`builder.printEditor.mode.${o.mode}` as MessageKey)}`}</span> : null}
+              <li key={o.id} className={styles.object} data-object-id={o.id} data-selected={selected === o.id ? 'true' : 'false'}>
+                <button type="button" className={styles.pick} aria-pressed={selected === o.id} onClick={() => setSelected(o.id)}>
+                  {objectName(o, plan.tableColumns, t)}
+                  {o.kind !== 'table' ? <span className={styles.mode}>{` · ${t(`builder.printEditor.mode.${o.mode}` as MessageKey)}`}</span> : null}
+                </button>
                 {plan.warnings.filter((w) => w.id === o.id).map((w) => (
                   <div key={w.code} className={styles.warning} role="status">{warningsOf(w)}</div>
                 ))}
               </li>
             ))}
           </ul>
+          <PropertiesPanel canvas={canvas} selected={selected} tableColumns={plan.tableColumns} onChange={setCanvas} />
           {opened.problems.length > 0 ? <p className={styles.note} role="status">{t('builder.printEditor.invalid', { first: opened.problems[0]! })}</p> : opened.converted ? <p className={styles.note}>{t('builder.printEditor.converted')}</p> : null}
           <p className={styles.note}>{t('builder.printEditor.sampleNote')}</p>
         </aside>

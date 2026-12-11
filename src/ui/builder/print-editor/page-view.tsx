@@ -17,6 +17,9 @@ export interface PageViewProps {
   scale: number;
   grid: boolean;
   label: string;
+  /** The id of the selected object, and the click that selects one. */
+  selected?: string | null;
+  onSelect?: (id: string) => void;
 }
 
 const pt = (n: number): string => `${n}pt`;
@@ -28,7 +31,7 @@ const show = (v: Cell | undefined): string => (v === null || v === undefined ? '
  * One page of the layout drawn from the plan of the file at its true size (a point is a CSS pixel), then scaled: the widths of the columns,
  * the height of every row, the lines of every text and the scale of the sheet are the ones that the file states (D141).
  */
-export function PageView({ plan, table, preview, margins, scale, grid, label }: PageViewProps) {
+export function PageView({ plan, table, preview, margins, scale, grid, label, selected = null, onSelect }: PageViewProps) {
   const m = MARGIN_POINTS[margins];
   const widths = plan.columnWidths.map((w) => columnPoints(w));
   const allWidth = sum(widths, 0, widths.length);
@@ -43,6 +46,7 @@ export function PageView({ plan, table, preview, margins, scale, grid, label }: 
   const page = plan.pages[preview.number - 1];
   const box: CSSProperties = { width: (plan.page.width * 96 * scale) / 72, height: (plan.page.height * 96 * scale) / 72 };
 
+  const tableId = plan.objects.find((o) => o.kind === 'table')?.id;
   const nodes: ReactNode[] = [];
   const tableLeft = sum(widths, 0, plan.tableCol - 1);
   rows.forEach((r, i) => {
@@ -55,7 +59,7 @@ export function PageView({ plan, table, preview, margins, scale, grid, label }: 
       const w = widths[plan.tableCol - 1 + j] ?? 0;
       const lines = isHeader ? plan.tableHeaderLines[j] ?? [c.name] : [show(table.rows[dataIndex]?.[j])];
       nodes.push(
-        <div key={`t${r}-${j}`} className={`${styles.cell} ${isHeader ? styles.head : ''}`} data-user-content style={{ left: pt(left), top: pt(tops[i]!), width: pt(w), height: pt(heights[i]!), fontSize: pt(11), lineHeight: pt(15), fontWeight: isHeader ? 700 : 400, textAlign: !isHeader && c.type === 'number' ? 'right' : 'left' }}>
+        <div key={`t${r}-${j}`} className={`${styles.cell} ${isHeader ? styles.head : ''} ${selected === tableId ? styles.selected : ''}`} data-object={tableId} onClick={tableId ? () => onSelect?.(tableId) : undefined} data-user-content style={{ left: pt(left), top: pt(tops[i]!), width: pt(w), height: pt(heights[i]!), fontSize: pt(11), lineHeight: pt(15), fontWeight: isHeader ? 700 : 400, textAlign: !isHeader && c.type === 'number' ? 'right' : 'left' }}>
           {lines.map((l, k) => (
             <div key={k} className={styles.line}>{l === '' ? ' ' : l}</div>
           ))}
@@ -72,13 +76,13 @@ export function PageView({ plan, table, preview, margins, scale, grid, label }: 
     if (it.kind === 'image' && it.image) {
       const source = plan.objects.find((o): o is CanvasImage => o.id === it.objectId && o.kind === 'image');
       nodes.push(
-        <img key={`i${it.objectId}-${it.r1}`} className={styles.picture} alt={it.image.alt} src={source ? `data:${source.type};base64,${source.data}` : undefined} style={{ left: pt(left + (it.image.offsetX * 72) / 96), top: pt(top + (it.image.offsetY * 72) / 96), width: pt((it.image.width * 72) / 96), height: pt((it.image.height * 72) / 96) }} />,
+        <img key={`i${it.objectId}-${it.r1}`} className={`${styles.picture} ${selected === it.objectId ? styles.selected : ''}`} data-object={it.objectId} onClick={() => onSelect?.(it.objectId)} alt={it.image.alt} src={source ? `data:${source.type};base64,${source.data}` : undefined} style={{ left: pt(left + (it.image.offsetX * 72) / 96), top: pt(top + (it.image.offsetY * 72) / 96), width: pt((it.image.width * 72) / 96), height: pt((it.image.height * 72) / 96) }} />,
       );
       continue;
     }
     const line = LINE_POINTS[it.size];
     nodes.push(
-      <div key={`x${it.objectId}-${it.r1}-${it.c1}-${it.part}`} className={styles.item} data-object={it.objectId} data-user-content style={{ left: pt(left), top: pt(top), width: pt(width), height: pt(height), fontSize: pt(FONT_POINTS[it.size]), fontWeight: it.bold ? 700 : 400, fontStyle: it.italic ? 'italic' : 'normal', textAlign: it.align }}>
+      <div key={`x${it.objectId}-${it.r1}-${it.c1}-${it.part}`} className={`${styles.item} ${selected === it.objectId ? styles.selected : ''}`} data-object={it.objectId} onClick={() => onSelect?.(it.objectId)} data-user-content style={{ left: pt(left), top: pt(top), width: pt(width), height: pt(height), fontSize: pt(FONT_POINTS[it.size]), fontWeight: it.bold ? 700 : 400, fontStyle: it.italic ? 'italic' : 'normal', textAlign: it.align }}>
         {it.lines.map((l, k) => (
           <div key={k} className={styles.line} style={{ height: pt(line), lineHeight: pt(line) }}>{l === '' ? ' ' : l}</div>
         ))}

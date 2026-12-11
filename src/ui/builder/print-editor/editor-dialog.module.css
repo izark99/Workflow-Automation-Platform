@@ -82,3 +82,40 @@
   gap: var(--space-3);
   align-items: flex-start;
 }
+
+.props {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.signer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--ux-line);
+}
+
+.pick {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.object[data-selected='true'] {
+  outline: 2px solid var(--ux-accent);
+  outline-offset: -1px;
+}
