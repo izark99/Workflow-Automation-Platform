@@ -1,4 +1,4 @@
-STATUS: COMPLETE
+STATUS: IN PROGRESS
 
 # Progress
 
@@ -551,6 +551,85 @@ Rules, docs and review
 - [x] T13.19 `git diff main -- src/store supabase flows` is empty, `git status --porcelain testcase` is empty, and `git diff main --stat -- src/engine` lists only new files in `src/engine/flow-io/` and their tests.
 - [x] T13.20 Final run: `npm ci`, then `npm run gates` (seven gates), then `npm run test:acceptance:pages`; check the two diff conditions of T13.19; set `STATUS: COMPLETE` only if all pass. Consult the advisor before the last tick if one is enabled; if none is, say so in the log.
 
+## Phase 14: Export and import of reference tables (gates G1 to G6)
+
+Read SPEC section 21 first. Phase 13 must be complete and merged. No migration, no new dependency, and no edit to `src/store/`, `supabase/`, `flows/` or `testcase/`
+(check with `git diff main -- src/store supabase flows` and `git status --porcelain testcase`, empty, in every task that ends with a commit). In `src/engine/` the phase adds
+only new files, all in the new folder `src/engine/reftable-io/` (and its tests); no existing engine file changes. If a task finds that one must change, or that an existing store method cannot do
+what 21.4 needs, stop that task and ask the user first (D162 is the precedent), and write the answer to `docs/DECISIONS.md` (from D185). Nothing of `testcase/` is used for an expected value of a new
+test; tables are generated. Every task starts with the failing test. A task that changes a screen runs the UI rules for the routes it touched
+(`npx playwright test -c playwright.ui-rules.config.ts -g "<route text>"`) in light at 1280 and 1440 px and in dark at 1440 px, and the e2e specs of that screen. The full
+`npm run test:ui-rules` takes about 25 minutes (D166): run it in the background, redirect its output to a file and print `EXIT $?`; it runs in T14.12 and T14.15. The drag budgets of
+`e2e/canvas-drag.spec.ts` are never loosened. New wording goes in the catalog in English and Vietnamese (a key in both, placeholders identical). Order: the writers, the reader, export in the app,
+import in the app, the review.
+
+The files (SPEC 21.1 and 21.3), engine, `src/engine/reftable-io/`
+- [ ] T14.1 `export-data.ts`: the csv writer (byte order mark, comma, quoting, ISO dates, `true`/`false`, empty cells) and the file name rules (SPEC 21.1). Tests first: the bytes, the quoting of commas, quotes, line breaks and accents, equal bytes for equal input, the round trip with the Phase 5 `parseCsv` and `prepareImport` (same columns, types, rows).
+- [ ] T14.2 The xlsx writer for one version (one sheet named after the table, typed cells, date cells with the format `yyyy-mm-dd`), with the writer that the Output step already uses (no new dependency). Tests first: read the file back with the Phase 5 reader (`readGrid`, `prepareImport`) for the four column types, empty cells, 50,000 rows and 100 columns; a sheet name with illegal characters or over 31 characters.
+- [ ] T14.3 `table-file.ts`: `exportRefTable(record)` gives the text of the `.reftable.json` and its file name (SPEC 21.1 point 2: the order of the keys, 2 spaces, a final line break, equal bytes for equal input, no id, no link, no notice). Tests first, including the refusal above 40 MB with the message of 21.2 point 3.
+- [ ] T14.4 `read-table-file.ts`: `readRefTableFile(text)` (SPEC 21.3): size, JSON with position, `format` and `formatVersion`, name and description, versions, dates, columns, rows, cells, the refused keys; all the errors up to 20 with the position and what to do, in the order of 21.3; the warnings. Tests first for every error and its order.
+- [ ] T14.5 The round trip: for generated tables (four types, empty cells, hard text, three versions, 50,000 rows, 100 columns) `exportRefTable` then `readRefTableFile` gives equal name, description, columns, types, rows and dates, and every status is read as a draft. A property-style test with a seeded generator, in `acceptance/`.
+
+Export in the app (SPEC 21.2)
+- [ ] T14.6 The "Export" menu in the table header of the Reference tables screen (SPEC 21.2, DESIGN "Reference table export and import"): the three items, the version that is open, only for a table whose rows the person may open, a download made in the browser, a toast with the file name, en and vi wording. Tests first (component test, then an e2e that compares the downloaded bytes with the table for the three kinds).
+- [ ] T14.7 The export from a table that is large (50,000 rows): the export does not freeze the page (a measured budget: the main thread has no task above 200 ms during the export, or the work moves to a worker; record the measure in `docs/DECISIONS.md`).
+
+Import in the app (SPEC 21.4)
+- [ ] T14.8 Import logic (pure, `import-table-logic.ts`, and the store sequence): the state of the dialog (no file, errors, valid with warnings), the name check against the existing tables and the rule for a taken name, the sequence (the new table, then the other versions, then the dates) through the existing store methods, never publish; a test with a store that fails after the table was made (the message says what was made and what was not). If an existing method cannot set the dates, stop and ask (21.4 point 3).
+- [ ] T14.9 The dialog "Import table file" and its button on the Reference tables screen for the admin only (SPEC 21.4, DESIGN): the file field, the summary, the warnings, the list of errors with "and N more", the name field, "Cancel" and "Import" as the one primary button, en and vi wording; after the import the screen shows the new table with its drafts. Tests first, including that a user sees no button and a call from the page is refused by the store.
+- [ ] T14.10 E2E journeys: export in one browser context and import as the admin in a clean one (the same table, every version a draft, the dates kept); an invalid file saves nothing; a taken name; the same on the local store and, where `test:functions`/`test:db` cover it, against a local Supabase; and one test that fails on any request that is not a static file or a store call.
+
+Rules, docs and review
+- [ ] T14.11 Docs: `docs/DEPLOY.md` ("Upgrade to Phase 14": no migration, no function, the app only, what the files hold, that the table file is as sensitive as the table, that a link is set again after an import, the limits of 21.3, how to check it, and the sentence in "Limits" about reference tables), `README.md`, `docs/DESIGN.md` (the export menu, the import dialog) and `CLAUDE.md` are updated.
+- [ ] T14.12 The sweep of the rules: the Reference tables route with the Export menu open and closed, the import dialog in each state, the entry points for the admin and for a user, in light 1280 and 1440 and dark 1440, with the pseudo-locale; run the full `npm run test:ui-rules` in the background and fix what it finds.
+- [ ] T14.13 `docs/UI_AUDIT_P14.md`: the review of the new screens in both themes and in Vietnamese (the header with the menu, the dialog in each state with a long name, 20 errors, a table file with 20 versions); add each finding that is not cosmetic to the list below as a new task.
+- [ ] T14.14 The findings of T14.13, each as a task of its own (leave this line open until the audit is written, then replace it with the tasks).
+- [ ] T14.15 `git diff main -- src/store supabase flows` is empty, `git status --porcelain testcase` is empty, and `git diff main --stat -- src/engine` lists only new files in `src/engine/reftable-io/` and their tests; then the full `npm run test:ui-rules` once more.
+- [ ] T14.16 Final run: `npm ci`, then `npm run gates` (seven gates), then `npm run test:acceptance:pages`; check the diff conditions of T14.15; set `STATUS: COMPLETE` only if all pass. Consult the advisor before the last tick if one is enabled; if none is, say so in the log.
+
+## Phase 15: The print layout editor (gates G1 to G6)
+
+Read SPEC sections 16, 17 and 22 first. Phase 14 must be complete and merged. No migration, no new dependency, and no edit to `src/store/`, `supabase/`, `flows/` or `testcase/`
+(check with `git diff main -- src/store supabase flows` and `git status --porcelain testcase`, empty, in every task that ends with a commit). In `src/engine/` the phase changes only
+`src/engine/output/print/` and adds the check of the new setting `print.canvas` where the other settings are checked; a layout without a canvas gives the same xlsx bytes as on `main` in every task
+(a test from T15.1 holds that). If a task finds that another engine file or the store must change, stop that task and ask the user first (D162 is the precedent), and write the answer to
+`docs/DECISIONS.md` (from D185). The acceptance flow and `testcase/` are not edited. Every task starts with the failing test. A task that changes a screen runs the UI rules for the routes it touched
+in light at 1280 and 1440 px and in dark at 1440 px, and the e2e specs of that screen. The full `npm run test:ui-rules` takes about 25 minutes (D166): run it in the background, redirect its output to a
+file and print `EXIT $?`; it runs in T15.22 and T15.26. The drag budgets of `e2e/canvas-drag.spec.ts` are never loosened. New wording goes in the catalog in English and Vietnamese. Order: the spike, the model
+and the plan, the writer, the popup (read-only first, then drag, then the properties), the images, the old layouts, the review.
+
+The spike and the model (SPEC 22.1 to 22.5), engine, `src/engine/output/print/`
+- [ ] T15.1 SPIKE, can stop the phase. A throw-away model of the canvas (objects on a grid, the page modes, one table, one image) with a test that the plan, the preview model and the cells of an xlsx made by the writer agree for generated layouts, A4 and A3, both orientations, 1, 2 and 40 pages. Also record: whether the table can move sideways in a file (SPEC 22.2), and the rules where a mode meets the table (bands, overlap, an object taller than a page, an empty table, a table that ends on page 1). Write the findings and the final rules to `docs/DECISIONS.md` and update SPEC 22.2 and 22.4. If the model cannot hold, set `STATUS: BLOCKED`, write why, and ask Harold; build nothing else. Add the test that a layout with no canvas gives the same xlsx bytes as on `main` (a stored hash of generated layouts, no fixture of `testcase/`).
+- [ ] T15.2 The types and the check of `print.canvas` (SPEC 22.2 points 4 and 5): the object kinds, the range, the page mode, the properties, `schemaVersion` 8 only for a definition that holds it, every error with the position, the collision rule (an image is exempt). Tests first.
+- [ ] T15.3 The grid and the snapping (pure functions): the step of the rows from the plan, the column ranges from the layout, snap, nearest free place, move, resize with a minimum size, the arrow keys (one step, Shift ten), the guides. Tests first.
+- [ ] T15.4 The plan with a canvas (SPEC 22.4 and 22.5): the objects in their ranges, the table from its first row, the top and bottom bands, the page modes (first, every, last, follows the table), the pages after the first from the top margin of the print area, the overlap move and its warning. Tests first for every case that T15.1 recorded; the plan with no canvas is the Phase 9 plan.
+- [ ] T15.5 The writer with a canvas: merges, styles, text with tokens, the table, signatures, page numbers, the print area, the breaks, the repeated rows; the agreement test of T15.1 now on the real writer for every generated layout.
+- [ ] T15.6 The images in the engine: the check of type (png and jpg by the first bytes, not the name), the limits of 22.2 point 3, the anchor and the size, the writer with ExcelJS `addImage`, a test that opens the written file and finds the image at the anchor with the size; SVG and an image with a wrong header are refused with a message that says what to do.
+
+The popup (SPEC 22.1)
+- [ ] T15.7 Conversion of a Phase 9 layout to a canvas and back to the plan (SPEC 22.3): the header lines, the date line, the signers, the page numbers; a test that the plan of the converted layout equals the plan of the old one for generated layouts.
+- [ ] T15.8 The popup, read-only: "Edit layout" in the group Print layout (every sheet of section 17), the page drawn from the plan with the sample rows, the zoom of `print-zoom.ts`, "Show grid", "Show all pages", "Cancel" and "Apply", en and vi wording, DESIGN section for the popup. Tests first (component, then e2e that the page equals the print preview).
+- [ ] T15.9 Selecting objects and the properties panel: click, focus, the accessible name with the range, the panel for each kind, the page mode control, the token menu. Tests first.
+- [ ] T15.10 Drag and resize with the pointer: the move, the eight handles, the snap, the guides, the nearest free place on a drop that lands on a taken cell, the table that moves up and down only (or as T15.1 found). The drag budget (the median frame time of 60 moves) is measured, written to `docs/PRINT_EDITOR_PERF.md` and tested in `e2e/`; the drag budgets of the flow canvas are untouched.
+- [ ] T15.11 Editing text in place: double click and Enter, Escape to leave, the token menu inserts at the cursor, align, bold, size; the text is checked as in section 16 (up to 200 characters for a line, the tokens, `{param:key}`). Tests first.
+- [ ] T15.12 The toolbar: Text, Table, Signatures, Page numbers, Image add an object (at the middle or where it is dropped from the toolbar), delete, duplicate (Ctrl+D), forward and backward, the limits (5 signers, one table, one object of page numbers for each mode). Tests first.
+- [ ] T15.13 Undo and redo (50 steps) in the popup with Ctrl+Z and Ctrl+Y, and the cancel prompt when there are changes. Tests first.
+- [ ] T15.14 The keyboard: every action of the popup is reachable without the pointer (select with Tab and arrows, move, resize with Alt+arrows, edit, delete, the toolbar, the panel); the focus order and the live announcements ("Text box moved to columns C to F, row 4"). Tests first with the UI rules for the popup.
+- [ ] T15.15 Images in the popup: the file field in the panel, drag of a file onto the page, the alternative text, "keep the shape", the size and position (exact, not only on the grid), the error for a too large file or a wrong type, the note that the image is stored in the flow. Tests first.
+- [ ] T15.16 Apply and save: "Apply" writes `print.canvas` into the settings of the sheet (and the group Print layout says "Edited in the layout editor" for the fields that the editor replaces, with "Edit layout" and "Reset layout"), the version saves and reloads with the same layout; the parameters in the text still work. Tests first.
+- [ ] T15.17 The Phase 9 layouts: opening a layout of Phase 9 in the editor, the conversion, saving as a canvas layout, a flow with a layout that is not opened prints exactly as before (the byte test), and the print preview of section 17 shows the canvas layout.
+- [ ] T15.18 E2E journeys: open the editor on a flow with no layout; add a text box, the table, signatures and an image by drag and by keyboard; set the modes; apply; save; run; download the xlsx and compare its cells with the editor; open a Phase 9 layout; cancel with changes; a too large image; the same for a flow with two sheets.
+- [ ] T15.19 Performance and size: a layout with 40 objects and a table of 20,000 rows opens and drags within the budgets; the Pages build size stays below its limit (record in `docs/DECISIONS.md`); ExcelJS is still loaded only for a sheet with a layout.
+
+Rules, docs and review
+- [ ] T15.20 Docs: `docs/DEPLOY.md` ("Upgrade to Phase 15": no migration, the app only, that an image is stored in the flow definition and what the limits are, how to check it), the sentence in "Limits", `README.md`, `docs/DESIGN.md` (the popup, the page surface, the handles, the guides, the properties panel), `docs/PRINT_EDITOR_PERF.md`, and `CLAUDE.md`.
+- [ ] T15.21 The sweep of the rules: every state of the popup (empty, many objects, an object selected, a warning, all pages shown, the image error, the cancel prompt) and the group Print layout, in light 1280 and 1440 and dark 1440, with the pseudo-locale; `/dev/components` for any new component.
+- [ ] T15.22 Run the full `npm run test:ui-rules` in the background and fix what it finds.
+- [ ] T15.23 `docs/UI_AUDIT_P15.md`: the review of the popup in both themes and in Vietnamese (a page with 30 objects, a long text, an image on the table, the page in A3 landscape at zoom 400%).
+- [ ] T15.24 The findings of T15.23, each as a task of its own (leave this line open until the audit is written, then replace it with the tasks).
+- [ ] T15.25 `git diff main -- src/store supabase flows` is empty, `git status --porcelain testcase` is empty, and `git diff main --stat -- src/engine` lists only files in `src/engine/output/print/` and the check of `print.canvas`, with their tests.
+- [ ] T15.26 Final run: `npm ci`, then `npm run gates` (seven gates), then `npm run test:acceptance:pages`; check the diff conditions of T15.25 and the full UI rules; set `STATUS: COMPLETE` only if all pass. Consult the advisor before the last tick if one is enabled; if none is, say so in the log.
+
 ## Needs Harold
 
 Decisions with a default. Build with the default unless this list says otherwise.
@@ -650,6 +729,13 @@ Decisions with a default. Build with the default unless this list says otherwise
 | Phase 13: the brief | One Markdown document in English, the answer asked as one fenced JSON block, downloaded as `flow-brief.md`; a file label defaults to the file name without its extension and is editable; at most 60,000 characters before the context |
 | Phase 13: text for the AI after errors | The errors only, with the request to answer again with the complete JSON (the chat still has the first answer) |
 | Phase 13: nothing is stored | The text of the dialog, the files and the answer stay in memory while the dialog is open and are cleared when it closes (no browser storage, no server) |
+| Phase 14: a table file imports as a new table with every version a draft | Settled by Claude from SPEC 4 and 12.1 (D177): never overwrites a table, never publishes, a published version arrives as a draft, drafts may overlap and the import warns. If Harold wants a choice of versions in the dialog, or import into an existing table, it is a later change |
+| Phase 14: formats and limits | csv UTF-8 with a byte order mark and commas; xlsx one sheet, typed cells; names `<table name>-v<n>.xlsx/.csv` and `<table name>.reftable.json`; table file at most 20 versions and 40 MB (D178) |
+| Phase 14: who exports | Everyone who can open the rows of the table; import of a table file for the admin only |
+| Phase 15: old layouts | Phase 9 layouts print as before; the editor opens them as objects and the layout becomes a canvas layout only on Apply and Save; the group Print layout keeps the page setup and says "Edited in the layout editor" for the rest (D182) |
+| Phase 15: images | png and jpg only, 200 KB each, 3 for each sheet, 10 for each flow, stored in the flow definition (D180); the numbers are cosmetic and can change |
+| Phase 15: the grid | The columns of the layout and rows of one text line (10 pt); the table moves up and down only, unless the spike T15.1 finds that a file can hold a sideways move (D179, SPEC 22.2) |
+| Phase 15: where "Edit layout" sits | A button in the group Print layout of each sheet of an Output step, next to "Preview"; the editor undo history is 50 steps and lives only while the popup is open |
 
 ## Blockers
 
@@ -667,6 +753,10 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 - [x] T9.23 `dropLastRows` for the Input step (SPEC 13.2, D143): engine setting (xlsx and csv), analysis proposal (the last 1 or 2 rows are sums), line in the analysis panel, field in the form, messages en and vi, layout fixtures `trailing-total` and `trailing-totals`. Then the full gates again.
 
 ## Log
+
+### 2026-12-11 Phases 14 and 15 planned
+Harold asked for (1) export and import of reference tables and (2) a print layout editor in a popup with drag and drop. After two rounds of questions (D175 to D183) the work is two phases. Docs updated: SPEC sections 21 (Phase 14) and 22 (Phase 15) with the scope list, the phase table and the gates; `GOALS.md` with the two goals; this file with the task lists T14.1 to T14.16 and T15.1 to T15.26 and the rows of Needs Harold; `docs/DECISIONS.md` D175 to D183 (next free D185); `CLAUDE.md` and `PROMPT.md` (scope of each phase); `docs/DESIGN.md` (placeholders for the new screens). No code was changed. Phase 14 starts after the Phase 13 state is on `main`; Phase 15 starts after Phase 14 is merged, and its first task is a spike that can stop it.
+Next: T14.1.
 
 ### 2026-12-07 T13.20 Final run
 Ran in order, from a clean install: `npm ci` exit 0; `npm run gates` exit 0 with all seven gates: check (192 files, 2878 tests), spike, acceptance (61 passed, both datasets, the round trip of the acceptance flow and of every generated flow through `expectWorkbook`, which asserts `roundTrip === 'same'`, including the three AI examples), e2e (638 passed, the canvas drag spec in it: 11 passing lines, `git diff main --stat -- e2e/canvas-drag.spec.ts` empty), ui-rules (9696 passed), db (exit 0 after `supabase db reset` from zero with the 21 migration files) and functions (exit 0). Then `npm run test:acceptance:pages` exit 0 (62 passed). The spike rewrote `docs/SPIKE_RESULTS.md` and `docs/spike-raw.json`; both were reverted (timings only). The final run started after the last code change (commit "T13.18 follow-up"). An earlier full run on the commit before it also passed (same counts).

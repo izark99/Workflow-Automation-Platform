@@ -450,3 +450,14 @@ These are the places where the build differs from the text above; each is record
 - **The answer area** is a text area (160 px high, 15 lines at most before it scrolls) with a "Choose file" button beside the label and a "Check the answer" button below; the result is the summary card or the error alert; "Copy the errors for the AI" is a secondary 40 px button in the alert.
 - **States to build and to check by the UI rules:** each step of each dialog empty, filled and with errors; a file read with no column; a read-only published version for Export; the pseudo-locale; the Vietnamese texts (the buttons "Nhập flow", "Tạo bằng AI", "Xuất" are short, so the minimum button width of Phase 12 applies); light 1280 and 1440, dark 1440.
 
+## Reference table export and import (Phase 14)
+
+To be written by tasks T14.6 and T14.9, with these starting points: the "Export" menu is a secondary button with a menu in the table header (three items); the dialog "Import table file" follows
+the dialog "Import a flow" (Phase 13): the file field, the summary, the warnings, the error list with "and N more", the name field, "Cancel" and one primary button "Import". New components, if any, are
+added to `/dev/components`.
+
+## Print layout editor (Phase 15)
+
+To be written by tasks T15.8 to T15.16, with these starting points: a large popup like the print preview; the page on the paper colours of `print-paper.css`; the toolbar above, the properties panel on the
+right (380 px, as the settings panel); the handles, the guides and the grid use tokens (no raw value outside `tokens.css`); a selected object has the focus ring of the app; every action is reachable by the
+keyboard; the one primary button is "Apply". New components are added to `/dev/components`.

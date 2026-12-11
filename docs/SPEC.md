@@ -44,6 +44,8 @@ If this file and `testcase/TEST_RULES.md` disagree, `TEST_RULES.md` wins.
 - Phase 11: the UI restyled to the design system Harold Lucian of 27 Nov 2026 (solid cards, one cyan accent, capsule buttons, spring motion), with the Lucian elements for the main controls (section 18)
 - Phase 12: a List columns step, three modes for the columns of an Input step, and a minimum width for buttons (section 19)
 - Phase 13: export and import of a flow as a file, and creating a flow with an AI: the app writes a brief for the person to give to the AI and reads the flow that comes back (section 20)
+- Phase 14: export of a reference table (one version as xlsx or csv, or the whole table as a `.reftable.json` file) and import of that file as a new table whose versions are all drafts (section 21)
+- Phase 15: a print layout editor in a popup: a page on which the person drags, resizes and edits text boxes, the data table, a signature block with page numbers and images, snapped to the grid of the sheet, with a page mode for each object (section 22)
 
 **Out of scope for the MVP**
 
@@ -63,7 +65,7 @@ If this file and `testcase/TEST_RULES.md` disagree, `TEST_RULES.md` wins.
 - Taking one value from a reference table into an input box, and a list parameter whose options come from a table (both can follow the Reference table step in a later phase)
 - Headers of two or more rows, and more than one table read from one sheet by one Input step (section 13.2 lists the other tables that it finds)
 - Undo and redo of every edit of the canvas (Phase 8 has one level, for Auto arrange only), a search box in the step list, and steps for date ranges, ranking and running totals (candidates for a later phase)
-- PDF output, a company logo on a printed report, and email or push messages to the admin about new values of a linked table (Phase 9 prints through xlsx and tells the admin inside the app)
+- PDF output, and email or push messages to the admin about new values of a linked table (Phase 9 prints through xlsx and tells the admin inside the app)
 
 ## 3. Architecture
 
@@ -246,6 +248,9 @@ fixed values in the flow.
 | 10. Print preview zoom and Output with several sheets | Section 17 | The same gates pass in one clean run; no migration; the acceptance flow and `testcase/` are unchanged |
 | 11. Harold Lucian design system | Section 18 | The same gates pass in one clean run, with no change to `src/engine/`, `src/store/`, `supabase/` and the flow file |
 | 12. List columns step, three modes for the columns of an Input step, minimum button width | Section 19 | The same gates pass in one clean run; no migration; no change to `src/store/` and `supabase/`; the acceptance flow and `testcase/` are unchanged |
+| 13. Export and import of a flow, creating a flow with an AI | Section 20 | The same gates pass in one clean run; no migration; new files only in `src/engine/flow-io/` |
+| 14. Export and import of reference tables | Section 21 | The same gates pass in one clean run; no migration; no change to `src/store/` and `supabase/`; new files only in `src/engine/reftable-io/` |
+| 15. Print layout editor (drag and drop) | Section 22 | The same gates pass in one clean run; no migration; no change to `src/store/` and `supabase/`; a Phase 9 layout prints as before |
 
 ## 11. Phase 4 additions
 
@@ -851,7 +856,7 @@ When new values appear in A, B gets them without anyone typing, and the admin is
 
 - A flow, a version, a run and the files of a run with no print layout and no link behave as before; the acceptance flow and both datasets pass unchanged.
 - The privacy rule holds (no request carries file content), the drag budgets of 13.1 and the Phase 8 steps are untouched.
-- No PDF, no logo and no email (see the out-of-scope list).
+- No PDF and no email (see the out-of-scope list). An image on the page comes in Phase 15 (section 22).
 
 ### 16.4 Gates for Phase 9
 
@@ -1306,7 +1311,7 @@ stays in the language that the person wrote it). It is built from the code of th
 
 - No call to an AI service, no key, no chat inside the app, no learning from the flows that people make.
 - No check of meaning: a valid flow can compute the wrong thing. A flow made by import or by AI is a draft that is never run by itself; the Test tab previews each step.
-- No import into an existing flow or version, no file with several versions, no library or gallery of flow files, no export of reference tables or of runs.
+- No import into an existing flow or version, no file with several versions, no library or gallery of flow files, no export of runs. (Reference tables are exported in Phase 14, section 21.)
 - No sending of a file, a flow or a brief to the server.
 
 ### 20.9 What does not change
@@ -1332,3 +1337,162 @@ stays in the language that the person wrote it). It is built from the code of th
   `/dev/components` for any new component; every other rule is unchanged.
 - G5 and G6 are unchanged; `test:db` still applies the migrations 1 to 21 from zero. A search of the diff against `main` finds no change in `src/store/`, `supabase/`,
   `flows/` and `testcase/`, and in `src/engine/` only new files of `src/engine/flow-io/` and their tests.
+
+## 21. Phase 14 additions: export and import of reference tables
+
+Settled with Harold on 11 Dec 2026 (D175 to D178). This phase has no migration, no new dependency and does not edit `src/store/`, `supabase/`, `flows/` or `testcase/`;
+in `src/engine/` it adds only new files in `src/engine/reftable-io/`. The work runs in the browser. Nothing leaves it.
+
+### 21.1 The two kinds of file
+
+1. **Data file of one version**: `.xlsx` or `.csv`, data only. The xlsx has one sheet named after the table (31 characters at most, illegal characters removed), one header row
+   with the column names and then the rows, with typed cells (numbers as numbers, dates as dates with the format `yyyy-mm-dd`, booleans as booleans, text as text, an empty cell
+   as empty). The csv is UTF-8 with a byte order mark, comma separated, one header row, a date as `2026-09-30`, a boolean as `true` or `false`, a field with a comma, a quote or a
+   line break in double quotes. The file names are `<table name>-v<n>.xlsx` and `.csv` (illegal characters to `-`, 80 characters at most). The Phase 5 import reads the file
+   back to the same columns, types and rows (a round trip that a test holds).
+2. **Table file**: `<table name>.reftable.json`, UTF-8, 2 spaces, a final line break, the same bytes for the same input. It holds
+   `{ "format": "data-flow-reference-table", "formatVersion": 1, "name", "description", "versions": [ { "versionNo", "validFrom", "validTo", "status", "columns": [ {"name","type"} ], "rows": [ [cell, ...] ] } ] }`.
+   Dates are ISO strings. A cell is a string, a number, a boolean or null, as the store holds it. The file has no id, no link (`RefLink`), no notice of a link, no user and no run
+   history. `status` is information only: an import ignores it (21.4). The versions are in the order of `versionNo`.
+
+### 21.2 Export in the app
+
+1. On the Reference tables screen, the table header has "Export" (a menu): "Version as xlsx", "Version as csv" (for the version that is open, draft or published) and "Whole table
+   (.reftable.json)". It is offered to everyone who can open the rows of the table (section 12.1). A table whose rows the person may not open has no Export.
+2. The file is made in the browser from the rows that the screen already holds, and is saved as a download. A toast says the file name. The export makes no request.
+3. A table of more than 50,000 rows cannot exist (section 8), so the export has no size refusal; the table file is refused above 40 MB with a message that says to export
+   the versions one by one as xlsx.
+
+### 21.3 Reading a table file (engine, no React, no Supabase)
+
+`readRefTableFile(text)` checks, in this order, and returns all the errors it finds up to 20 with the position (version, row, column) and what to do:
+the size (40 MB), valid JSON with the position of a failure, `format` and `formatVersion` (a newer version says to update the app), the name (1 to 100 characters, as in
+section 12.1) and the description, 1 to 20 versions, in each version the dates (ISO, `validTo` not before `validFrom`), 1 to 100 columns with names that are not empty and not
+repeated (compared without regard to case) and a type from the list of Phase 5, at most 50,000 rows, every row as long as the columns, and every cell fit for its column type (the
+rules of Phase 5). The keys `__proto__`, `constructor` and `prototype` are refused. A list of warnings, not errors: two versions whose dates overlap; a version that was
+published in the file (it arrives as a draft); a link that the file does not hold. Nothing is saved when there is an error.
+
+### 21.4 Import in the app
+
+1. On the Reference tables screen, for the admin, "Import table file" next to the Phase 5 button "Import a file" (a user sees neither). It opens a dialog: the file field, the summary
+   (name, description, the versions with their dates, the number of rows and columns), the warnings, the errors, a "Name" field (the name of the file, changed to `name (2)` and
+   so on while the name is taken; the name that the admin types is checked against the existing tables, and a taken name is an error), the "Cancel" button and the one primary button "Import".
+2. The import always makes a **new table** with **every version as a draft**, with the dates and the rows of the file, numbered from 1 in the order of the file. It never publishes and never
+   changes an existing table. The table has no link; the dialog says that a link is set again on the Reference tables screen.
+3. The store is called through its existing methods (a new table, then the other versions, then the dates). If a call fails after the table was made, the message says what was made
+   and what was not, and the table stays for the admin to remove. If an existing method cannot set the first day of the first version, or cannot make a draft that overlaps another draft,
+   stop that task and ask Harold (D162 is the precedent): the phase does not edit `src/store/` or `supabase/`.
+4. The data file of one version is imported with the Phase 5 dialog, which is not changed.
+5. After the import, the screen shows the new table with its drafts. Texts are in the catalog in English and Vietnamese.
+
+### 21.5 What the phase does not do
+
+- No import into an existing table from a table file, no merge of two tables, no publish from an import.
+- No export or import of the link of a table (`RefLink`) or of its notices, of flows or of runs.
+- No scheduled backup, no copy to the server, no cloud storage. The file is as sensitive as the table: the Phase 5 rule that a table holds rules and no personal data applies.
+
+### 21.6 What does not change
+
+- Reference tables, versions, links, permissions, the Phase 5 import and the Phase 9 linked tables behave as before. The Phase 11 look and the tokens.
+- No change to `src/store/`, `supabase/`, the migrations (still 1 to 21), `flows/` and `testcase/`, and no change to an existing file of `src/engine/`.
+
+### 21.7 Gates for Phase 14
+
+- G1: for generated tables (all four column types, empty cells, text with commas, quotes, line breaks and accents, 50,000 rows, 100 columns, three versions), export then import
+  gives the same name, description, columns, types, rows and dates, for the table file; and the data file, read with the Phase 5 reader, gives the same columns, types and rows,
+  for xlsx and for csv. The acceptance of the timesheet flow (with its two datasets) is unchanged and passes.
+- G2: unit tests for the writers (the bytes, the byte order mark, the quoting, the date cells, the file names, equal bytes for equal input), for `readRefTableFile` (every
+  error and its position and order, the limits, the refused keys, the warnings, a newer `formatVersion`), and for the import sequence with a store that fails after the table was made.
+- G3: journeys in the browser: export of the three kinds from the screen and a compare of the downloaded bytes with the table; import as the admin of a table file made in another
+  browser context and see the drafts with their dates; an invalid file saves nothing; a user without rights sees no import button and a call from the page is refused; a name that is taken;
+  the journey makes no request other than static assets and the store calls.
+- G4: the new entry points and the dialog in each state on the Reference tables route, in light at 1280 and 1440 px and in dark at 1440 px, with the pseudo-locale and
+  `/dev/components` for any new component; every other rule is unchanged.
+- G5 and G6 are unchanged; `test:db` still applies the migrations 1 to 21 from zero. A search of the diff against `main` finds no change in `src/store/`, `supabase/`, `flows/` and
+  `testcase/`, and in `src/engine/` only new files of `src/engine/reftable-io/` and their tests.
+
+## 22. Phase 15 additions: the print layout editor
+
+Settled with Harold on 11 Dec 2026 (D179 to D183). Phase 14 must be merged first. Read sections 16 and 17 first: the plan, the pagination, the writer and the preview of the print layout
+are the base, and D141 (the preview draws the same plan as the file) is kept. This phase has no migration and no new dependency (ExcelJS and the pointer events are enough)
+and does not edit `src/store/`, `supabase/`, `flows/` or `testcase/`. In `src/engine/output/print/` it may change existing files, only as far as T15 says, and a layout without
+a canvas prints byte for byte as before.
+
+### 22.1 The editor
+
+1. Where: the Output step, for each sheet (section 17), has the button "Edit layout" in the group Print layout, next to "Preview". It opens a large popup (as the print preview): the page on
+   the left and the middle, the properties of the selected object on the right, a toolbar above. The popup does not change the flow until "Apply"; "Cancel" asks first when there are changes.
+   "Apply" puts the layout in the settings of the Output step; saving the version is the usual Save.
+2. The page is drawn from the same plan as the file (a table with a sample of the real rows, or a sample row when the flow has not run), on the paper, the orientation and the margins of the
+   group Print layout, with the zoom of section 17 (25 to 400%). The grid is shown on request ("Show grid").
+3. Toolbar: Text, Table, Signatures, Page numbers, Image (each adds an object, in the middle of the page or at the place where it is dropped from the toolbar), Undo and Redo (50 steps in the popup),
+   Zoom, Show grid, Show all pages. A flow with no layout opens with the table already on the page and the margins as set.
+4. The person can: select an object (click), move it (drag, or the arrow keys by one step, with Shift by ten), resize it (the eight handles), edit text in place (double click, or Enter on a selected
+   text box), delete it (Delete), duplicate it (Ctrl+D), and move it forward or backward. Guides show the alignment with the other objects and the margins. Everything is reachable by the keyboard;
+   an object has an accessible name and a position that a screen reader can read ("Text box, columns B to F, row 3").
+5. The properties of an object: the page mode (22.4), for a text box the text with the token menu (every token of section 16.2, and `{param:key}` for the parameters of the flow), align, bold and
+   size as in section 16; for the table whether the header row repeats; for the signatures the titles, the lines and the names (up to 5, as in section 16); for the image the file, the alternative text and
+   "keep the shape". Parameters are accepted in the text of the layout as they are today.
+
+### 22.2 The model: a grid, objects, no free x and y
+
+1. The sheet has columns (the columns of the layout; the table's columns) and rows of one small step (one text line at 10 pt, from the plan). An object has a column range and a row (and a height in rows) and snaps to
+   them. A text box, signatures and page numbers are cells (a merge of the range), so they are real cells of the xlsx and print where the preview shows them.
+2. The table is placed by its first row. Its columns are the columns of the data, so it can move up and down; it cannot move sideways. Its width is the width of its columns. (If the spike T15.1 finds
+   a way that the file can hold a sideways move, it is recorded in `docs/DECISIONS.md`; if not, the editor says so when the person tries.)
+3. An image floats: ExcelJS anchors it at a cell and an offset, so it can sit at an exact position and size, and it may cover cells. Types: png and jpg. The limits (default): 200 KB for each image, 3 images for each sheet, 10
+   for each flow; a larger file is refused with the size and what to do. The image is stored in the flow definition as data, not as an input file, and the dialog says so.
+4. The layout is stored in the settings of the sheet as `print.canvas` (a list of objects with `id`, `kind`, the range, the page mode and the properties of its kind). A definition that holds `print.canvas` has
+   `schemaVersion` 8; a definition without it keeps its version. The reader refuses a canvas that is not valid, with the position, as the other settings.
+5. Two objects may not hold the same cell (an image is exempt). The editor does not let a drop end on a taken cell (it moves the object to the nearest free place) and the reader refuses it.
+
+### 22.3 The old layouts
+
+A layout of Phase 9 (the header lines, the date line, the signers and the page numbers) stays valid and prints as before. The editor opens it as objects (the lines of the header as text boxes in the order of the
+plan, the signers as the signature block, the page numbers as their object) with a tested conversion, and the layout becomes a canvas layout only when the person applies and saves. The group "Print layout" keeps
+the page setup (paper, orientation, margins, fit to width, repeat the header row); the fields that the editor replaces say "Edited in the layout editor" with the button. There is no way back to the old shape
+from a canvas layout, and a canvas layout can be removed ("Reset layout") to the Phase 9 defaults.
+
+### 22.4 Pages: the mode of each object
+
+1. Each object has a page mode: **First page** (only on page 1), **Every page** (as a header or a footer), **Last page**, **Follows the table** (placed under the last row of the table, on the page where it ends;
+   if it does not fit it goes to the next page; the row of the object is the gap after the table).
+2. The table runs from the place where it was dragged to the end of the print area. The pages after the first start at the top margin of the print area, below the top band: the objects of mode Every page that sit above the
+   table form the top band, the ones below the table's first row form the bottom band, and the table never runs into the bottom band.
+3. The canvas draws one template page and a label on each object for its mode ("Every page"). "Show all pages" draws the pages of the plan, as the preview does, so the person sees page 2 and the last page.
+4. An object that would overlap the table on a page where the modes make it do so is moved down to the first free row, and the editor shows a warning on the object. The exact rules where a mode meets the table
+   (the bands, the overlap, an object taller than a page, an empty table, a table that ends on the first page) are settled by the spike of T15.1, recorded in `docs/DECISIONS.md`, and then written here.
+5. The page numbers object takes the format of section 16 and may be in any mode.
+
+### 22.5 Plan, preview and file
+
+1. The plan (section 16, `plan.ts`) gets the canvas as input, and the preview and the writer read the same plan (D141). With no canvas the plan is the one of Phase 9. The limit of 20,000 printed rows applies.
+2. The writer puts each object in the cells of its range, merges them, applies the style, writes the images with their anchors, sets the print area, the breaks, the repeated rows and the footer fields, as in Phase 9.
+3. A test holds that for every generated layout the preview model and the cells of the file say the same (range, text, merge, style, page of each object); this test is the base of the phase (T15.1, G1).
+
+### 22.6 What the phase does not do
+
+- No PDF, no email, no free x and y inside a cell, no rotation, no shapes, no lines or borders drawn as objects, no text that wraps around an image, no layers other than forward and backward, no group of objects.
+- No sideways move of the table (22.2) unless the spike finds it holds; no table other than the data table of the sheet; no second data table on a page.
+- No image editing (no crop, no filter), no SVG, no image from a web address: only a file of the person.
+- No change to what a sheet writes outside the print layout, and no change to csv output.
+- No store or database change, no template library shared between flows (a later phase can add it).
+
+### 22.7 What does not change
+
+- The Phase 9 layout, the preview zoom of section 17 and the Output step with several sheets behave as before; a layout with no canvas gives the same bytes in the xlsx as before.
+- The Phase 11 look and the tokens; the print page keeps the white and black of `print-paper.css`. The editor uses the components of the app, and its own pieces (the page surface, the handles, the guides) follow `docs/DESIGN.md`.
+- No change to `src/store/`, `supabase/`, the migrations (still 1 to 21), `flows/` and `testcase/`; `src/engine/` changes only in `src/engine/output/print/` and in the checks of the new setting.
+
+### 22.8 Gates for Phase 15
+
+- G1: for generated layouts (all object kinds, all page modes, A4, A3 and Letter, both orientations, 1, 2 and 40 pages, a table that ends on page 1, an empty table, a layout with 3 images) the plan, the preview
+  model and the cells of the xlsx agree (22.5); a layout with no canvas gives the same xlsx bytes as on `main`; the acceptance of the timesheet flow with both datasets is unchanged and passes.
+- G2: unit tests for the grid and snapping, the collision rule, the page modes and the bands, the conversion of a Phase 9 layout, the reading and refusing of `print.canvas` (every error and its position), the
+  image limits, the token menu, the undo history, and the writer (merges, styles, image anchors).
+- G3: journeys: open the editor on a flow with no layout, add a text box, the table, signatures and an image by drag and by keyboard, set a mode, apply, save, run and download the xlsx and compare
+  its cells with the editor (the same ranges and text); open a Phase 9 layout and see the same objects; cancel with changes asks; an image that is too large is refused. The drag of an object has a budget
+  (the median frame time of 60 moves, measured as `e2e/canvas-drag.spec.ts` does, written to `docs/CANVAS_PERF.md`-style notes in `docs/PRINT_EDITOR_PERF.md`); the drag budgets of the flow canvas stay as they are.
+- G4: the popup in each state (empty, many objects, an object selected, a warning, all pages shown, the image dialog, the error of a large image, the cancel prompt) and the button in the group, in light at 1280
+  and 1440 px and in dark at 1440 px, with the pseudo-locale and `/dev/components` for any new component; every other rule is unchanged, and the keyboard reaches every action.
+- G5 and G6 are unchanged; `test:db` still applies the migrations 1 to 21 from zero. A search of the diff against `main` finds no change in `src/store/`, `supabase/`, `flows/` and `testcase/`.
