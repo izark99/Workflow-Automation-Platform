@@ -701,6 +701,7 @@ export const vi: Record<MessageKey, string> = {
   'refTables.export.csv': 'Phiên bản dạng csv',
   'refTables.export.table': 'Cả bảng (.reftable.json)',
   'refTables.export.tooLarge': 'Tệp của bảng sẽ nặng {size} MB, còn giới hạn là {max} MB. Hãy xuất từng phiên bản dạng xlsx.',
+  'refTables.export.failed': 'Không tạo được tệp: {message}. Hãy thử lại, hoặc xuất dạng csv.',
   'refTables.importFile': 'Nhập tệp',
   'refTables.import.title': 'Nhập từ tệp',
   'refTables.import.sharedLabel': 'Ai thấy bảng',

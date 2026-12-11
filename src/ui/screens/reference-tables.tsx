@@ -52,13 +52,18 @@ export function ReferenceTablesScreen() {
   const version: RefTableVersionRecord | undefined = table ? (table.versions.find((v) => v.versionNo === Number(params.get('v'))) ?? versionToShow(table, today)) : undefined;
   const editable = isAdmin && version?.status === 'draft';
   /** Makes the file of one Export item in the browser and downloads it. Nothing is sent anywhere (SPEC 21.2). */
-  const exportTable = (kind: ExportKind): void => {
+  const exportTable = async (kind: ExportKind): Promise<void> => {
     if (!table || !version) return;
-    const made = buildExportFile(kind, table, version.versionNo);
-    if (!made.ok) {
+    const made = await buildExportFile(kind, table, version.versionNo).catch((e: unknown) => ({ ok: false as const, reason: 'failed' as const, message: e instanceof Error ? e.message : String(e) }));
+    if (!made.ok && made.reason === 'failed') {
+      toast(t('refTables.export.failed', { message: made.message }));
+      return;
+    }
+    if (!made.ok && made.reason === 'tooLarge') {
       toast(t('refTables.export.tooLarge', { size: made.sizeMb, max: made.maxMb }));
       return;
     }
+    if (!made.ok) return;
     download(made.file.fileName, made.file.mime, made.file.bytes);
     toast(t('common.exported', { name: made.file.fileName }));
   };
@@ -417,7 +422,7 @@ export function ReferenceTablesScreen() {
                       { value: 'table', label: t('refTables.export.table') },
                     ]}
                     value=""
-                    onChange={(kind) => exportTable(kind as ExportKind)}
+                    onChange={(kind) => void exportTable(kind as ExportKind)}
                   />
                 ) : null}
                 {isAdmin ? (

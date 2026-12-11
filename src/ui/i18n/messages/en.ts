@@ -716,6 +716,7 @@ export const en = {
   'refTables.export.csv': 'Version as csv',
   'refTables.export.table': 'Whole table (.reftable.json)',
   'refTables.export.tooLarge': 'The table file would be {size} MB, and the limit is {max} MB. Export the versions one by one as xlsx instead.',
+  'refTables.export.failed': 'The file could not be made: {message}. Try again, or export as csv.',
   'refTables.importFile': 'Import file',
   'refTables.import.title': 'Import a file',
   'refTables.import.sharedLabel': 'Who sees the table',

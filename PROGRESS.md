@@ -572,7 +572,7 @@ The files (SPEC 21.1 and 21.3), engine, `src/engine/reftable-io/`
 
 Export in the app (SPEC 21.2)
 - [x] T14.6 The "Export" menu in the table header of the Reference tables screen (SPEC 21.2, DESIGN "Reference table export and import"): the three items, the version that is open, only for a table whose rows the person may open, a download made in the browser, a toast with the file name, en and vi wording. Tests first (component test, then an e2e that compares the downloaded bytes with the table for the three kinds).
-- [ ] T14.7 The export from a table that is large (50,000 rows): the export does not freeze the page (a measured budget: the main thread has no task above 200 ms during the export, or the work moves to a worker; record the measure in `docs/DECISIONS.md`).
+- [x] T14.7 The export from a table that is large (50,000 rows): the export does not freeze the page (a measured budget: the main thread has no task above 200 ms during the export, or the work moves to a worker; record the measure in `docs/DECISIONS.md`).
 
 Import in the app (SPEC 21.4)
 - [ ] T14.8 Import logic (pure, `import-table-logic.ts`, and the store sequence): the state of the dialog (no file, errors, valid with warnings), the name check against the existing tables and the rule for a taken name, the sequence (the new table, then the other versions, then the dates) through the existing store methods, never publish; a test with a store that fails after the table was made (the message says what was made and what was not). If an existing method cannot set the dates, stop and ask (21.4 point 3).
@@ -753,6 +753,11 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 - [x] T9.23 `dropLastRows` for the Input step (SPEC 13.2, D143): engine setting (xlsx and csv), analysis proposal (the last 1 or 2 rows are sums), line in the analysis panel, field in the form, messages en and vi, layout fixtures `trailing-total` and `trailing-totals`. Then the full gates again.
 
 ## Log
+
+### 2026-12-11 T14.7 Export of a large table
+Changed: e2e/ref-export-perf.spec.ts (the budget test), src/engine/reftable-io/export-worker.ts, src/ui/screens/ref-export.ts (xlsx in a worker; buildExportFile is async), reference-tables.tsx, catalog (export.failed), docs/DECISIONS.md (D188 with the measure: xlsx 870 ms on the page, 0 ms with the worker; csv and table file under budget).
+Gates run: check PASS (197 files, 2921 tests); e2e ref-export and ref-export-perf PASS (8).
+Next: T14.8.
 
 ### 2026-12-11 T14.6 Export menu on the Reference tables screen
 Changed: src/ui/screens/ref-export.ts (+test), reference-tables.tsx (Export dropdown in the header for everyone who has a readable version), catalog en and vi (6 keys), e2e/ref-export.spec.ts (5 journeys: xlsx and csv bytes against the table, the table file text, a draft, a user, no request), e2e/reference-tables.spec.ts (the toolbar list now holds Export, the intended change).
