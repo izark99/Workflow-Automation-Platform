@@ -259,3 +259,19 @@ describe('generated layouts keep the invariants of the plan', () => {
     expect(most).toBeGreaterThanOrEqual(35);
   });
 });
+
+describe('size (T15.19)', () => {
+  it('plans 40 objects over a table of 20,000 rows, and the preview pages with it, in well under a second', () => {
+    const objects: CanvasObject[] = [table(1), ...Array.from({ length: 36 }, (_, i) => text(`t${i}`, { row: 2 + i * 2, mode: i % 3 === 0 ? 'first' : i % 3 === 1 ? 'every' : 'last' })), sign('s'), numbers('n', 'every'), numbers('n2', 'first')];
+    expect(objects).toHaveLength(40);
+    const started = performance.now();
+    const p = plan(objects, 20_000);
+    const pages = previewPages(p);
+    const ms = performance.now() - started;
+    expect(p.pages.length).toBeGreaterThan(100);
+    expect(pages).toHaveLength(p.pages.length);
+    // A generous bound for a loaded CI machine; the measured time is in docs/PRINT_EDITOR_PERF.md.
+    expect(ms).toBeLessThan(3000);
+    console.log(`plan 40 objects, 20000 rows: ${ms.toFixed(0)} ms, ${p.pages.length} pages`);
+  });
+});

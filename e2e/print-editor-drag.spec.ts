@@ -128,6 +128,48 @@ test.describe('Print layout editor: drag and resize', () => {
   });
 });
 
+test.describe('Print layout editor: a full page (T15.19)', () => {
+  test('40 objects: the drag keeps the frame budget and the editor does not load ExcelJS', async ({ page }) => {
+    const requests: string[] = [];
+    page.on('request', (r) => requests.push(r.url()));
+    const dialog = await openWithLine(page);
+    const item = dialog.getByRole('button', { name: /^Text box/ }).first();
+    await item.focus();
+    await page.keyboard.press('Enter');
+    for (let i = 0; i < 37; i++) await page.keyboard.press('Control+d');
+    // The table, the page numbers, the first text box and 37 copies are 40 objects.
+    await expect(dialog.getByRole('complementary', { name: 'Objects on the page' }).getByRole('button', { name: /^Text box/ })).toHaveCount(38);
+    const moving = dialog.locator('[data-drawing] [data-object="header-1"]');
+    const text = await box(moving);
+    await page.evaluate(() => {
+      const w = window as unknown as { __frames: number[]; __run: boolean };
+      w.__frames = [];
+      w.__run = true;
+      const tick = (t: number): void => {
+        if (!w.__run) return;
+        w.__frames.push(t);
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    const from = { x: text.x + 20, y: text.y + text.height / 2 };
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    for (let i = 1; i <= MOVES; i++) await page.mouse.move(from.x + (i % 2 === 0 ? 40 : 0) + i, from.y + (i % 12) * 3);
+    await page.mouse.up();
+    const frames = await page.evaluate(() => {
+      const w = window as unknown as { __frames: number[]; __run: boolean };
+      w.__run = false;
+      return w.__frames;
+    });
+    const gaps = frames.slice(1).map((t, i) => t - frames[i]!);
+    const median = percentile(gaps, 50);
+    console.log(`editor drag, 40 objects: ${gaps.length} frames, median ${median.toFixed(1)} ms, p95 ${percentile(gaps, 95).toFixed(1)} ms`);
+    expect(median).toBeLessThanOrEqual(MEDIAN_BUDGET_MS);
+    expect(requests.filter((u) => /exceljs/i.test(u))).toEqual([]);
+  });
+});
+
 test.describe('Print layout editor: the keyboard', () => {
   test('select, move, resize, edit and delete without the pointer, with an announcement for each change', async ({ page }) => {
     const dialog = await openWithLine(page);

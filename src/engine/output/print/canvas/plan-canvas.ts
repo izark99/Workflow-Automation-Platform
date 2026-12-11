@@ -367,17 +367,36 @@ export interface PagePreview {
 
 export function previewPages(plan: CanvasPlan): PagePreview[] {
   const titleRows = plan.titles ? plan.titles.to - plan.titles.from + 1 : 0;
+  // The items by first row, so that a page reads only the items of its own rows (a report of 20,000 rows has thousands of pages).
+  const byRow = plan.items.map((item, index) => ({ item, index })).sort((a, b) => a.item.r1 - b.item.r1 || a.index - b.index);
+  const firstAt = (row: number): number => {
+    let lo = 0;
+    let hi = byRow.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (byRow[mid]!.item.r1 < row) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  };
   return plan.pages.map((p) => {
     const local = (r: number): number | null => {
       if (r >= p.firstRow && r <= p.lastRow) return p.number === 1 ? r : titleRows + (r - p.firstRow) + 1;
       if (p.number > 1 && plan.titles && r >= plan.titles.from && r <= plan.titles.to) return r - plan.titles.from + 1;
       return null;
     };
-    const items: PagePreview['items'] = [];
-    for (const it of plan.items) {
-      const l = local(it.r1);
-      if (l !== null) items.push({ ...it, localRow: l });
-    }
+    const found: { index: number; item: PagePreview['items'][number] }[] = [];
+    const scan = (from: number, to: number): void => {
+      for (let k = firstAt(from); k < byRow.length && byRow[k]!.item.r1 <= to; k++) {
+        const { item, index } = byRow[k]!;
+        const l = local(item.r1);
+        if (l !== null) found.push({ index, item: { ...item, localRow: l } });
+      }
+    };
+    scan(p.firstRow, p.lastRow);
+    if (p.number > 1 && plan.titles && (plan.titles.to < p.firstRow || plan.titles.from > p.lastRow)) scan(plan.titles.from, plan.titles.to);
+    found.sort((a, b) => a.index - b.index);
+    const items = found.map((f) => f.item);
     const side = p.number === 1 && plan.footer.first ? plan.footer.first : plan.footer.every;
     return { number: p.number, items, footer: side ? { align: side, text: footerText(plan.language, p.number, plan.pages.length) } : null };
   });

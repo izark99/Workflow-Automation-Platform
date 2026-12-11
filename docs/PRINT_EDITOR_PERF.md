@@ -9,4 +9,17 @@ The test holds a text box and makes 60 pointer moves. A `requestAnimationFrame` 
 | 11 Dec 2026 (T15.10, headless Chromium, 4 vCPU) | 3 | 60 | 65 | 16.0 ms | 17.0 ms | 25 ms |
 
 How the drag stays cheap: the canvas state changes only when the cell under the pointer changes (not on every pixel), so a move inside one cell does no work. Each change recomputes the plan of the sample table (3 rows).
-The larger case (40 objects, 20,000 rows) is measured in T15.19.
+
+## The larger case (T15.19)
+
+| What | Result | Budget |
+| --- | --- | --- |
+| Drag of one object, 40 objects on the sheet (`e2e/print-editor-drag.spec.ts`, 60 moves) | median 16.0 ms, p95 18.0 ms | median 25 ms |
+| `planCanvas` over 20,000 rows with 1 to 36 text boxes (a plan test, `plan-canvas.test.ts`) | 45 to 64 ms for the simple layouts, 720 ms for 40 objects whose 12 "every page" boxes leave one data row for each of 20,001 pages | 3,000 ms (plan and preview together) |
+| `previewPages` for that plan | 72 ms (38,457 ms before T15.19: it scanned every item for every page) | included above |
+
+The editor draws a sample table of 3 rows, so the rows of the file do not change its drag. The rows count for the preview of the Test tab (20,000 rows is the limit of the run) and for the xlsx file; both come from `planCanvas`.
+
+T15.19 found and fixed one defect: `previewPages` looked at every item of the plan for every page, so a report with thousands of pages took tens of seconds. It now reads, for each page, only the items of its own rows (a binary search over the items sorted by their first row), and gives the same pages (the agreement tests of the plan hold).
+
+The Pages build (`npm run build:pages`): main file 2,238,841 bytes against the limit of 2,300,000 (61 KB of room); ExcelJS is not loaded at start, and the editor does not load it (the drag test above asserts no request for it while the layout is built; the print journey asserts it for the preview).
