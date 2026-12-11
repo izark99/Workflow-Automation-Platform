@@ -25,6 +25,11 @@ export interface DialogProps {
 
 const FOCUSABLE = 'button:not(:disabled), [href], input:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
 
+/** A modal dialog owns the keyboard: Delete and Backspace in it must not reach the page behind (the flow canvas deletes the selected step on them). */
+const keepFromPage = (e: { key: string; stopPropagation: () => void }): void => {
+  if (e.key === 'Delete' || e.key === 'Backspace') e.stopPropagation();
+};
+
 /** Modal dialog: focus moves in, Tab stays inside, Escape closes, focus returns to the element that opened it. */
 export function Dialog({ title, onClose, children, actions, width, wide = false, tone = 'default' }: DialogProps) {
   const ref = useRef<HTMLDivElement>(null);
@@ -73,7 +78,7 @@ export function Dialog({ title, onClose, children, actions, width, wide = false,
 
   return (
     <div ref={layerRef} className={styles.backdrop} data-dialog-layer>
-      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} className={wide ? `${styles.dialog} ${styles.wide}` : styles.dialog} style={width && !wide ? { width } : undefined}>
+      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} onKeyDown={keepFromPage} className={wide ? `${styles.dialog} ${styles.wide}` : styles.dialog} style={width && !wide ? { width } : undefined}>
         {tone === 'delete' ? (
           <span className={styles.trash} aria-hidden="true">
             <svg viewBox="0 0 32 32">

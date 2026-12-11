@@ -63,7 +63,7 @@ test.describe('Print layout editor popup', () => {
     await dialog.getByRole('button', { name: /^Table, columns A to C/ }).click();
     await expect(props.getByRole('switch', { name: 'Repeat the header row on every page' })).toBeVisible();
     await expect(props.getByRole('combobox', { name: 'Page mode' })).toHaveCount(0);
-    await dialog.getByRole('button', { name: /^Page numbers/ }).click();
+    await dialog.getByRole('complementary', { name: 'Objects on the page' }).getByRole('button', { name: /^Page numbers/ }).click();
     await expect(props.getByText(/footer of the file/)).toBeVisible();
     // A click on the drawing selects the object under the pointer.
     await dialog.locator('[data-drawing="print-editor-page"] [data-object="table"]').first().click();
@@ -132,5 +132,40 @@ test.describe('Print layout editor popup', () => {
     await dialog.getByRole('button', { name: /^Text box, columns A to C/ }).focus();
     await page.keyboard.press('Enter');
     await expect(drawing.getByRole('textbox', { name: 'Text' })).toBeFocused();
+  });
+
+  test('the toolbar adds a text box, signatures and page numbers, and the limits stop the rest', async ({ page }) => {
+    const dialog = await openEditor(page);
+    const list = dialog.getByRole('complementary', { name: 'Objects on the page' });
+    const tools = dialog.getByRole('group', { name: 'Layout tools' });
+    await expect(tools.getByRole('button', { name: 'Table' })).toBeDisabled();
+    await tools.getByRole('button', { name: 'Text', exact: true }).click();
+    await expect(list.getByRole('button', { name: /^Text box/ })).toHaveAttribute('aria-pressed', 'true');
+    await expect(dialog.getByRole('region', { name: 'Properties' }).getByRole('textbox', { name: 'Text' })).toHaveValue('New text');
+    await tools.getByRole('button', { name: 'Signatures' }).click();
+    await expect(list.getByRole('button', { name: /^Signatures/ })).toBeVisible();
+    // The default layout has page numbers on every page; three more modes are free, then the button stops.
+    for (let i = 0; i < 3; i++) await tools.getByRole('button', { name: 'Page numbers' }).click();
+    await expect(tools.getByRole('button', { name: 'Page numbers' })).toBeDisabled();
+    await expect(dialog.getByText(/Each page mode has its page numbers already/)).toBeVisible();
+  });
+
+  test('delete, Ctrl+D, forward and backward act on the selected object; the table cannot be deleted', async ({ page }) => {
+    const dialog = await openEditor(page);
+    const list = dialog.getByRole('complementary', { name: 'Objects on the page' });
+    const tools = dialog.getByRole('group', { name: 'Layout tools' });
+    await tools.getByRole('button', { name: 'Text', exact: true }).click();
+    await page.keyboard.press('Control+d');
+    await expect(list.getByRole('button', { name: /^Text box/ })).toHaveCount(2);
+    await tools.getByRole('button', { name: 'Delete' }).click();
+    await expect(list.getByRole('button', { name: /^Text box/ })).toHaveCount(1);
+    await list.getByRole('button', { name: /^Text box/ }).click();
+    await page.keyboard.press('Delete');
+    await expect(list.getByRole('button', { name: /^Text box/ })).toHaveCount(0);
+    await list.getByRole('button', { name: /^Table/ }).click();
+    await expect(tools.getByRole('button', { name: 'Delete' })).toBeDisabled();
+    await expect(tools.getByRole('button', { name: 'Duplicate' })).toBeDisabled();
+    await tools.getByRole('button', { name: 'Bring forward' }).click();
+    await tools.getByRole('button', { name: 'Send backward' }).click();
   });
 });

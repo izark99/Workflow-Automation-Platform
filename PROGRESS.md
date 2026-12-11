@@ -614,7 +614,7 @@ The popup (SPEC 22.1)
 - [x] T15.9 Selecting objects and the properties panel: click, focus, the accessible name with the range, the panel for each kind, the page mode control, the token menu. Tests first.
 - [x] T15.10 Drag and resize with the pointer: the move, the eight handles, the snap, the guides, the nearest free place on a drop that lands on a taken cell, the table that moves up and down only (or as T15.1 found). The drag budget (the median frame time of 60 moves) is measured, written to `docs/PRINT_EDITOR_PERF.md` and tested in `e2e/`; the drag budgets of the flow canvas are untouched.
 - [x] T15.11 Editing text in place: double click and Enter, Escape to leave, the token menu inserts at the cursor, align, bold, size; the text is checked as in section 16 (up to 200 characters for a line, the tokens, `{param:key}`). Tests first.
-- [ ] T15.12 The toolbar: Text, Table, Signatures, Page numbers, Image add an object (at the middle or where it is dropped from the toolbar), delete, duplicate (Ctrl+D), forward and backward, the limits (5 signers, one table, one object of page numbers for each mode). Tests first.
+- [x] T15.12 The toolbar: Text, Table, Signatures, Page numbers, Image add an object (at the middle or where it is dropped from the toolbar), delete, duplicate (Ctrl+D), forward and backward, the limits (5 signers, one table, one object of page numbers for each mode). Tests first.
 - [ ] T15.13 Undo and redo (50 steps) in the popup with Ctrl+Z and Ctrl+Y, and the cancel prompt when there are changes. Tests first.
 - [ ] T15.14 The keyboard: every action of the popup is reachable without the pointer (select with Tab and arrows, move, resize with Alt+arrows, edit, delete, the toolbar, the panel); the focus order and the live announcements ("Text box moved to columns C to F, row 4"). Tests first with the UI rules for the popup.
 - [ ] T15.15 Images in the popup: the file field in the panel, drag of a file onto the page, the alternative text, "keep the shape", the size and position (exact, not only on the grid), the error for a too large file or a wrong type, the note that the image is stored in the flow. Tests first.
@@ -755,6 +755,11 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 - [x] T9.23 `dropLastRows` for the Input step (SPEC 13.2, D143): engine setting (xlsx and csv), analysis proposal (the last 1 or 2 rows are sums), line in the analysis panel, field in the form, messages en and vi, layout fixtures `trailing-total` and `trailing-totals`. Then the full gates again.
 
 ## Log
+
+### 2026-12-11 T15.12 The toolbar
+Changed: `print-editor/editor-ops.ts` and test (add a text box, the table, signatures and page numbers; the limits: 60 objects, one table, one page numbers object for each of the four modes; delete; duplicate; forward and backward), `editor-dialog.tsx` (the group "Layout tools", Delete and Ctrl+D on the selected object, the notes of the limits), `components/dialog.tsx` (a modal dialog keeps Delete and Backspace from the page behind: the flow canvas deleted the selected step on them), catalog en and vi, `e2e/print-editor.spec.ts` (journeys 7 and 8). The table is never deleted and has no copy (the reader needs exactly one table), so its button is disabled with the reason. The Image button comes with the image task (T15.15), which needs the file.
+Gates run: check PASS (3078 tests); e2e print-editor, dialog, layers PASS (25 tests).
+Next: T15.13.
 
 ### 2026-12-11 T15.11 Editing text in place
 Changed: `editor-edit.ts` (`commitText`: one line, 200 characters; `textOf`: the stored text with its tokens) and tests, `page-view.tsx` (double click on a text box opens an input over it; Enter or leaving it commits, Escape cancels), `editor-dialog.tsx` (the state of the edit; Enter on the selected text box in the list starts it by keyboard; Escape closes only the edit, not the popup), `e2e/print-editor.spec.ts` (journey 6). The page items are not focusable yet: the list of objects is the keyboard way until T15.14, which also decides the `aria-hidden` of the page.

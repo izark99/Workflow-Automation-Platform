@@ -16,6 +16,8 @@ import { dragRange, edgesOf, gridFor, guidesOf, rangeOf, settle, sheetPoint, sta
 import type { DragState } from './drag-logic';
 import { commitText, textOf } from './editor-edit';
 import { editorPlan, openCanvas, pagesToShow, sampleTable } from './editor-model';
+import { ADDABLE, addBlock, addObject, canDelete, deleteObject, duplicateObject, reorder } from './editor-ops';
+import type { Addable } from './editor-ops';
 import { objectName } from './object-name';
 import { PropertiesPanel } from './properties-panel';
 import { PageView } from './page-view';
@@ -52,6 +54,44 @@ export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames,
   const { plan, pages } = model;
   const [editing, setEditing] = useState<string | null>(null);
   const cancelled = useRef(false);
+  const chosen = canvas.objects.find((o) => o.id === selected);
+  const blocked = (kind: Addable): string | null => {
+    const b = addBlock(canvas, kind);
+    return b === null ? null : t(`builder.printEditor.block.${b}` as MessageKey, { n: canvas.objects.length });
+  };
+  const add = (kind: Addable): void => {
+    const a = addObject(canvas, kind, gridFor(model.plan.columnWidths.length), t('builder.printEditor.tool.newText'));
+    if (!a) return;
+    setCanvas(a.canvas);
+    setSelected(a.id);
+  };
+  const remove = (): void => {
+    if (!chosen || !canDelete(chosen)) return;
+    setCanvas(deleteObject(canvas, chosen.id));
+    setSelected(null);
+  };
+  const duplicate = (): void => {
+    if (!chosen) return;
+    const a = duplicateObject(canvas, chosen.id, gridFor(model.plan.columnWidths.length));
+    if (a) {
+      setCanvas(a.canvas);
+      setSelected(a.id);
+    }
+  };
+  // Delete and Ctrl+D act on the selected object, unless the person is typing in a field.
+  const onKeys = (e: React.KeyboardEvent<HTMLDivElement>): void => {
+    const el = e.target as HTMLElement;
+    if (el.closest('input, textarea, [role="combobox"], [role="listbox"]')) return;
+    if (e.key === 'Delete' || e.key === 'Backspace') {
+      e.preventDefault();
+      e.stopPropagation();
+      remove();
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
+      e.preventDefault();
+      e.stopPropagation();
+      duplicate();
+    }
+  };
   const startEdit = (id: string): void => {
     cancelled.current = false;
     setSelected(id);
@@ -118,12 +158,23 @@ export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames,
         </>
       }
     >
-      <div className={styles.body}>
+      <div className={styles.body} onKeyDown={onKeys}>
         <div className={styles.main}>
           <div className={styles.toolbar} role="toolbar" aria-label={t('builder.printEditor.toolbar')}>
+            <div className={styles.tools} role="group" aria-label={t('builder.printEditor.toolbar')}>
+              {ADDABLE.map((k) => {
+                const why = blocked(k);
+                return <Button key={k} size="sm" data-add={k} disabled={why !== null} title={why ?? undefined} onClick={() => add(k)}>{t(`builder.printEditor.tool.${k}` as MessageKey)}</Button>;
+              })}
+              <Button size="sm" data-tool="duplicate" disabled={!chosen || chosen.kind === 'table'} onClick={duplicate}>{t('builder.printEditor.tool.duplicate')}</Button>
+              <Button size="sm" data-tool="forward" disabled={!chosen} onClick={() => chosen && setCanvas(reorder(canvas, chosen.id, 'forward'))}>{t('builder.printEditor.tool.forward')}</Button>
+              <Button size="sm" data-tool="backward" disabled={!chosen} onClick={() => chosen && setCanvas(reorder(canvas, chosen.id, 'backward'))}>{t('builder.printEditor.tool.backward')}</Button>
+              <Button size="sm" data-tool="delete" disabled={!chosen || !canDelete(chosen)} title={chosen && !canDelete(chosen) ? t('builder.printEditor.block.tableDelete') : undefined} onClick={remove}>{t('builder.printEditor.tool.delete')}</Button>
+            </div>
             <Switch checked={grid} onChange={setGrid}>{t('builder.printEditor.showGrid')}</Switch>
             <Switch checked={showAll} onChange={setShowAll}>{t('builder.printEditor.showAll')}</Switch>
           </div>
+          {(['objects', 'pageNumbers'] as const).map((b) => (addBlock(canvas, b === 'objects' ? 'text' : 'pageNumbers') === b ? <p key={b} className={styles.note} role="status">{t(`builder.printEditor.block.${b}` as MessageKey, { n: canvas.objects.length })}</p> : null))}
           <PrintZoomView
             showPages={false}
             paper={paperPixels(plan.page.width, plan.page.height)}
