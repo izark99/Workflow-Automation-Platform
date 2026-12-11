@@ -168,4 +168,71 @@ test.describe('Print layout editor popup', () => {
     await tools.getByRole('button', { name: 'Bring forward' }).click();
     await tools.getByRole('button', { name: 'Send backward' }).click();
   });
+
+  test('undo and redo step through the changes, with the buttons and with Ctrl+Z and Ctrl+Y', async ({ page }) => {
+    const dialog = await openEditor(page);
+    const list = dialog.getByRole('complementary', { name: 'Objects on the page' });
+    const tools = dialog.getByRole('group', { name: 'Layout tools' });
+    const history = dialog.getByRole('group', { name: 'History' });
+    await expect(history.getByRole('button', { name: 'Undo' })).toBeDisabled();
+    await tools.getByRole('button', { name: 'Text', exact: true }).click();
+    await tools.getByRole('button', { name: 'Signatures' }).click();
+    await expect(list.getByRole('button', { name: /^Signatures/ })).toBeVisible();
+    await history.getByRole('button', { name: 'Undo' }).click();
+    await expect(list.getByRole('button', { name: /^Signatures/ })).toHaveCount(0);
+    await expect(list.getByRole('button', { name: /^Text box/ })).toHaveCount(1);
+    await page.keyboard.press('Control+z');
+    await expect(list.getByRole('button', { name: /^Text box/ })).toHaveCount(0);
+    await expect(history.getByRole('button', { name: 'Undo' })).toBeDisabled();
+    await page.keyboard.press('Control+y');
+    await expect(list.getByRole('button', { name: /^Text box/ })).toHaveCount(1);
+    await history.getByRole('button', { name: 'Redo' }).click();
+    await expect(list.getByRole('button', { name: /^Signatures/ })).toBeVisible();
+    await expect(history.getByRole('button', { name: 'Redo' })).toBeDisabled();
+  });
+
+  test('typing in a text field is one step, and a drag is one step', async ({ page }) => {
+    const dialog = await openEditor(page);
+    const tools = dialog.getByRole('group', { name: 'Layout tools' });
+    const history = dialog.getByRole('group', { name: 'History' });
+    const list = dialog.getByRole('complementary', { name: 'Objects on the page' });
+    await tools.getByRole('button', { name: 'Text', exact: true }).click();
+    const text = dialog.getByRole('region', { name: 'Properties' }).getByRole('textbox', { name: 'Text' });
+    await text.fill('');
+    await text.pressSequentially('Hello');
+    await expect(text).toHaveValue('Hello');
+    await history.getByRole('button', { name: 'Undo' }).click();
+    await expect(text).toHaveValue('New text');
+    await history.getByRole('button', { name: 'Undo' }).click();
+    await expect(list.getByRole('button', { name: /^Text box/ })).toHaveCount(0);
+  });
+
+  test('Cancel with no change closes; with a change it asks, and Keep editing returns to the popup', async ({ page }) => {
+    const dialog = await openEditor(page);
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toBeHidden();
+    await panel(page).getByRole('button', { name: 'Edit layout' }).click();
+    const again = page.getByRole('dialog', { name: /Edit layout/ });
+    await again.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)).then(() => undefined));
+    await again.getByRole('group', { name: 'Layout tools' }).getByRole('button', { name: 'Text', exact: true }).click();
+    await again.getByRole('button', { name: 'Cancel' }).click();
+    const ask = page.getByRole('dialog', { name: 'Discard your changes to the layout?' });
+    await expect(ask).toBeVisible();
+    await ask.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)).then(() => undefined));
+    await ask.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(ask).toBeHidden();
+    await expect(again).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Discard your changes to the layout?' })).toBeVisible();
+    await page.getByRole('button', { name: 'Discard changes' }).click();
+    await expect(again).toBeHidden();
+  });
+
+  test('undoing back to the start is no change: Cancel closes without asking', async ({ page }) => {
+    const dialog = await openEditor(page);
+    await dialog.getByRole('group', { name: 'Layout tools' }).getByRole('button', { name: 'Text', exact: true }).click();
+    await dialog.getByRole('group', { name: 'History' }).getByRole('button', { name: 'Undo' }).click();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toBeHidden();
+  });
 });

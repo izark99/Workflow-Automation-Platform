@@ -12,7 +12,8 @@ export interface PropertiesPanelProps {
   canvas: PrintCanvas;
   selected: string | null;
   tableColumns: number;
-  onChange: (next: PrintCanvas) => void;
+  /** The new canvas; `key` marks the field, so that typing in one field is one step of the undo history. */
+  onChange: (next: PrintCanvas, key?: string) => void;
 }
 
 /** The properties of the selected object (SPEC 22.1 item 5): the page mode, then the settings of its kind. */
@@ -42,7 +43,7 @@ export function PropertiesPanel({ canvas, selected, tableColumns, onChange }: Pr
           ) : null}
           {o.kind === 'text' ? (
             <>
-              <TextAreaField label={t('builder.printEditor.props.text')} rows={3} maxLength={MAX_LINE_LENGTH} value={o.text} userContent onChange={(e) => set({ text: e.target.value })} />
+              <TextAreaField label={t('builder.printEditor.props.text')} rows={3} maxLength={MAX_LINE_LENGTH} value={o.text} userContent onChange={(e) => onChange(patchObject(canvas, o.id, { text: e.target.value }), `text:${o.id}`)} />
               <div>
                 <span className={styles.label}>{t('builder.printEditor.props.token')}</span>
                 <Dropdown
@@ -66,9 +67,9 @@ export function PropertiesPanel({ canvas, selected, tableColumns, onChange }: Pr
             <>
               {o.signers.map((s, i) => (
                 <div key={i} className={styles.signer}>
-                  <Field label={numbered('builder.printEditor.props.signerTitle', i + 1)} value={s.title} maxLength={MAX_LINE_LENGTH} onChange={(e) => onChange(patchSigner(canvas, o.id, i, { title: e.target.value }))} />
-                  <Field label={numbered('builder.printEditor.props.signerLine', i + 1)} value={s.line} maxLength={MAX_LINE_LENGTH} onChange={(e) => onChange(patchSigner(canvas, o.id, i, { line: e.target.value }))} />
-                  <Field label={numbered('builder.printEditor.props.signerName', i + 1)} value={s.name} maxLength={MAX_LINE_LENGTH} onChange={(e) => onChange(patchSigner(canvas, o.id, i, { name: e.target.value }))} />
+                  <Field label={numbered('builder.printEditor.props.signerTitle', i + 1)} value={s.title} maxLength={MAX_LINE_LENGTH} onChange={(e) => onChange(patchSigner(canvas, o.id, i, { title: e.target.value }), `signer:${o.id}:${i}:title`)} />
+                  <Field label={numbered('builder.printEditor.props.signerLine', i + 1)} value={s.line} maxLength={MAX_LINE_LENGTH} onChange={(e) => onChange(patchSigner(canvas, o.id, i, { line: e.target.value }), `signer:${o.id}:${i}:line`)} />
+                  <Field label={numbered('builder.printEditor.props.signerName', i + 1)} value={s.name} maxLength={MAX_LINE_LENGTH} onChange={(e) => onChange(patchSigner(canvas, o.id, i, { name: e.target.value }), `signer:${o.id}:${i}:name`)} />
                   <Button size="sm" disabled={o.signers.length <= 1} onClick={() => onChange(removeSignerFrom(canvas, o.id, i))}>{numbered('builder.printEditor.props.removeSigner', i + 1)}</Button>
                 </div>
               ))}
@@ -85,7 +86,7 @@ export function PropertiesPanel({ canvas, selected, tableColumns, onChange }: Pr
           ) : null}
           {o.kind === 'image' ? (
             <>
-              <Field label={t('builder.printEditor.props.alt')} value={o.alt} maxLength={MAX_LINE_LENGTH} onChange={(e) => set({ alt: e.target.value })} />
+              <Field label={t('builder.printEditor.props.alt')} value={o.alt} maxLength={MAX_LINE_LENGTH} onChange={(e) => onChange(patchObject(canvas, o.id, { alt: e.target.value }), `alt:${o.id}`)} />
               <Switch checked={o.keepShape} onChange={(keepShape) => set({ keepShape })}>{t('builder.printEditor.props.keepShape')}</Switch>
             </>
           ) : null}

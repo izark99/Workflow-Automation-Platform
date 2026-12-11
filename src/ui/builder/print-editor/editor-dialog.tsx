@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useReducer, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { CanvasWarning } from '../../../engine/output/print/canvas/place';
 import type { PrintLanguage } from '../../../engine/output/print/language';
@@ -15,6 +15,9 @@ import type { Guide, Handle } from '../../../engine/output/print/canvas/grid';
 import { dragRange, edgesOf, gridFor, guidesOf, rangeOf, settle, sheetPoint, startDrag, withRange } from './drag-logic';
 import type { DragState } from './drag-logic';
 import { commitText, textOf } from './editor-edit';
+import { canRedo, canUndo, live, push, redo, settle as settleStep, startHistory, undo } from './history';
+import type { History } from './history';
+import type { PrintCanvas } from '../../../engine/output/print/canvas/types';
 import { editorPlan, openCanvas, pagesToShow, sampleTable } from './editor-model';
 import { ADDABLE, addBlock, addObject, canDelete, deleteObject, duplicateObject, reorder } from './editor-ops';
 import type { Addable } from './editor-ops';
@@ -22,6 +25,32 @@ import { objectName } from './object-name';
 import { PropertiesPanel } from './properties-panel';
 import { PageView } from './page-view';
 import styles from './editor-dialog.module.css';
+
+type Action =
+  | { t: 'push'; next: PrintCanvas | ((c: PrintCanvas) => PrintCanvas); key?: string }
+  | { t: 'live'; next: PrintCanvas }
+  | { t: 'settle'; base: PrintCanvas; next: PrintCanvas }
+  | { t: 'undo' }
+  | { t: 'redo' };
+
+const same = (a: PrintCanvas, b: PrintCanvas): boolean => a === b || JSON.stringify(a) === JSON.stringify(b);
+
+function reduce(h: History<PrintCanvas>, a: Action): History<PrintCanvas> {
+  switch (a.t) {
+    case 'push': {
+      const next = typeof a.next === 'function' ? a.next(h.present) : a.next;
+      return same(next, h.present) ? h : push(h, next, a.key ?? null);
+    }
+    case 'live':
+      return live(h, a.next);
+    case 'settle':
+      return same(a.next, a.base) ? live(h, a.base) : settleStep(h, a.base, a.next);
+    case 'undo':
+      return undo(h);
+    case 'redo':
+      return redo(h);
+  }
+}
 
 export interface PrintEditorDialogProps {
   /** The name of the sheet, for the title. */
@@ -48,7 +77,13 @@ export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames,
   const [showAll, setShowAll] = useState(false);
   const opened = useMemo(() => openCanvas(storedCanvas, print, Math.max(1, columnNames.length)), [storedCanvas, print, columnNames.length]);
   const table = useMemo(() => sampleTable(columnNames, t('builder.printEditor.sample' as MessageKey)), [columnNames, t]);
-  const [canvas, setCanvas] = useState(opened.canvas);
+  const [hist, dispatch] = useReducer(reduce, opened.canvas, startHistory);
+  const canvas = hist.present;
+  const [initial] = useState(() => JSON.stringify(opened.canvas));
+  const dirty = JSON.stringify(canvas) !== initial;
+  const [asking, setAsking] = useState(false);
+  const setCanvas = (next: PrintCanvas | ((c: PrintCanvas) => PrintCanvas), key?: string): void => dispatch({ t: 'push', next, key });
+  const requestClose = (): void => (dirty ? setAsking(true) : onClose());
   const [selected, setSelected] = useState<string | null>(null);
   const model = useMemo(() => editorPlan({ print, canvas, table, tokens, language }), [print, canvas, table, tokens, language]);
   const { plan, pages } = model;
@@ -86,6 +121,14 @@ export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames,
       e.preventDefault();
       e.stopPropagation();
       remove();
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+      e.preventDefault();
+      e.stopPropagation();
+      dispatch({ t: 'undo' });
+    } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) {
+      e.preventDefault();
+      e.stopPropagation();
+      dispatch({ t: 'redo' });
     } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
       e.preventDefault();
       e.stopPropagation();
@@ -126,7 +169,7 @@ export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames,
       if (key === d.key) return;
       d.key = key;
       d.range = range;
-      setCanvas(withRange(d.base, d.state.id, range));
+      dispatch({ t: 'live', next: withRange(d.base, d.state.id, range) });
       setGuides(guidesOf(d.base, d.state.id, range, cells));
     };
     const up = (): void => {
@@ -136,7 +179,7 @@ export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames,
       const d = drag.current;
       drag.current = null;
       setGuides([]);
-      if (d && d.key !== '' && d.range) setCanvas(settle(d.base, d.state.id, d.range, cells));
+      if (d && d.key !== '' && d.range) dispatch({ t: 'settle', base: d.base, next: settle(d.base, d.state.id, d.range, cells) });
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
@@ -150,10 +193,10 @@ export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames,
     <Dialog
       wide
       title={t('builder.printEditor.title', { sheet: sheetName })}
-      onClose={onClose}
+      onClose={requestClose}
       actions={
         <>
-          <Button onClick={onClose}>{t('builder.printEditor.cancel')}</Button>
+          <Button onClick={requestClose}>{t('builder.printEditor.cancel')}</Button>
           <Button variant="primary" disabled data-apply>{t('builder.printEditor.apply')}</Button>
         </>
       }
@@ -161,6 +204,10 @@ export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames,
       <div className={styles.body} onKeyDown={onKeys}>
         <div className={styles.main}>
           <div className={styles.toolbar} role="toolbar" aria-label={t('builder.printEditor.toolbar')}>
+            <div className={styles.tools} role="group" aria-label={t('builder.printEditor.history')}>
+              <Button size="sm" data-tool="undo" disabled={!canUndo(hist)} onClick={() => dispatch({ t: 'undo' })}>{t('builder.printEditor.tool.undo')}</Button>
+              <Button size="sm" data-tool="redo" disabled={!canRedo(hist)} onClick={() => dispatch({ t: 'redo' })}>{t('builder.printEditor.tool.redo')}</Button>
+            </div>
             <div className={styles.tools} role="group" aria-label={t('builder.printEditor.toolbar')}>
               {ADDABLE.map((k) => {
                 const why = blocked(k);
@@ -208,11 +255,25 @@ export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames,
               </li>
             ))}
           </ul>
-          <PropertiesPanel canvas={canvas} selected={selected} tableColumns={plan.tableColumns} onChange={setCanvas} />
+          <PropertiesPanel canvas={canvas} selected={selected} tableColumns={plan.tableColumns} onChange={(next, key) => setCanvas(next, key)} />
           {opened.problems.length > 0 ? <p className={styles.note} role="status">{t('builder.printEditor.invalid', { first: opened.problems[0]! })}</p> : opened.converted ? <p className={styles.note}>{t('builder.printEditor.converted')}</p> : null}
           <p className={styles.note}>{t('builder.printEditor.sampleNote')}</p>
         </aside>
       </div>
+      {asking ? (
+        <Dialog
+          title={t('builder.printEditor.discard.title')}
+          onClose={() => setAsking(false)}
+          actions={
+            <>
+              <Button onClick={() => setAsking(false)}>{t('builder.printEditor.discard.keep')}</Button>
+              <Button variant="danger" data-discard onClick={onClose}>{t('builder.printEditor.discard.confirm')}</Button>
+            </>
+          }
+        >
+          {t('builder.printEditor.discard.text')}
+        </Dialog>
+      ) : null}
     </Dialog>
   );
 }
