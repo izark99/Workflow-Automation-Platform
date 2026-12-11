@@ -10,6 +10,7 @@ import { resolvedTexts } from '../../engine/output/print/tokens';
 import type { TokenContext } from '../../engine/output/print/tokens';
 import type { Cell, Column } from '../../engine/types';
 import { Button, Dialog, Icon } from '../components';
+import { CanvasPrintPreview } from './print-editor/canvas-preview';
 import { paperPixels } from './print-zoom';
 import { PrintZoomView } from './print-zoom-view';
 import './print-paper.css';
@@ -171,7 +172,7 @@ function Sheet({ plan, page, columns, rows, numberLikeText, print, language, lab
 }
 
 /** The print preview of the Test tab (SPEC 16.1 item 8): the first page and the last page of the report as the file prints them. */
-export function PrintPreview({ stepName, sheetName, print, numberLikeText, tokens, language, report, stale, large, largePage = 0, onOpenLarge, onCloseLarge }: PrintPreviewProps) {
+function Phase9PrintPreview({ stepName, sheetName, print, numberLikeText, tokens, language, report, stale, large, largePage = 0, onOpenLarge, onCloseLarge }: PrintPreviewProps) {
   const t = useT();
   const printKey = JSON.stringify(print);
   const tokenKey = JSON.stringify(tokens);
@@ -255,4 +256,9 @@ export function PrintPreview({ stepName, sheetName, print, numberLikeText, token
       ) : null}
     </section>
   );
+}
+
+/** The print preview of the Test tab: a layout with a canvas is drawn by the layout editor's page, any other by the page of Phase 9. */
+export function PrintPreview(props: PrintPreviewProps) {
+  return props.print.canvas ? <CanvasPrintPreview {...props} /> : <Phase9PrintPreview {...props} />;
 }

@@ -1,3 +1,5 @@
+import { columnRoomPx, wrapLines } from '../../../engine/output/print/text-measure';
+import { displayText, wrapsText } from '../../../engine/output/print/plan';
 import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import { FONT_POINTS, LINE_POINTS, MARGIN_POINTS, columnPoints } from '../../../engine/output/print/pagination';
 import type { CanvasPlan, PagePreview } from '../../../engine/output/print/canvas/plan-canvas';
@@ -19,6 +21,8 @@ export interface PageViewProps {
   scale: number;
   grid: boolean;
   label: string;
+  /** Text columns that hold numbers (the setting of the sheet), so that a cell reads as the file reads it. */
+  numberLikeText?: readonly string[];
   /** The id of the selected object, and the click that selects one. */
   selected?: string | null;
   onSelect?: (id: string) => void;
@@ -39,13 +43,12 @@ const HANDLE = 7;
 const pt = (n: number): string => `${n}pt`;
 const sum = (list: readonly number[], from: number, to: number): number => list.slice(from, to).reduce((s, w) => s + w, 0);
 
-const show = (v: Cell | undefined): string => (v === null || v === undefined ? '' : typeof v === 'number' ? v.toLocaleString('en-US') : String(v));
 
 /**
  * One page of the layout drawn from the plan of the file at its true size (a point is a CSS pixel), then scaled: the widths of the columns,
  * the height of every row, the lines of every text and the scale of the sheet are the ones that the file states (D141).
  */
-export function PageView({ plan, table, preview, margins, scale, grid, label, selected = null, onSelect, onGrab, guides = [], editing = null, onEdit, onCommit, onCancel, editLabel = '' }: PageViewProps) {
+export function PageView({ plan, table, preview, margins, scale, grid, label, numberLikeText = [], selected = null, onSelect, onGrab, guides = [], editing = null, onEdit, onCommit, onCancel, editLabel = '' }: PageViewProps) {
   const m = MARGIN_POINTS[margins];
   const widths = plan.columnWidths.map((w) => columnPoints(w));
   const allWidth = sum(widths, 0, widths.length);
@@ -60,6 +63,7 @@ export function PageView({ plan, table, preview, margins, scale, grid, label, se
   const page = plan.pages[preview.number - 1];
   const box: CSSProperties = { width: (plan.page.width * 96 * scale) / 72, height: (plan.page.height * 96 * scale) / 72 };
 
+  const numberLike = new Set(numberLikeText);
   const tableId = plan.objects.find((o) => o.kind === 'table')?.id;
   const nodes: ReactNode[] = [];
   const tableLeft = sum(widths, 0, plan.tableCol - 1);
@@ -71,9 +75,12 @@ export function PageView({ plan, table, preview, margins, scale, grid, label, se
     table.columns.forEach((c, j) => {
       const left = tableLeft + sum(widths, plan.tableCol - 1, plan.tableCol - 1 + j);
       const w = widths[plan.tableCol - 1 + j] ?? 0;
-      const lines = isHeader ? plan.tableHeaderLines[j] ?? [c.name] : [show(table.rows[dataIndex]?.[j])];
+      const value: Cell = table.rows[dataIndex]?.[j] ?? null;
+      const text = isHeader ? c.name : displayText(value, c, numberLike);
+      // A cell wraps where the plan wrapped it, so the drawing has the lines that the row height was made for.
+      const lines = isHeader ? plan.tableHeaderLines[j] ?? [c.name] : wrapsText(value, c, numberLike) ? wrapLines(text, columnRoomPx(plan.columnWidths[plan.tableCol - 1 + j]!), 11, false) : [text];
       nodes.push(
-        <div key={`t${r}-${j}`} className={`${styles.cell} ${isHeader ? styles.head : ''} ${selected === tableId ? styles.selected : ''}`} data-object={tableId} onClick={tableId ? () => onSelect?.(tableId) : undefined} onPointerDown={tableId && onGrab ? (e) => onGrab(e, tableId, null) : undefined} data-user-content style={{ left: pt(left), top: pt(tops[i]!), width: pt(w), height: pt(heights[i]!), fontSize: pt(11), lineHeight: pt(15), fontWeight: isHeader ? 700 : 400, textAlign: !isHeader && c.type === 'number' ? 'right' : 'left' }}>
+        <div key={`t${r}-${j}`} className={`${styles.cell} ${isHeader ? styles.head : ''} ${selected === tableId ? styles.selected : ''}`} data-object={tableId} onClick={tableId ? () => onSelect?.(tableId) : undefined} onPointerDown={tableId && onGrab ? (e) => onGrab(e, tableId, null) : undefined} data-user-content style={{ left: pt(left), top: pt(tops[i]!), width: pt(w), height: pt(heights[i]!), fontSize: pt(11), lineHeight: pt(15), fontWeight: isHeader ? 700 : 400, textAlign: !isHeader && (c.type === 'number' || c.type === 'date') ? 'right' : 'left' }}>
           {lines.map((l, k) => (
             <div key={k} className={styles.line}>{l === '' ? ' ' : l}</div>
           ))}

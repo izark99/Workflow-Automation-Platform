@@ -32,6 +32,27 @@ async function setup(page: Page, rows: number, withLayout = true) {
 }
 
 test.describe('Print preview', () => {
+  // T15.17: a layout from the editor is drawn from the plan of the canvas, with the rows of the run.
+  test('a layout from the editor is drawn from its canvas: the text box, the table rows and the page numbers', async ({ page }) => {
+    await setup(page, 5);
+    await panel(page).getByRole('tab', { name: 'Configure' }).click();
+    await panel(page).getByRole('button', { name: 'Edit layout' }).click();
+    const dialog = page.getByRole('dialog', { name: /Edit layout/ });
+    await expect(dialog).toBeVisible();
+    await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)).then(() => undefined));
+    await dialog.getByRole('group', { name: 'Layout tools' }).getByRole('button', { name: 'Text', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Apply' }).click();
+    await expect(dialog).toBeHidden();
+    await panel(page).getByRole('tab', { name: 'Test' }).click();
+    await panel(page).getByRole('button', { name: 'Preview first rows' }).click();
+    await expect(preview(page).locator('[data-canvas-preview]')).toBeVisible({ timeout: 30_000 });
+    const box = preview(page).getByRole('img');
+    await expect(box).toHaveCount(1);
+    await expect(box).toContainText('Person 5');
+    await expect(box).toContainText('Page 1/1');
+    await expect(preview(page)).toContainText('The report is 1 page.');
+  });
+
   test('is not on the Test tab of an Output step without a layout, nor with the layout off', async ({ page }) => {
     await setup(page, 5, false);
     await expect(preview(page)).toHaveCount(0);
