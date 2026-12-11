@@ -626,7 +626,7 @@ The popup (SPEC 22.1)
 Rules, docs and review
 - [x] T15.20 Docs: `docs/DEPLOY.md` ("Upgrade to Phase 15": no migration, the app only, that an image is stored in the flow definition and what the limits are, how to check it), the sentence in "Limits", `README.md`, `docs/DESIGN.md` (the popup, the page surface, the handles, the guides, the properties panel), `docs/PRINT_EDITOR_PERF.md`, and `CLAUDE.md`.
 - [x] T15.21 The sweep of the rules: every state of the popup (empty, many objects, an object selected, a warning, all pages shown, the image error, the cancel prompt) and the group Print layout, in light 1280 and 1440 and dark 1440, with the pseudo-locale; `/dev/components` for any new component.
-- [ ] T15.22 Run the full `npm run test:ui-rules` in the background and fix what it finds.
+- [x] T15.22 Run the full `npm run test:ui-rules` in the background and fix what it finds.
 - [ ] T15.23 `docs/UI_AUDIT_P15.md`: the review of the popup in both themes and in Vietnamese (a page with 30 objects, a long text, an image on the table, the page in A3 landscape at zoom 400%).
 - [ ] T15.24 The findings of T15.23, each as a task of its own (leave this line open until the audit is written, then replace it with the tasks).
 - [ ] T15.25 `git diff main -- src/store supabase flows` is empty, `git status --porcelain testcase` is empty, and `git diff main --stat -- src/engine` lists only files in `src/engine/output/print/` and the check of `print.canvas`, with their tests.
@@ -756,6 +756,10 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 
 ## Log
 
+### 2026-12-11 T15.22 Full UI rules run
+Ran `npm run test:ui-rules` in the background on the committed tree of T15.21: exit 0, 10689 passed in 25.5 min (light 1280, light 1440, dark 1440; every route including the 10 editor states, the pseudo-locale and panel specs). Nothing to fix, no code change.
+Gates run: test:ui-rules PASS.
+
 ### 2026-12-11 T15.21 UI-rules sweep of the editor
 Changed: `ui-rules/routes.ts` (`printEditorRoutes`: the group Print layout of a Phase 9 layout and of a canvas layout, and the popup opened on a Phase 9 layout, with only the table, with an object selected, with 30 objects, on a canvas that the reader refuses, with all pages and the grid shown, with the image error, with the cancel prompt; `stepRoute` stamps schemaVersion 8 for a canvas), `editor-dialog.module.css` (the rows of the object list are 32 px high, token `--control-sm`: the rule "button heights" found 20 px). The popup states click by English names, so they run with `pseudo: false`; the group state runs the pseudo-locale check. No new shared component, so `/dev/components` is unchanged.
 Gates run: `npx playwright test -c playwright.ui-rules.config.ts routes.spec -g "print editor"`: 450 passed (light 1280, light 1440, dark 1440; every rule); check PASS.
@@ -779,7 +783,7 @@ Gates run: check PASS (3099 tests); e2e print- (65 tests, includes print-preview
 ### 2026-12-11 T15.16 Apply and save
 Changed: `forms/print-logic.ts` (`hasCanvas`, `applyCanvas`: the canvas is set and the header lines, the date line and the signers are emptied; `resetCanvas`: back to the Phase 9 defaults, page setup kept) and tests, `editor-dialog.tsx` (Apply stores the objects with the places that the plan gave them and the texts as typed, with their tokens; only a layout that `checkCanvas` accepts; the reason shows when it does not; Apply is off when nothing changed, except for a layout of the group, which can be applied as it is), `forms/print-group.tsx` ("Edited in the layout editor", "Reset layout" with a confirm dialog; the header lines, the signatures and the switches for page numbers and the repeated header row go or are off for a canvas layout), `settings-panel.tsx` (`withCanvasVersion` in both paths that apply settings, so a canvas layout is schemaVersion 8), catalog en and vi, `e2e/print-editor-apply.spec.ts` (3 journeys: a Phase 9 layout opens as objects, Apply, Save draft, reload, the same objects; Reset layout; a parameter token in the text survives). Found while testing: the first version of Apply took the texts from the plan, which had its tokens replaced; fixed, and the test holds it.
 Gates run: check PASS (3098 tests); e2e print-editor, print-editor-apply, print-layout, print-parameters, forms PASS.
-Next: T15.22.
+Next: T15.23.
 
 ### 2026-12-11 T15.15 Images in the popup
 Changed: `print-editor/image-file.ts` and test (type by the first bytes, png and jpg size from the header, base64 in pieces, the refusals: over 200 KB with its size, SVG, another type, unreadable header, a fourth image; the placed size and the kept shape), `editor-ops.ts` (`addImage` at a cell, off the table row), `properties-panel.tsx` (alternative text, keep the shape, offset and size in exact pixels, the note that the picture is stored in the flow), `editor-dialog.tsx` (the Image button and its file field, a file dropped on the page lands at the cell of the drop, the alert with what to do), catalog en and vi, `e2e/print-editor.spec.ts` (journeys 13 to 15: add, exact size, refusals, drop, a fourth image). A field of pixels ignores an empty text, so the last digit cannot be erased: type the new number over it. Images resize by their size fields, not by the handles. The limit of 10 images in the flow is checked by the flow check (T15.2), not in the popup.
