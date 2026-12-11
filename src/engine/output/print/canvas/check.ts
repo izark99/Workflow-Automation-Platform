@@ -119,7 +119,8 @@ function readObject(raw: unknown, i: number): { object: CanvasObject | null; pro
       break;
     }
     case 'table': {
-      r.unknown(raw, ['id', 'kind', 'col', 'row', 'repeatHeader']);
+      r.unknown(raw, ['id', 'kind', 'mode', 'col', 'row', 'repeatHeader']);
+      r.choice(raw, 'mode', ['first'] as const, 'first');
       object = { id: idText, kind, mode: 'first', col: r.int(raw, 'col', 1, CANVAS_LIMITS.columns, 1), row: r.int(raw, 'row', 1, CANVAS_LIMITS.rows), repeatHeader: r.flag(raw, 'repeatHeader', true) };
       break;
     }

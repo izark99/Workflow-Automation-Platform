@@ -609,7 +609,7 @@ The spike and the model (SPEC 22.1 to 22.5), engine, `src/engine/output/print/`
 - [x] T15.6 The images in the engine: the check of type (png and jpg by the first bytes, not the name), the limits of 22.2 point 3, the anchor and the size, the writer with ExcelJS `addImage`, a test that opens the written file and finds the image at the anchor with the size; SVG and an image with a wrong header are refused with a message that says what to do.
 
 The popup (SPEC 22.1)
-- [ ] T15.7 Conversion of a Phase 9 layout to a canvas and back to the plan (SPEC 22.3): the header lines, the date line, the signers, the page numbers; a test that the plan of the converted layout equals the plan of the old one for generated layouts.
+- [x] T15.7 Conversion of a Phase 9 layout to a canvas and back to the plan (SPEC 22.3): the header lines, the date line, the signers, the page numbers; a test that the plan of the converted layout equals the plan of the old one for generated layouts.
 - [ ] T15.8 The popup, read-only: "Edit layout" in the group Print layout (every sheet of section 17), the page drawn from the plan with the sample rows, the zoom of `print-zoom.ts`, "Show grid", "Show all pages", "Cancel" and "Apply", en and vi wording, DESIGN section for the popup. Tests first (component, then e2e that the page equals the print preview).
 - [ ] T15.9 Selecting objects and the properties panel: click, focus, the accessible name with the range, the panel for each kind, the page mode control, the token menu. Tests first.
 - [ ] T15.10 Drag and resize with the pointer: the move, the eight handles, the snap, the guides, the nearest free place on a drop that lands on a taken cell, the table that moves up and down only (or as T15.1 found). The drag budget (the median frame time of 60 moves) is measured, written to `docs/PRINT_EDITOR_PERF.md` and tested in `e2e/`; the drag budgets of the flow canvas are untouched.
@@ -755,6 +755,11 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 - [x] T9.23 `dropLastRows` for the Input step (SPEC 13.2, D143): engine setting (xlsx and csv), analysis proposal (the last 1 or 2 rows are sums), line in the analysis panel, field in the form, messages en and vi, layout fixtures `trailing-total` and `trailing-totals`. Then the full gates again.
 
 ## Log
+
+### 2026-12-11 T15.7 A Phase 9 layout as a canvas
+Changed: `canvas/convert.ts` (`canvasFromPhase9`: header lines, table, date line, signatures, page numbers), `plan-canvas.ts` (a page of its own for follows objects drops the leading gap, as in Phase 9), `check.ts` (a table may carry `mode: "first"`), `convert.test.ts` (3 shape tests and 120 generated `fitWidth` layouts: scale, widths, row heights, pages, breaks, titles, footer and every cell equal to the plan of Phase 9). Known difference: the date line is not italic in the canvas plan (D191).
+Gates run: check PASS (3042 tests); acceptance print-baseline and print.spec PASS (4 tests).
+Next: T15.8.
 
 ### 2026-12-11 T15.6 The images in the engine
 Changed: `canvas/image.ts` (type by the first bytes, SVG and wrong header refused with what to do), `check.ts` (the file is checked), `write-canvas.ts` (ExcelJS `addImage`, one anchor for each copy, the offset in EMU as it is), `validate.ts` (10 images for each flow, with `engine.canvasTooManyImages` in en and vi), `image-fixtures.ts`, tests: `image.test.ts`, `write-image.test.ts` (the file is opened and the anchor, offset and size are found), images added to the agreement test (up to 3 images in generated layouts, compared with the preview model), the flow limit in `canvas-version.test.ts`. A mutation of the anchor row makes 3 tests fail.

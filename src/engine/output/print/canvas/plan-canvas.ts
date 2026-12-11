@@ -253,6 +253,8 @@ for (const s of topShapes) {
   const foot = (page: number, isLast: boolean): Stack => stackOf(bottom.filter((o) => o.mode === 'every' || (o.mode === 'first' && page === 1) || (o.mode === 'last' && isLast)), T, widths);
   const footNotLast = (page: number): number => foot(page, false).height;
   const followStack = stackOf(follows, T, widths);
+  // On a page of its own the objects that follow the table start at the top of the page: the gap under the table is not there (as the block of Phase 9).
+  const ownPageStack = stackOf(follows, Math.min(Infinity, ...follows.map((o) => o.row)) - 1, widths);
   const literalH = literal.length > 0 ? ROW_POINTS : 0;
   const used0 = (page: number): number => (page === 1 ? used1 : titlesH);
 
@@ -279,7 +281,7 @@ for (const s of topShapes) {
     page += 1;
     used = used0(page);
     splits.push({ from: dataRowHeights.length, to: dataRowHeights.length });
-    if (used + followStack.height + foot(page, true).height + literalH > capacity) warnings.push({ id: follows[0]?.id ?? '', code: 'tooTall' });
+    if (used + ownPageStack.height + foot(page, true).height + literalH > capacity) warnings.push({ id: follows[0]?.id ?? '', code: 'tooTall' });
   }
 
   // The rows of the sheet, page by page.
@@ -306,9 +308,10 @@ for (const s of topShapes) {
     for (let i = s.from; i < s.to; i++) rowHeights.push(dataRowHeights[i]!);
     let usedHere = used0(n) + dataRowHeights.slice(s.from, s.to).reduce((a, b) => a + b, 0);
     if (isLast) {
-      if (followStack.heights.length > 0) {
-        writeStack(followStack, n);
-        usedHere += followStack.height;
+      const followsHere = s.from === s.to && n > 1 ? ownPageStack : followStack;
+      if (followsHere.heights.length > 0) {
+        writeStack(followsHere, n);
+        usedHere += followsHere.height;
       }
       const f = foot(n, true);
       // The foot is pushed to the bottom of the page by filler rows; a page with no foot has no filler.
