@@ -12,6 +12,7 @@ import { PrintZoomView } from '../print-zoom-view';
 import '../print-paper.css';
 import { columnPoints } from '../../../engine/output/print/pagination';
 import type { Guide, Handle } from '../../../engine/output/print/canvas/grid';
+import { cellAt } from '../../../engine/output/print/canvas/grid';
 import { dragRange, edgesOf, gridFor, guidesOf, rangeOf, settle, sheetPoint, startDrag, withRange } from './drag-logic';
 import type { DragState } from './drag-logic';
 import { commitText, textOf } from './editor-edit';
@@ -19,8 +20,10 @@ import { canRedo, canUndo, live, push, redo, settle as settleStep, startHistory,
 import type { History } from './history';
 import type { PrintCanvas } from '../../../engine/output/print/canvas/types';
 import { editorPlan, openCanvas, pagesToShow, sampleTable } from './editor-model';
-import { ADDABLE, addBlock, addObject, canDelete, deleteObject, duplicateObject, reorder } from './editor-ops';
+import { ADDABLE, addBlock, addImage, addObject, canDelete, deleteObject, duplicateObject, reorder } from './editor-ops';
 import type { Addable } from './editor-ops';
+import { readImage } from './image-file';
+import type { ImageRefusal } from './image-file';
 import { applyKey, keyMove } from './keyboard';
 import { objectName, placedText } from './object-name';
 import { PropertiesPanel } from './properties-panel';
@@ -91,6 +94,8 @@ export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames,
   const [selected, setSelected] = useState<string | null>(null);
   const model = useMemo(() => editorPlan({ print, canvas, table, tokens, language }), [print, canvas, table, tokens, language]);
   const { plan, pages } = model;
+  const edges = useMemo(() => edgesOf(plan.columnWidths.map((w) => columnPoints(w))), [plan.columnWidths]);
+  const cells = gridFor(plan.columnWidths.length);
   const [editing, setEditing] = useState<string | null>(null);
   const cancelled = useRef(false);
   const chosen = canvas.objects.find((o) => o.id === selected);
@@ -164,8 +169,6 @@ export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames,
   };
   const [guides, setGuides] = useState<Guide[]>([]);
   const drag = useRef<{ state: DragState; base: typeof canvas; box: HTMLElement; scale: number; key: string; range: ReturnType<typeof rangeOf> } | null>(null);
-  const edges = useMemo(() => edgesOf(plan.columnWidths.map((w) => columnPoints(w))), [plan.columnWidths]);
-  const cells = gridFor(plan.columnWidths.length);
 
   const geometry = (box: HTMLElement, scale: number) => {
     const r = box.getBoundingClientRect();
@@ -216,6 +219,44 @@ export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames,
   const pageLabel = (n: number): string => t('builder.printPreview.pageLabel', { n, total: pages.length });
   const warningsOf = (w: CanvasWarning): string => t(`builder.printEditor.warning.${w.code}` as MessageKey);
 
+  const [imageError, setImageError] = useState<string | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const refusalText = (name: string, r: ImageRefusal): string => {
+    if (r.code === 'tooLarge') return t('builder.printEditor.image.tooLarge', { name, kb: r.kb, max: r.max });
+    if (r.code === 'tooMany') return t('builder.printEditor.image.tooMany', { max: r.max });
+    return t(`builder.printEditor.image.${r.code}` as MessageKey, { name });
+  };
+  // A picture from the file field or dropped on the page: read the bytes, check them against the limits, and add the image at the cell of the drop.
+  const takeFile = async (file: File, at: { col: number; row: number } | null): Promise<void> => {
+    const result = readImage(new Uint8Array(await file.arrayBuffer()), canvas.objects.filter((o) => o.kind === 'image').length);
+    if (!result.ok) {
+      setImageError(refusalText(file.name, result.refusal));
+      return;
+    }
+    const a = addImage(canvas, result.image, gridFor(model.plan.columnWidths.length), at);
+    if (!a) {
+      setImageError(t('builder.printEditor.block.objects', { n: canvas.objects.length }));
+      return;
+    }
+    setImageError(null);
+    setCanvas(a.canvas);
+    setSelected(a.id);
+    const made = a.canvas.objects.find((o) => o.id === a.id);
+    if (made) say(t('builder.printEditor.announce.added', { name: objectName(made, model.plan.tableColumns, t) }));
+  };
+  const onDropFile = (e: React.DragEvent<HTMLDivElement>): void => {
+    const file = e.dataTransfer.files[0];
+    if (!file) return;
+    e.preventDefault();
+    const box = e.currentTarget.querySelector<HTMLElement>('[data-drawing]');
+    let at: { col: number; row: number } | null = null;
+    if (box) {
+      const viewScale = Number(box.dataset.scale ?? '1');
+      const p = sheetPoint({ left: box.getBoundingClientRect().left, top: box.getBoundingClientRect().top, viewScale, planScale: plan.scale, margins: print.margins }, e.clientX, e.clientY);
+      at = cellAt(p.x, p.y, edges, gridFor(plan.columnWidths.length));
+    }
+    void takeFile(file, at);
+  };
   return (
     <Dialog
       wide
@@ -240,6 +281,8 @@ export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames,
                 const why = blocked(k);
                 return <Button key={k} size="sm" data-add={k} disabled={why !== null} title={why ?? undefined} onClick={() => add(k)}>{t(`builder.printEditor.tool.${k}` as MessageKey)}</Button>;
               })}
+              <Button size="sm" data-add="image" disabled={canvas.objects.length >= 60} onClick={() => fileRef.current?.click()}>{t('builder.printEditor.tool.image')}</Button>
+              <input ref={fileRef} type="file" accept="image/png,image/jpeg" hidden data-image-input aria-label={t('builder.printEditor.tool.image')} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void takeFile(f, null); }} />
               <Button size="sm" data-tool="duplicate" disabled={!chosen || chosen.kind === 'table'} onClick={duplicate}>{t('builder.printEditor.tool.duplicate')}</Button>
               <Button size="sm" data-tool="forward" disabled={!chosen} onClick={() => chosen && setCanvas(reorder(canvas, chosen.id, 'forward'))}>{t('builder.printEditor.tool.forward')}</Button>
               <Button size="sm" data-tool="backward" disabled={!chosen} onClick={() => chosen && setCanvas(reorder(canvas, chosen.id, 'backward'))}>{t('builder.printEditor.tool.backward')}</Button>
@@ -249,6 +292,8 @@ export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames,
             <Switch checked={showAll} onChange={setShowAll}>{t('builder.printEditor.showAll')}</Switch>
           </div>
           {(['objects', 'pageNumbers'] as const).map((b) => (addBlock(canvas, b === 'objects' ? 'text' : 'pageNumbers') === b ? <p key={b} className={styles.note} role="status">{t(`builder.printEditor.block.${b}` as MessageKey, { n: canvas.objects.length })}</p> : null))}
+          {imageError ? <p className={styles.error} role="alert" data-image-error>{imageError}</p> : null}
+          <div className={styles.drop} onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) e.preventDefault(); }} onDrop={onDropFile}>
           <PrintZoomView
             showPages={false}
             paper={paperPixels(plan.page.width, plan.page.height)}
@@ -265,6 +310,7 @@ export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames,
               </div>
             )}
           />
+          </div>
         </div>
         <aside className={styles.side} aria-label={t('builder.printEditor.objects')}>
           <h3 className={styles.heading}>{t('builder.printEditor.objects')}</h3>

@@ -4,6 +4,7 @@ import type { PrintCanvas } from '../../../engine/output/print/canvas/types';
 import { Button, Dropdown, Field, Switch, TextAreaField } from '../../components';
 import { useT } from '../../i18n';
 import type { MessageKey } from '../../i18n';
+import { keepShapeSize } from './image-file';
 import { MAX_SIGNERS, TOKEN_MENU, addSignerTo, insertToken, modesOf, patchObject, patchSigner, removeSignerFrom } from './editor-edit';
 import { objectName } from './object-name';
 import styles from './editor-dialog.module.css';
@@ -88,6 +89,24 @@ export function PropertiesPanel({ canvas, selected, tableColumns, onChange }: Pr
             <>
               <Field label={t('builder.printEditor.props.alt')} value={o.alt} maxLength={MAX_LINE_LENGTH} onChange={(e) => onChange(patchObject(canvas, o.id, { alt: e.target.value }), `alt:${o.id}`)} />
               <Switch checked={o.keepShape} onChange={(keepShape) => set({ keepShape })}>{t('builder.printEditor.props.keepShape')}</Switch>
+              {(['offsetX', 'offsetY', 'width', 'height'] as const).map((k) => (
+                <Field
+                  key={k}
+                  label={t(`builder.printEditor.props.${k}` as MessageKey)}
+                  inputMode="numeric"
+                  suffix="px"
+                  value={String(o[k])}
+                  onChange={(e) => {
+                    const v = Number(e.target.value);
+                    if (!Number.isFinite(v) || e.target.value === '') return;
+                    if (k === 'width' || k === 'height') {
+                      // The shape of the picture is the shape that it has now: the other side follows when the shape is kept.
+                      onChange(patchObject(canvas, o.id, o.keepShape ? keepShapeSize(k, v, { width: o.width, height: o.height }) : { [k]: Math.min(2000, Math.max(1, Math.round(v))) }), `${k}:${o.id}`);
+                    } else onChange(patchObject(canvas, o.id, { [k]: Math.min(2000, Math.max(0, Math.round(v))) }), `${k}:${o.id}`);
+                  }}
+                />
+              ))}
+              <p className={styles.note}>{t('builder.printEditor.image.stored')}</p>
             </>
           ) : null}
         </div>

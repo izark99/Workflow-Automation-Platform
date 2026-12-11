@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { PNG_B64 } from '../src/engine/output/print/canvas/image-fixtures';
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-11T09:00:00+07:00'));
@@ -234,5 +235,68 @@ test.describe('Print layout editor popup', () => {
     await dialog.getByRole('group', { name: 'History' }).getByRole('button', { name: 'Undo' }).click();
     await dialog.getByRole('button', { name: 'Cancel' }).click();
     await expect(dialog).toBeHidden();
+  });
+
+  const png = () => Buffer.from(PNG_B64, 'base64');
+  const withHeader = (bytes: number) => {
+    const b = Buffer.alloc(bytes);
+    png().copy(b, 0, 0, Math.min(png().length, 64));
+    return b;
+  };
+
+  test('an image is added from a file, drawn on the page, and its size and position are exact', async ({ page }) => {
+    const dialog = await openEditor(page);
+    const list = dialog.getByRole('complementary', { name: 'Objects on the page' });
+    await dialog.locator('[data-image-input]').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: png() });
+    await expect(list.getByRole('button', { name: /^Image, column A, row/ })).toHaveAttribute('aria-pressed', 'true');
+    await expect(dialog.locator('[data-drawing="print-editor-page"] img')).toHaveCount(1);
+    const props = dialog.getByRole('region', { name: 'Properties' });
+    await expect(props.getByText(/stored in the flow/)).toBeVisible();
+    const width = props.getByRole('textbox', { name: 'Width, in pixels' });
+    const before = Number(await props.getByRole('textbox', { name: 'Height, in pixels' }).inputValue());
+    await width.fill('40');
+    await expect(width).toHaveValue('40');
+    const after = Number(await props.getByRole('textbox', { name: 'Height, in pixels' }).inputValue());
+    expect(after).not.toBe(before);
+    await props.getByRole('textbox', { name: 'Offset from the left, in pixels' }).fill('12');
+    await expect(props.getByRole('textbox', { name: 'Offset from the left, in pixels' })).toHaveValue('12');
+    await props.getByRole('textbox', { name: 'Alternative text' }).fill('Company logo');
+    await expect(dialog.locator('[data-drawing="print-editor-page"] img')).toHaveAttribute('alt', 'Company logo');
+  });
+
+  test('a picture that is too large, an svg and a file of another type are refused with what to do', async ({ page }) => {
+    const dialog = await openEditor(page);
+    const input = dialog.locator('[data-image-input]');
+    await input.setInputFiles({ name: 'big.png', mimeType: 'image/png', buffer: withHeader(201 * 1024) });
+    await expect(dialog.getByRole('alert')).toContainText('“big.png” is 201 KB. The largest image is 200 KB');
+    await input.setInputFiles({ name: 'logo.svg', mimeType: 'image/svg+xml', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"></svg>') });
+    await expect(dialog.getByRole('alert')).toContainText('SVG file');
+    await input.setInputFiles({ name: 'notes.png', mimeType: 'image/png', buffer: Buffer.from('this is text and not a picture at all') });
+    await expect(dialog.getByRole('alert')).toContainText('not a png or jpg');
+    await expect(dialog.locator('[data-drawing="print-editor-page"] img')).toHaveCount(0);
+    await input.setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: png() });
+    await expect(dialog.getByRole('alert')).toHaveCount(0);
+  });
+
+  test('a file dropped on the page adds an image at the cell, and a fourth image is refused', async ({ page }) => {
+    const dialog = await openEditor(page);
+    const bytes = [...png()];
+    const drop = dialog.locator('[class*="drop"]').first();
+    const send = async () => {
+      const dt = await page.evaluateHandle((b) => {
+        const d = new DataTransfer();
+        d.items.add(new File([new Uint8Array(b)], 'dropped.png', { type: 'image/png' }));
+        return d;
+      }, bytes);
+      await drop.dispatchEvent('drop', { dataTransfer: dt });
+    };
+    await send();
+    await expect(dialog.locator('[data-drawing="print-editor-page"] img')).toHaveCount(1);
+    await send();
+    await send();
+    await expect(dialog.locator('[data-drawing="print-editor-page"] img')).toHaveCount(3);
+    await send();
+    await expect(dialog.getByRole('alert')).toContainText('3 images at most');
+    await expect(dialog.locator('[data-drawing="print-editor-page"] img')).toHaveCount(3);
   });
 });

@@ -7,6 +7,8 @@ import type { CanvasObject, CanvasRange, ObjectKind, PageMode, PrintCanvas } fro
 import { newSigner } from '../../../engine/output/print/settings';
 import { newId } from './editor-edit';
 import { rangeOf, withRange } from './drag-logic';
+import { placedSize } from './image-file';
+import type { ReadImage } from './image-file';
 
 /** The kinds that the toolbar adds with one click; an image needs a file and is added in the image task. */
 export const ADDABLE = ['text', 'table', 'signatures', 'pageNumbers'] as const satisfies readonly ObjectKind[];
@@ -88,4 +90,16 @@ export function reorder(canvas: PrintCanvas, id: string, direction: 'forward' | 
   const objects = [...canvas.objects];
   [objects[i], objects[j]] = [objects[j]!, objects[i]!];
   return { objects };
+}
+
+/** Adds a picture at a cell (the top left by default), at its own size shrunk to fit, and moves it off the first row of the table when it lands there. */
+export function addImage(canvas: PrintCanvas, image: ReadImage, grid: Grid, at: { col: number; row: number } | null = null): Added | null {
+  if (canvas.objects.length >= CANVAS_LIMITS.objects) return null;
+  if (canvas.objects.filter((o) => o.kind === 'image').length >= CANVAS_LIMITS.imagesPerSheet) return null;
+  const id = newId(canvas, 'image');
+  const size = placedSize(image.width, image.height);
+  const object: CanvasObject = { id, kind: 'image', mode: 'first', col: at?.col ?? 1, row: at?.row ?? 1, offsetX: 0, offsetY: 0, width: size.width, height: size.height, keepShape: true, alt: '', type: image.type, data: image.data };
+  const place = nearestFreePlace(object, { col: object.col, cols: 1, row: object.row, rows: 1 }, canvas.objects, grid, tableOf(canvas).row);
+  if (!place) return null;
+  return { canvas: { objects: [...canvas.objects, { ...object, col: place.col, row: place.row }] }, id };
 }
