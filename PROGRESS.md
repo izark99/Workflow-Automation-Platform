@@ -1,4 +1,4 @@
-STATUS: COMPLETE
+STATUS: IN PROGRESS
 
 # Progress
 
@@ -599,7 +599,9 @@ file and print `EXIT $?`; it runs in T15.22 and T15.26. The drag budgets of `e2e
 and the plan, the writer, the popup (read-only first, then drag, then the properties), the images, the old layouts, the review.
 
 The spike and the model (SPEC 22.1 to 22.5), engine, `src/engine/output/print/`
-- [ ] T15.1 SPIKE, can stop the phase. A throw-away model of the canvas (objects on a grid, the page modes, one table, one image) with a test that the plan, the preview model and the cells of an xlsx made by the writer agree for generated layouts, A4 and A3, both orientations, 1, 2 and 40 pages. Also record: whether the table can move sideways in a file (SPEC 22.2), and the rules where a mode meets the table (bands, overlap, an object taller than a page, an empty table, a table that ends on page 1). Write the findings and the final rules to `docs/DECISIONS.md` and update SPEC 22.2 and 22.4. If the model cannot hold, set `STATUS: BLOCKED`, write why, and ask Harold; build nothing else. Add the test that a layout with no canvas gives the same xlsx bytes as on `main` (a stored hash of generated layouts, no fixture of `testcase/`).
+- [x] T15.1a The byte baseline: `acceptance/print-baseline.spec.ts` hashes (sha-256 over every part of the zip, the time stamps of `docProps/core.xml` removed) the xlsx of 24 generated Phase 9 layouts through the real engine in Chromium; the hashes were made on the tree of `main` (the Phase 14 state). Part of `npm run test:acceptance`.
+- [ ] T15.1b SPIKE, the throw-away model: objects on a grid, the page modes, one table, one image; the agreement test of the plan, the preview model and the cells of an xlsx (pages read back from the written file: breaks, print titles, print area, merges) for generated layouts, A4, A3 and Letter, both orientations, 1, 2 and 40 pages. If the model cannot hold, `STATUS: BLOCKED` and ask Harold.
+- [ ] T15.1c SPIKE findings: how an Every-page object is realised in a cell grid (the top band and the repeated header row share one mechanism, a bottom band is written before each break, an image in a band needs one anchor for each page, page numbers as literal text), whether the table can move sideways in a file, and the rules where a mode meets the table (bands, overlap, an object taller than a page, an empty table, a table that ends on page 1). Write the final rules to `docs/DECISIONS.md` (from D189) and update SPEC 22.2 and 22.4.
 - [ ] T15.2 The types and the check of `print.canvas` (SPEC 22.2 points 4 and 5): the object kinds, the range, the page mode, the properties, `schemaVersion` 8 only for a definition that holds it, every error with the position, the collision rule (an image is exempt). Tests first.
 - [ ] T15.3 The grid and the snapping (pure functions): the step of the rows from the plan, the column ranges from the layout, snap, nearest free place, move, resize with a minimum size, the arrow keys (one step, Shift ten), the guides. Tests first.
 - [ ] T15.4 The plan with a canvas (SPEC 22.4 and 22.5): the objects in their ranges, the table from its first row, the top and bottom bands, the page modes (first, every, last, follows the table), the pages after the first from the top margin of the print area, the overlap move and its warning. Tests first for every case that T15.1 recorded; the plan with no canvas is the Phase 9 plan.
@@ -753,6 +755,12 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 - [x] T9.23 `dropLastRows` for the Input step (SPEC 13.2, D143): engine setting (xlsx and csv), analysis proposal (the last 1 or 2 rows are sums), line in the analysis panel, field in the form, messages en and vi, layout fixtures `trailing-total` and `trailing-totals`. Then the full gates again.
 
 ## Log
+
+### 2026-12-11 T15.1a Phase 15 starts; the byte baseline
+Changed: `acceptance/print-baseline.spec.ts` (new), PROGRESS.md (status line IN PROGRESS, T15.1 split into a, b, c). The branch was restarted from `origin/main` (Phase 14 is squash-merged there, PR 36); local `main` moved to `origin/main`.
+Baseline: 24 generated layouts (A4, A3, Letter, both orientations, 0 to 1500 rows, 0 to 5 signers, every Phase 9 setting) run twice each in Chromium give the same hash once the time stamps of `core.xml` are removed; that part of the file is the only one that varies. The stored hashes are from the tree of `main`.
+Gates run: check PASS (2941 tests), test:acceptance print-baseline PASS (1 test; the full acceptance run is left to the later tasks).
+Next: T15.1b.
 
 ### 2026-12-11 T14.16 Final run
 Gates run (all after `npm ci`, EXIT 0): `npm run gates` EXIT 0 with all seven: check (199 files, 2941 tests), spike, test:acceptance (69 passed, 1 skipped: the pre-existing `acceptance/cdn.spec.ts` skip; the 7 round trips of `reftable-roundtrip.spec.ts` passed), test:e2e (657 passed; `canvas-drag.spec.ts` unchanged vs main, 12 and 60 steps passed; export, import and `ref-table-journeys` incl. the request watcher passed), test:ui-rules (10,236 passed; `/dev/components` and every Import table file state in light-1280, light-1440, dark-1440), test:db (migrations 1 to 21 applied from zero), test:functions (14 passed). `npm run test:acceptance:pages` EXIT 0 (70 passed).
