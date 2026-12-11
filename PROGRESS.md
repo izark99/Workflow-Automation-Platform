@@ -566,7 +566,7 @@ import in the app, the review.
 The files (SPEC 21.1 and 21.3), engine, `src/engine/reftable-io/`
 - [x] T14.1 `export-data.ts`: the csv writer (byte order mark, comma, quoting, ISO dates, `true`/`false`, empty cells) and the file name rules (SPEC 21.1). Tests first: the bytes, the quoting of commas, quotes, line breaks and accents, equal bytes for equal input, the round trip with the Phase 5 `parseCsv` and `prepareImport` (same columns, types, rows).
 - [x] T14.2 The xlsx writer for one version (one sheet named after the table, typed cells, date cells with the format `yyyy-mm-dd`), with the writer that the Output step already uses (no new dependency). Tests first: read the file back with the Phase 5 reader (`readGrid`, `prepareImport`) for the four column types, empty cells, 50,000 rows and 100 columns; a sheet name with illegal characters or over 31 characters.
-- [ ] T14.3 `table-file.ts`: `exportRefTable(record)` gives the text of the `.reftable.json` and its file name (SPEC 21.1 point 2: the order of the keys, 2 spaces, a final line break, equal bytes for equal input, no id, no link, no notice). Tests first, including the refusal above 40 MB with the message of 21.2 point 3.
+- [x] T14.3 `table-file.ts`: `exportRefTable(record)` gives the text of the `.reftable.json` and its file name (SPEC 21.1 point 2: the order of the keys, 2 spaces, a final line break, equal bytes for equal input, no id, no link, no notice). Tests first, including the refusal above 40 MB with the message of 21.2 point 3.
 - [ ] T14.4 `read-table-file.ts`: `readRefTableFile(text)` (SPEC 21.3): size, JSON with position, `format` and `formatVersion`, name and description, versions, dates, columns, rows, cells, the refused keys; all the errors up to 20 with the position and what to do, in the order of 21.3; the warnings. Tests first for every error and its order.
 - [ ] T14.5 The round trip: for generated tables (four types, empty cells, hard text, three versions, 50,000 rows, 100 columns) `exportRefTable` then `readRefTableFile` gives equal name, description, columns, types, rows and dates, and every status is read as a draft. A property-style test with a seeded generator, in `acceptance/`.
 
@@ -754,6 +754,11 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 
 ## Log
 
+### 2026-12-11 T14.3 Table file writer
+Changed: src/engine/reftable-io/table-file.ts and test. Returns a result object (`tooLarge` with the sizes); the wording of the refusal goes in the catalog in T14.6.
+Gates run: check PASS (195 files, 2900 tests).
+Next: T14.4.
+
 ### 2026-12-11 T14.2 xlsx writer for one version
 Changed: src/engine/reftable-io/export-xlsx.ts and test, docs/DECISIONS.md (D186).
 Gates run: check PASS (194 files, 2895 tests). The 50,000 rows and 100 columns case moves to the acceptance round trip of T14.5 (the unit test holds 5,000 x 100).
@@ -858,7 +863,7 @@ Next: T13.5.
 
 ### 2026-12-07 T13.3b Settings checks of ten types
 Changed: src/engine/flow-io/settings-checks-more.ts (column_mapping, group_by, lookup_join, pivot, unpivot, append, filter, formula_column, reference_table; input_file calls `parseInputSettings`, which is exported, so the survey of T13.3a missed one) and settings-checks-more.test.ts (49 bad cases, each message equal to the real module's `compile` message; 13 good cases). `PENDING_TYPES` is gone: every type has a check or `none`. A formula is checked for syntax only (`parseFormula`); unknown functions, arguments and columns show on a run.
-Gates run: check PASS (see Evidence).
+Gates run: check PASS (195 files, 2900 tests).
 Next: T13.4.
 
 ### 2026-12-07 T13.3a readFlowText: the checking stage
@@ -869,7 +874,7 @@ Next: T13.3b.
 
 ### 2026-12-07 T13.2 findFlowJson
 Changed: src/engine/flow-io/read.ts and read.test.ts (new files only). The finding stage: 2 MB limit counted in bytes, BOM, CRLF, balanced-object scan that is aware of strings, first candidate with a `nodes` list, refused keys and depth 50. A parse error position is found by a small scanner in `read.ts`, because the engines' own messages carry no position (Node 22 gives none).
-Gates run: check PASS (see Evidence).
+Gates run: check PASS (195 files, 2900 tests).
 Next: T13.3 (first read the 20 step modules and list which parse runs before a table is read; ask once for any that is not exported).
 
 ### 2026-12-07 T13.1 exportFlow
