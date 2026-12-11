@@ -600,7 +600,7 @@ and the plan, the writer, the popup (read-only first, then drag, then the proper
 
 The spike and the model (SPEC 22.1 to 22.5), engine, `src/engine/output/print/`
 - [x] T15.1a The byte baseline: `acceptance/print-baseline.spec.ts` hashes (sha-256 over every part of the zip, the time stamps of `docProps/core.xml` removed) the xlsx of 24 generated Phase 9 layouts through the real engine in Chromium; the hashes were made on the tree of `main` (the Phase 14 state). Part of `npm run test:acceptance`.
-- [ ] T15.1b SPIKE, the throw-away model: objects on a grid, the page modes, one table, one image; the agreement test of the plan, the preview model and the cells of an xlsx (pages read back from the written file: breaks, print titles, print area, merges) for generated layouts, A4, A3 and Letter, both orientations, 1, 2 and 40 pages. If the model cannot hold, `STATUS: BLOCKED` and ask Harold.
+- [x] T15.1b SPIKE, the throw-away model: objects on a grid, the page modes, one table, one image; the agreement test of the plan, the preview model and the cells of an xlsx (pages read back from the written file: breaks, print titles, print area, merges) for generated layouts, A4, A3 and Letter, both orientations, 1, 2 and 40 pages. If the model cannot hold, `STATUS: BLOCKED` and ask Harold.
 - [ ] T15.1c SPIKE findings: how an Every-page object is realised in a cell grid (the top band and the repeated header row share one mechanism, a bottom band is written before each break, an image in a band needs one anchor for each page, page numbers as literal text), whether the table can move sideways in a file, and the rules where a mode meets the table (bands, overlap, an object taller than a page, an empty table, a table that ends on page 1). Write the final rules to `docs/DECISIONS.md` (from D189) and update SPEC 22.2 and 22.4.
 - [ ] T15.2 The types and the check of `print.canvas` (SPEC 22.2 points 4 and 5): the object kinds, the range, the page mode, the properties, `schemaVersion` 8 only for a definition that holds it, every error with the position, the collision rule (an image is exempt). Tests first.
 - [ ] T15.3 The grid and the snapping (pure functions): the step of the rows from the plan, the column ranges from the layout, snap, nearest free place, move, resize with a minimum size, the arrow keys (one step, Shift ten), the guides. Tests first.
@@ -755,6 +755,13 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 - [x] T9.23 `dropLastRows` for the Input step (SPEC 13.2, D143): engine setting (xlsx and csv), analysis proposal (the last 1 or 2 rows are sums), line in the analysis panel, field in the form, messages en and vi, layout fixtures `trailing-total` and `trailing-totals`. Then the full gates again.
 
 ## Log
+
+### 2026-12-11 T15.1b Spike: the model holds
+Changed: `src/engine/output/print/canvas-spike.ts` and `canvas-spike.test.ts` (new, throw-away: T15.5 replaces them with the real plan and writer and deletes them), PROGRESS.md.
+Result: the model holds. 51 layouts (A4, A3, Letter, both orientations, three margins, 1, 2, 3 and 35 or more pages, text, signatures and images in all four modes, page numbers in the footer, the table moved sideways in about a third of them, 0 / 1 / 9 rows, a table that ends on page 1) agree between the preview model (read from the plan) and the file (read back from its own parts: merges, row heights, manual breaks, print titles, print area, footer, drawing anchors, cells; the file side never reads the plan). Two mutations (a break one row late, a merge one column wide) make the test fail. LibreOffice prints 14 of the files: the PDF has the pages of the plan, every text of the preview on its page, the first and last row of the table of each page, and the footer.
+Findings for T15.1c: LibreOffice repeats a picture that sits in the print title rows on every page (Excel is not checked here; speculative that it does not); the footer field is a real page number; an object at the foot of every page is a physical copy of rows before each break; a filler row pushes the foot of the last page down (a row is 409 points at most).
+Gates run: check PASS (2945 tests), canvas-spike.test.ts PASS (4 tests, the LibreOffice one included).
+Next: T15.1c.
 
 ### 2026-12-11 T15.1a Phase 15 starts; the byte baseline
 Changed: `acceptance/print-baseline.spec.ts` (new), PROGRESS.md (status line IN PROGRESS, T15.1 split into a, b, c). The branch was restarted from `origin/main` (Phase 14 is squash-merged there, PR 36); local `main` moved to `origin/main`.
