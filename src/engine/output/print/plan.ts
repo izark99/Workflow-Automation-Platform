@@ -139,7 +139,7 @@ export interface PrintPlan {
   widthOverflow: boolean;
 }
 
-function textColumnWidths(input: PlanInput): number[] {
+export function textColumnWidths(input: PlanInput): number[] {
   const numberLike = new Set(input.numberLikeText);
   const widths = input.columns.map((c) => c.name.length);
   const n = Math.min(200, input.rows.length);
@@ -154,8 +154,8 @@ function textColumnWidths(input: PlanInput): number[] {
 
 const px = (chars: number): number => chars * 7 + 5;
 const sumPx = (widths: readonly number[], from: number, to: number): number => widths.slice(from, to).reduce((s, w) => s + px(w), 0);
-const room = (widths: readonly number[], from: number, to: number): number => Math.max(1, sumPx(widths, from, to) - 6);
-const rowPoints = (lines: number): number => Math.max(1, lines) * ROW_POINTS;
+export const room = (widths: readonly number[], from: number, to: number): number => Math.max(1, sumPx(widths, from, to) - 6);
+export const rowPoints = (lines: number): number => Math.max(1, lines) * ROW_POINTS;
 
 function planBlock(print: PrintSettings, widths: readonly number[], blockColumns: number): PlannedBlock | null {
   if (print.signers.length === 0) return null;

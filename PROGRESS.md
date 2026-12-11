@@ -604,7 +604,7 @@ The spike and the model (SPEC 22.1 to 22.5), engine, `src/engine/output/print/`
 - [x] T15.1c SPIKE findings: how an Every-page object is realised in a cell grid (the top band and the repeated header row share one mechanism, a bottom band is written before each break, an image in a band needs one anchor for each page, page numbers as literal text), whether the table can move sideways in a file, and the rules where a mode meets the table (bands, overlap, an object taller than a page, an empty table, a table that ends on page 1). Write the final rules to `docs/DECISIONS.md` (from D189) and update SPEC 22.2 and 22.4.
 - [x] T15.2 The types and the check of `print.canvas` (SPEC 22.2 points 4 and 5): the object kinds, the range, the page mode, the properties, `schemaVersion` 8 only for a definition that holds it, every error with the position, the collision rule (an image is exempt). Tests first.
 - [x] T15.3 The grid and the snapping (pure functions): the step of the rows from the plan, the column ranges from the layout, snap, nearest free place, move, resize with a minimum size, the arrow keys (one step, Shift ten), the guides. Tests first.
-- [ ] T15.4 The plan with a canvas (SPEC 22.4 and 22.5): the objects in their ranges, the table from its first row, the top and bottom bands, the page modes (first, every, last, follows the table), the pages after the first from the top margin of the print area, the overlap move and its warning. Tests first for every case that T15.1 recorded; the plan with no canvas is the Phase 9 plan.
+- [x] T15.4 The plan with a canvas (SPEC 22.4 and 22.5): the objects in their ranges, the table from its first row, the top and bottom bands, the page modes (first, every, last, follows the table), the pages after the first from the top margin of the print area, the overlap move and its warning. Tests first for every case that T15.1 recorded; the plan with no canvas is the Phase 9 plan.
 - [ ] T15.5 The writer with a canvas: merges, styles, text with tokens, the table, signatures, page numbers, the print area, the breaks, the repeated rows; the agreement test of T15.1 now on the real writer for every generated layout.
 - [ ] T15.6 The images in the engine: the check of type (png and jpg by the first bytes, not the name), the limits of 22.2 point 3, the anchor and the size, the writer with ExcelJS `addImage`, a test that opens the written file and finds the image at the anchor with the size; SVG and an image with a wrong header are refused with a message that says what to do.
 
@@ -755,6 +755,11 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 - [x] T9.23 `dropLastRows` for the Input step (SPEC 13.2, D143): engine setting (xlsx and csv), analysis proposal (the last 1 or 2 rows are sums), line in the analysis panel, field in the form, messages en and vi, layout fixtures `trailing-total` and `trailing-totals`. Then the full gates again.
 
 ## Log
+
+### 2026-12-11 T15.4 The plan with a canvas
+Changed: `src/engine/output/print/canvas/plan-canvas.ts` (`planCanvas`, `previewPages`), `place.ts` (`placeObjects`, the moves and warnings of D189), their tests (29 + the generated invariants: 80 layouts, up to 40 pages), `plan.ts` (three helpers exported, nothing else), D191. The agreement of the plan with the cells of the file is T15.5.
+Gates run: check PASS (3024 tests); acceptance print-baseline PASS (the bytes of the 24 layouts without a canvas are unchanged).
+Next: T15.5.
 
 ### 2026-12-11 T15.3 The grid and the snapping
 Changed: `src/engine/output/print/canvas/grid.ts` and `grid.test.ts` (22 tests): the grid, cell at a point, the box of a range, move, move of the table (up and down only), resize with the eight handles and a minimum size, the arrow keys (1, Shift 10), the nearest free place (down, then up, then right, then left; an image only avoids the first row of the table), the alignment guides (edges and middle against objects and margins).
