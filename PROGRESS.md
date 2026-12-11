@@ -606,7 +606,7 @@ The spike and the model (SPEC 22.1 to 22.5), engine, `src/engine/output/print/`
 - [x] T15.3 The grid and the snapping (pure functions): the step of the rows from the plan, the column ranges from the layout, snap, nearest free place, move, resize with a minimum size, the arrow keys (one step, Shift ten), the guides. Tests first.
 - [x] T15.4 The plan with a canvas (SPEC 22.4 and 22.5): the objects in their ranges, the table from its first row, the top and bottom bands, the page modes (first, every, last, follows the table), the pages after the first from the top margin of the print area, the overlap move and its warning. Tests first for every case that T15.1 recorded; the plan with no canvas is the Phase 9 plan.
 - [x] T15.5 The writer with a canvas: merges, styles, text with tokens, the table, signatures, page numbers, the print area, the breaks, the repeated rows; the agreement test of T15.1 now on the real writer for every generated layout.
-- [ ] T15.6 The images in the engine: the check of type (png and jpg by the first bytes, not the name), the limits of 22.2 point 3, the anchor and the size, the writer with ExcelJS `addImage`, a test that opens the written file and finds the image at the anchor with the size; SVG and an image with a wrong header are refused with a message that says what to do.
+- [x] T15.6 The images in the engine: the check of type (png and jpg by the first bytes, not the name), the limits of 22.2 point 3, the anchor and the size, the writer with ExcelJS `addImage`, a test that opens the written file and finds the image at the anchor with the size; SVG and an image with a wrong header are refused with a message that says what to do.
 
 The popup (SPEC 22.1)
 - [ ] T15.7 Conversion of a Phase 9 layout to a canvas and back to the plan (SPEC 22.3): the header lines, the date line, the signers, the page numbers; a test that the plan of the converted layout equals the plan of the old one for generated layouts.
@@ -755,6 +755,11 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 - [x] T9.23 `dropLastRows` for the Input step (SPEC 13.2, D143): engine setting (xlsx and csv), analysis proposal (the last 1 or 2 rows are sums), line in the analysis panel, field in the form, messages en and vi, layout fixtures `trailing-total` and `trailing-totals`. Then the full gates again.
 
 ## Log
+
+### 2026-12-11 T15.6 The images in the engine
+Changed: `canvas/image.ts` (type by the first bytes, SVG and wrong header refused with what to do), `check.ts` (the file is checked), `write-canvas.ts` (ExcelJS `addImage`, one anchor for each copy, the offset in EMU as it is), `validate.ts` (10 images for each flow, with `engine.canvasTooManyImages` in en and vi), `image-fixtures.ts`, tests: `image.test.ts`, `write-image.test.ts` (the file is opened and the anchor, offset and size are found), images added to the agreement test (up to 3 images in generated layouts, compared with the preview model), the flow limit in `canvas-version.test.ts`. A mutation of the anchor row makes 3 tests fail.
+Gates run: check PASS (3038 tests); acceptance print-baseline and print.spec PASS (4 tests).
+Next: T15.7.
 
 ### 2026-12-11 T15.5 The writer with a canvas
 Changed: `src/engine/output/print/canvas/write-canvas.ts` (new: merges, styles, text, signatures, table, footers, print area, breaks, print titles, row heights), `writer.ts` (an early branch `if (input.print.canvas)` in `addSheet`, and four constants and `valueOf` exported; the Phase 9 path is the same text), `canvas/agreement.test.ts` (new, the agreement test on the real writer: 3 hand-made layouts, 40 generated ones with up to 40 pages, A4, A3 and Letter, both orientations, the table moved sideways, en and vi; the file is read back from its own parts; plus LibreOffice printing 3 layouts). The throw-away spike (`canvas-spike.ts` and its test) is deleted. Two mutations of the writer (a break one row late, a merge one column wide) make the test fail. Images are T15.6.

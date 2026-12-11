@@ -19,6 +19,7 @@ import { planCanvas, previewPages } from './plan-canvas';
 import type { CanvasPlan } from './plan-canvas';
 import type { CanvasObject } from './types';
 import { resolvedTexts } from '../tokens';
+import { PNG_B64 } from './image-fixtures';
 
 const lcg = (seed: number): (() => number) => {
   let s = seed >>> 0;
@@ -37,6 +38,7 @@ const tokens = { effectiveDate: '2026-09-30', runDate: '2026-10-05', flow: 'Agre
 const table = (row: number, over: Record<string, unknown> = {}): CanvasObject => ({ id: 'table', kind: 'table', mode: 'first', col: 1, row, repeatHeader: true, ...over }) as CanvasObject;
 const text = (id: string, over: Record<string, unknown> = {}): CanvasObject => ({ id, kind: 'text', mode: 'first', col: 1, cols: 3, row: 1, rows: 1, text: id, align: 'left', bold: false, size: 'normal', ...over }) as CanvasObject;
 const sign = (id: string, over: Record<string, unknown> = {}): CanvasObject => ({ id, kind: 'signatures', mode: 'follows', col: 1, cols: 4, row: 8, rows: 6, signers: [{ title: 'Maker', line: '(Ký)', name: '' }, { title: 'Boss', line: '(Ký)', name: '' }], ...over }) as CanvasObject;
+const image = (id: string, over: Record<string, unknown> = {}): CanvasObject => ({ id, kind: 'image', mode: 'first', col: 1, row: 1, offsetX: 3, offsetY: 4, width: 80, height: 30, keepShape: true, alt: '', type: 'image/png', data: PNG_B64, ...over }) as CanvasObject;
 const numbers = (id: string, mode: string, align: string): CanvasObject => ({ id, kind: 'pageNumbers', mode, align }) as CanvasObject;
 
 interface FilePage {
@@ -89,6 +91,11 @@ async function readBack(bytes: Uint8Array, language: 'vi' | 'en'): Promise<{ pag
     const m = merges.get(addr);
     cells.push({ r: r + 1, c: c + 1, r2: (m ? m.e.r : r) + 1, c2: (m ? m.e.c : c) + 1, text: value });
   }
+  const anchors: { c: number; r: number; cx: number; cy: number }[] = [];
+  const drawingName = [...dir.keys()].find((n) => /xl\/drawings\/drawing\d+\.xml$/.test(n));
+  if (drawingName) {
+    for (const m of (await part(drawingName)).matchAll(/<xdr:from><xdr:col>(\d+)<\/xdr:col>.*?<xdr:row>(\d+)<\/xdr:row>.*?<\/xdr:from><xdr:ext cx="(\d+)" cy="(\d+)"/gs)) anchors.push({ c: Number(m[1]) + 1, r: Number(m[2]) + 1, cx: Number(m[3]), cy: Number(m[4]) });
+  }
   const bounds = [0, ...breaks, lastRow];
   const titleRows = tTo - tFrom + 1;
   const pages: FilePage[] = [];
@@ -104,6 +111,10 @@ async function readBack(bytes: Uint8Array, language: 'vi' | 'en'): Promise<{ pag
     for (const c of cells) {
       const l = local(c.r);
       if (l !== null) items.push(itemKey('text', c.c, c.c2, l, c.r2 - c.r + 1, c.text));
+    }
+    for (const a of anchors) {
+      const l = local(a.r);
+      if (l !== null) items.push(itemKey('image', a.c, 0, l, a.cx / 9525, String(a.cy / 9525)));
     }
     const dataRows: string[] = [];
     let points = 0;
@@ -130,7 +141,7 @@ async function check(rows: Cell[][], print: PrintSettings, language: 'vi' | 'en'
   expect(back.pages.length, 'pages').toBe(model.length);
   back.pages.forEach((p, k) => {
     const m = model[k]!;
-    const expected = m.items.filter((i) => i.kind === 'text' && i.text !== '').map((i) => itemKey('text', i.c1, i.c2, i.localRow, i.r2 - i.r1 + 1, i.text));
+    const expected = m.items.filter((i) => i.kind === 'image' || i.text !== '').map((i) => (i.kind === 'image' ? itemKey('image', i.c1, 0, i.localRow, i.image!.width, String(i.image!.height)) : itemKey('text', i.c1, i.c2, i.localRow, i.r2 - i.r1 + 1, i.text)));
     expect(p.items.sort(), `page ${k + 1} objects`).toEqual(expected.sort());
     expect(p.footer, `page ${k + 1} footer`).toBe(m.footer ? `${m.footer.align}:${m.footer.text}` : null);
     const planned = plan.pages[k]!;
@@ -175,6 +186,10 @@ describe('the real writer and the preview agree', () => {
         const row = above ? 1 + Math.floor(rand() * (T - 1)) : T + 1 + Math.floor(rand() * 6);
         const mode = pickFrom(rand, ['first', 'every', 'last', 'follows'] as const);
         objects.push(rand() < 0.65 ? text(`o${i}`, { row, mode, col: 1 + Math.floor(rand() * 3), cols: 1 + Math.floor(rand() * 4), text: `Text ${i} ${'word '.repeat(Math.floor(rand() * 8))}`.trim(), bold: rand() < 0.3, size: pickFrom(rand, ['normal', 'large', 'xlarge'] as const), align: pickFrom(rand, ['left', 'center', 'right'] as const) }) : sign(`o${i}`, { row, mode, signers: [{ title: `Signer ${i}`, line: '(Ký)', name: rand() < 0.3 ? 'N' : '' }], rows: 7 }));
+      }
+      for (let k = 0; k < Math.floor(rand() * 4); k++) {
+        const above = rand() < 0.5;
+        objects.push(image(`img${k}`, { col: 1 + Math.floor(rand() * 3), row: above ? 1 + Math.floor(rand() * (T - 1)) : T + 1 + Math.floor(rand() * 6), mode: pickFrom(rand, ['first', 'every', 'last', 'follows'] as const), width: 30 + Math.floor(rand() * 90), height: 20 + Math.floor(rand() * 60) }));
       }
       if (rand() < 0.5) objects.push(numbers('n', pickFrom(rand, ['every', 'first', 'last'] as const), pickFrom(rand, ['left', 'center', 'right'] as const)));
       const rows = pickFrom(rand, [0, 1, 20, 150, 1700] as const);

@@ -1,6 +1,6 @@
 // The writer of a sheet that has a canvas (SPEC 22.5), with ExcelJS: it writes the plan of `plan-canvas.ts` in full, every part of it explicitly (the width of
 // every column, the height of every row, the scale as a number, a manual break after each page, the print titles), so that Excel decides nothing and the
-// pages of the file are the pages that the preview draws. Images are written by T15.6. No React.
+// pages of the file are the pages that the preview draws. The images are anchored at a cell with an offset and have an exact size (SPEC 22.2 item 3). No React.
 import type { Workbook, Worksheet } from 'exceljs';
 import type { PrintLanguage } from '../language';
 import { FONT_POINTS } from '../pagination';
@@ -63,6 +63,46 @@ function writeItems(ws: Worksheet, plan: CanvasPlan): void {
   }
 }
 
+/** The cell (0-based) and the pixels into it where a point `offset` pixels from the top left of cell `index` falls, from the sizes of the cells in pixels. */
+export function anchorAt(index: number, offset: number, sizes: readonly number[], fallback: number): { cell: number; into: number } {
+  let at = index;
+  let left = offset;
+  for (;;) {
+    const size = sizes[at] ?? fallback;
+    if (left < size) return { cell: at, into: left };
+    left -= size;
+    at += 1;
+  }
+}
+
+const EMU_PER_PIXEL = 9525;
+
+/** The pixels of a column of `chars` characters, and of a row of `points` points (96 dpi). */
+export const columnPixels = (chars: number): number => chars * 7 + 5;
+export const rowPixels = (points: number): number => (points * 96) / 72;
+
+/** Writes the images: one anchor for each item, so a copy of an image in the foot of each page has its own. The size and the offset are exact. */
+function writeImages(wb: Workbook, ws: Worksheet, plan: CanvasPlan): void {
+  const ids = new Map<string, number>();
+  const widths = plan.columnWidths.map(columnPixels);
+  const heights = plan.rowHeights.map(rowPixels);
+  for (const it of plan.items) {
+    if (it.kind !== 'image' || !it.image) continue;
+    const object = plan.objects.find((o) => o.id === it.objectId);
+    if (!object || object.kind !== 'image') continue;
+    let id = ids.get(object.id);
+    if (id === undefined) {
+      id = wb.addImage({ base64: object.data, extension: object.type === 'image/png' ? 'png' : 'jpeg' });
+      ids.set(object.id, id);
+    }
+    const x = anchorAt(it.c1 - 1, it.image.offsetX, widths, columnPixels(12));
+    const y = anchorAt(it.r1 - 1, it.image.offsetY, heights, 20);
+    // The offset is written in EMU as it is, not as a fraction of a column (ExcelJS would measure the column by its own rule).
+    const tl = { col: x.cell, row: y.cell, nativeCol: x.cell, nativeRow: y.cell, nativeColOff: Math.round(x.into * EMU_PER_PIXEL), nativeRowOff: Math.round(y.into * EMU_PER_PIXEL) };
+    ws.addImage(id, { tl: tl as unknown as { col: number; row: number }, ext: { width: it.image.width, height: it.image.height }, editAs: 'oneCell' });
+  }
+}
+
 /** Plans and writes one sheet with a canvas. Returns the plan that was written. */
 export function addCanvasSheet(wb: Workbook, input: PrintSheetInput, language: PrintLanguage): CanvasPlan {
   const ws = wb.addWorksheet(input.name);
@@ -72,6 +112,7 @@ export function addCanvasSheet(wb: Workbook, input: PrintSheetInput, language: P
   plan.rowHeights.forEach((h, i) => (ws.getRow(i + 1).height = h));
   writeTable(ws, input, plan);
   writeItems(ws, plan);
+  writeImages(wb, ws, plan);
 
   const m = MARGIN_INCHES[print.margins];
   ws.pageSetup = {

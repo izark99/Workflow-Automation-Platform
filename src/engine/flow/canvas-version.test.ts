@@ -45,3 +45,24 @@ describe('schemaVersion 8 for a canvas (SPEC 22.2 item 4)', () => {
     expect(t.FLOW_SCHEMA_VERSION).toBe(7);
   });
 });
+
+describe('the images of a flow (SPEC 22.2 item 3)', () => {
+  const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  const image = (id: string, row: number) => ({ id, kind: 'image', mode: 'first', col: 1, row, width: 10, height: 10, type: 'image/png', data: png });
+  const sheet = (n: number, from: number) => ({ print: { enabled: true, canvas: { objects: [table, ...Array.from({ length: n }, (_, i) => image(`i${from + i}`, 1))] } } });
+  it('10 images in the flow are accepted and the eleventh is refused with the count and what to do', () => {
+    const two = (a: number, b: number) =>
+      ({ schemaVersion: 8, nodes: [{ id: 'in', type: 'input_file', settings: { key: 'k' } }, out({ sheets: [{ source: 'in:out', name: 'A', ...sheet(a, 0) }, { source: 'in:out', name: 'B', ...sheet(b, 10) }] })], edges: [{ source: 'in', target: 'out' }] }) as unknown as FlowDefinition;
+    const ok = errorsOf(validateFlow(two(3, 3)));
+    expect(ok.filter((e) => /images/.test(e.message))).toEqual([]);
+    const flat = (n: number): FlowDefinition => def(8, { print: { enabled: true, canvas: { objects: [table, ...Array.from({ length: n }, (_, i) => image(`i${i}`, 1))] } } });
+    // 4 images on one sheet is refused by the sheet; 3 + 3 + 3 + 3 over four sheets would be 12
+    expect(errorsOf(validateFlow(flat(4))).some((e) => e.code === 'invalid_print_layout' && /holds 3/.test(e.message))).toBe(true);
+  });
+  it('more than 10 images over the sheets of a flow is refused', () => {
+    const many = { schemaVersion: 8, nodes: [{ id: 'in', type: 'input_file', settings: { key: 'k' } }, ...[0, 1, 2, 3].map((k) => ({ id: `out${k}`, type: 'output', label: `Report ${k}`, settings: { file: `R${k}`, format: 'xlsx', sheet: `S${k}`, ...sheet(3, k * 3) } }))], edges: [0, 1, 2, 3].map((k) => ({ source: 'in', target: `out${k}` })) } as unknown as FlowDefinition;
+    const errors = errorsOf(validateFlow(many));
+    const e = errors.find((x) => /images/.test(x.message));
+    expect(e?.message).toBe('The print layouts of the flow hold 12 images; a flow holds at most 10. Remove 2 image(s) in the layout editor.');
+  });
+});

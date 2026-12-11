@@ -3,6 +3,7 @@
 import { ALIGNS, MAX_LINE_LENGTH, MAX_SIGNERS, SIZES, DEFAULT_SIGNER_LINE } from '../settings';
 import type { PrintSigner } from '../settings';
 import { SIGN_SPACE_ROWS } from '../signature-rows';
+import { decodeBase64, imageProblem } from './image';
 import { CANVAS_LIMITS, IMAGE_TYPES, OBJECT_KINDS, PAGE_MODES } from './types';
 import type { CanvasObject, CanvasProblem, CanvasSignatures, CanvasText, PrintCanvas } from './types';
 
@@ -147,7 +148,11 @@ function readObject(raw: unknown, i: number): { object: CanvasObject | null; pro
       if (typeof data !== 'string' || data === '') r.add('data', 'must hold the file as base64 text. Choose the image again.');
       else if (!BASE64.test(data) || data.length % 4 !== 0) r.add('data', 'is not base64 text. Choose the image again.');
       else if (base64Bytes(data) > CANVAS_LIMITS.imageBytes) r.add('data', `is ${Math.ceil(base64Bytes(data) / 1024)} KB; the largest image is ${CANVAS_LIMITS.imageBytes / 1024} KB. Choose a smaller picture, or save it with less quality.`);
-      else text = data;
+      else {
+        const problem = imageProblem(decodeBase64(data), type);
+        if (problem === null) text = data;
+        else r.add('data', problem);
+      }
       object = {
         id: idText,
         kind,

@@ -5,6 +5,8 @@ import type { EngineMessageId, MessageParams } from '../messages';
 import { MAX_PARAMETER_KEY_LENGTH, PARAMETER_KEY, PARAMETER_TYPES, fitsParameterType } from './parameters';
 import type { FlowParameter, ParameterType } from './parameters';
 import { needsColumnListVersion } from './steps-version';
+import { canvasImageCount } from '../output/print/canvas/check';
+import { CANVAS_LIMITS } from '../output/print/canvas/types';
 import { parsePrintSettings, PrintSettingsError } from '../output/print/settings';
 import { PRINT_TOKENS, printTokenProblems } from '../output/print/tokens';
 import { isBindable, withBindingPlaceholders } from './bindable';
@@ -436,6 +438,7 @@ function checkSheetsVersion(schemaVersion: unknown, nodes: FlowNode[], errors: F
 /** A print layout needs schemaVersion 5, and its tokens and parameters must exist (SPEC 16.1 item 4). Each sheet of an Output step has its own layout (SPEC 17.2). */
 function checkPrintLayouts(schemaVersion: unknown, nodes: FlowNode[], parameters: FlowParameter[], errors: FlowError[]): void {
   const keys = parameters.map((p) => p.key);
+  let images = 0;
   for (const node of nodes) {
     if (node.type !== 'output') continue;
     const name = node.label ?? node.id;
@@ -468,6 +471,7 @@ function checkPrintLayouts(schemaVersion: unknown, nodes: FlowNode[], parameters
         }
         throw e;
       }
+      images += print.canvas ? canvasImageCount(print.canvas) : 0;
       for (const problem of printTokenProblems(print, keys)) {
         errors.push(
           problem.kind === 'param'
@@ -476,6 +480,10 @@ function checkPrintLayouts(schemaVersion: unknown, nodes: FlowNode[], parameters
         );
       }
     }
+  }
+  if (images > CANVAS_LIMITS.imagesPerFlow) {
+    const node = nodes.find((n) => n.type === 'output');
+    errors.push({ ...paramError('engine.canvasTooManyImages', { count: images, max: CANVAS_LIMITS.imagesPerFlow, extra: images - CANVAS_LIMITS.imagesPerFlow }), ...(node ? { nodeId: node.id } : {}) });
   }
 }
 

@@ -1790,6 +1790,7 @@ export const en = {
   'engine.stepNeedsV4': 'Step "{step}" is a {type} step, which needs schemaVersion 4. Set schemaVersion to 4, or remove the step.',
   'engine.printNeedsV5': 'Step "{step}" has a print layout, which needs schemaVersion 5. Set schemaVersion to 5, or turn the print layout off and remove it.',
   'engine.canvasNeedsV8': 'Step "{step}" has a print layout with objects (a canvas), which needs schemaVersion 8. Set schemaVersion to 8, or use Reset layout in the print layout of the step.',
+  'engine.canvasTooManyImages': 'The print layouts of the flow hold {count} images; a flow holds at most {max}. Remove {extra} image(s) in the layout editor.',
   'engine.sheetsNeedV6': 'Step "{step}" has sheets, which need schemaVersion 6. Set schemaVersion to 6, or remove the sheets.',
   'engine.sheetNoCard': 'Step "{step}": the connection from "{from}" ({output}) has no sheet. Add a sheet for it, or remove the connection.',
   'engine.sheetNoConnection': 'Step "{step}": Sheet {n} ("{name}") has no connection. Connect the step that it takes its table from, or remove the sheet.',
