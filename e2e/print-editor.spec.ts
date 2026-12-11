@@ -99,4 +99,38 @@ test.describe('Print layout editor popup', () => {
     await bold.click();
     await expect(bold).not.toBeChecked();
   });
+
+  test('a double click edits the text in place: Enter commits, Escape cancels', async ({ page }) => {
+    await page.goto('/flows');
+    await page.getByRole('button', { name: 'Create flow' }).click();
+    await page.getByRole('textbox', { name: 'Flow name' }).fill('Editor flow');
+    await page.getByRole('textbox', { name: 'Flow name' }).press('Enter');
+    await page.getByRole('button', { name: 'Add step Input file' }).click();
+    await page.getByRole('button', { name: 'Add step Output' }).click();
+    await panel(page).getByRole('tab', { name: 'Configure' }).click();
+    await panel(page).getByRole('switch', { name: 'Print layout' }).click();
+    await panel(page).getByRole('button', { name: 'Add line' }).click();
+    await panel(page).getByRole('textbox', { name: 'Header line 1' }).fill('Monthly report');
+    await panel(page).getByRole('button', { name: 'Edit layout' }).click();
+    const dialog = page.getByRole('dialog', { name: /Edit layout/ });
+    await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)).then(() => undefined));
+    const drawing = dialog.locator('[data-drawing="print-editor-page"]');
+    await drawing.locator('[data-object="header-1"]').first().dblclick();
+    const input = drawing.getByRole('textbox', { name: 'Text' });
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue('Monthly report');
+    await input.fill('Changed {flow}');
+    await input.press('Escape');
+    await expect(dialog).toBeVisible();
+    await expect(drawing).toContainText('Monthly report');
+    await drawing.locator('[data-object="header-1"]').first().dblclick();
+    await drawing.getByRole('textbox', { name: 'Text' }).fill('Quarterly report');
+    await drawing.getByRole('textbox', { name: 'Text' }).press('Enter');
+    await expect(drawing).toContainText('Quarterly report');
+    await expect(dialog.getByRole('region', { name: 'Properties' }).getByRole('textbox', { name: 'Text' })).toHaveValue('Quarterly report');
+    // Enter on the selected text box in the list starts the edit with the keyboard.
+    await dialog.getByRole('button', { name: /^Text box, columns A to C/ }).focus();
+    await page.keyboard.press('Enter');
+    await expect(drawing.getByRole('textbox', { name: 'Text' })).toBeFocused();
+  });
 });

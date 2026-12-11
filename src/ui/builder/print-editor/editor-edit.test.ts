@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PrintCanvas } from '../../../engine/output/print/canvas/types';
-import { addSignerTo, insertToken, modesOf, newId, patchObject, patchSigner, removeSignerFrom, TOKEN_MENU } from './editor-edit';
+import { addSignerTo, commitText, textOf, insertToken, modesOf, newId, patchObject, patchSigner, removeSignerFrom, TOKEN_MENU } from './editor-edit';
 
 const canvas = (): PrintCanvas => ({
   objects: [
@@ -45,5 +45,20 @@ describe('the edits of the properties', () => {
     expect(newId(canvas(), 'text')).toBe('text-2');
     expect(newId(canvas(), 'image')).toBe('image-1');
     expect(newId(canvas(), 'pageNumbers')).toBe('page-numbers-1');
+  });
+});
+
+describe('the edit of a text in place', () => {
+  it('commits the typed text, as one line and within the limit', () => {
+    const c = canvas();
+    expect(commitText(c, 'text-1', 'New\ntext').objects[0]).toMatchObject({ text: 'New text' });
+    expect((commitText(c, 'text-1', 'x'.repeat(500)).objects[0] as { text: string }).text).toHaveLength(200);
+    expect(commitText(c, 'sig', 'x').objects[2]).toBe(c.objects[2]);
+  });
+  it('starts from the stored text with its tokens, and has none for another kind', () => {
+    const c = commitText(canvas(), 'text-1', 'Report {flow}');
+    expect(textOf(c, 'text-1')).toBe('Report {flow}');
+    expect(textOf(c, 'table')).toBeNull();
+    expect(textOf(c, 'nope')).toBeNull();
   });
 });

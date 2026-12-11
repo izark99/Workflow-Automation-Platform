@@ -73,3 +73,15 @@ export function newId(canvas: PrintCanvas, kind: CanvasObject['kind']): string {
 }
 
 export { DEFAULT_SIGNER_LINE };
+
+/** The text of a text box after an edit in place: cut to the limit, a line break as a space. An object that is not a text box is left as it is. */
+export function commitText(canvas: PrintCanvas, id: string, typed: string): PrintCanvas {
+  const text = typed.replace(/[\r\n]+/g, ' ').slice(0, MAX_LINE_LENGTH);
+  return { objects: canvas.objects.map((o): CanvasObject => (o.id === id && o.kind === 'text' ? { ...o, text } : o)) };
+}
+
+/** The text that the editor in place starts with: the stored text, with its tokens, not the text that the page shows. */
+export function textOf(canvas: PrintCanvas, id: string): string | null {
+  const o = canvas.objects.find((x) => x.id === id);
+  return o && o.kind === 'text' ? o.text : null;
+}

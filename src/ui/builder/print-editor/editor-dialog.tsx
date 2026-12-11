@@ -14,6 +14,7 @@ import { columnPoints } from '../../../engine/output/print/pagination';
 import type { Guide, Handle } from '../../../engine/output/print/canvas/grid';
 import { dragRange, edgesOf, gridFor, guidesOf, rangeOf, settle, sheetPoint, startDrag, withRange } from './drag-logic';
 import type { DragState } from './drag-logic';
+import { commitText, textOf } from './editor-edit';
 import { editorPlan, openCanvas, pagesToShow, sampleTable } from './editor-model';
 import { objectName } from './object-name';
 import { PropertiesPanel } from './properties-panel';
@@ -49,6 +50,13 @@ export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames,
   const [selected, setSelected] = useState<string | null>(null);
   const model = useMemo(() => editorPlan({ print, canvas, table, tokens, language }), [print, canvas, table, tokens, language]);
   const { plan, pages } = model;
+  const [editing, setEditing] = useState<string | null>(null);
+  const cancelled = useRef(false);
+  const startEdit = (id: string): void => {
+    cancelled.current = false;
+    setSelected(id);
+    setEditing(id);
+  };
   const [guides, setGuides] = useState<Guide[]>([]);
   const drag = useRef<{ state: DragState; base: typeof canvas; box: HTMLElement; scale: number; key: string; range: ReturnType<typeof rangeOf> } | null>(null);
   const edges = useMemo(() => edgesOf(plan.columnWidths.map((w) => columnPoints(w))), [plan.columnWidths]);
@@ -126,7 +134,7 @@ export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames,
                 {shown.map((p) => (
                   <div key={p.number}>
                     {showAll ? <p className={styles.label}>{pageLabel(p.number)}</p> : null}
-                    <PageView plan={plan} table={model.table} preview={p} margins={print.margins} scale={scale} grid={grid} label={pageLabel(p.number)} selected={selected} onSelect={setSelected} onGrab={(e, id, h) => grab(e, id, h, scale)} guides={guides} />
+                    <PageView plan={plan} table={model.table} preview={p} margins={print.margins} scale={scale} grid={grid} label={pageLabel(p.number)} selected={selected} onSelect={setSelected} onGrab={(e, id, h) => grab(e, id, h, scale)} guides={guides} editing={editing !== null ? { id: editing, text: textOf(canvas, editing) ?? '' } : null} onEdit={startEdit} onCommit={(id, text) => { if (cancelled.current) return; setCanvas((c) => commitText(c, id, text)); setEditing(null); }} onCancel={() => { cancelled.current = true; setEditing(null); }} editLabel={t('builder.printEditor.props.text')} />
                   </div>
                 ))}
               </div>
@@ -139,7 +147,7 @@ export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames,
           <ul className={styles.list}>
             {plan.objects.map((o) => (
               <li key={o.id} className={styles.object} data-object-id={o.id} data-selected={selected === o.id ? 'true' : 'false'}>
-                <button type="button" className={styles.pick} aria-pressed={selected === o.id} onClick={() => setSelected(o.id)}>
+                <button type="button" className={styles.pick} aria-pressed={selected === o.id} onClick={() => setSelected(o.id)} onKeyDown={(e) => { if (e.key === 'Enter' && selected === o.id && o.kind === 'text') { e.preventDefault(); startEdit(o.id); } }}>
                   {objectName(o, plan.tableColumns, t)}
                   {o.kind !== 'table' ? <span className={styles.mode}>{` · ${t(`builder.printEditor.mode.${o.mode}` as MessageKey)}`}</span> : null}
                 </button>

@@ -141,3 +141,17 @@
 .picture {
   touch-action: none;
 }
+
+.editor {
+  position: absolute;
+  box-sizing: border-box;
+  z-index: 4;
+  margin: 0;
+  padding: 0 2px;
+  font-family: inherit;
+  color: var(--paper-ink);
+  background: var(--paper);
+  border: 2px solid var(--ux-accent);
+  border-radius: 0;
+  outline: 0;
+}

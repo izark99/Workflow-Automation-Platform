@@ -26,6 +26,12 @@ export interface PageViewProps {
   onGrab?: (e: ReactPointerEvent<HTMLElement>, id: string, handle: Handle | null) => void;
   /** The alignment guides while a drag runs. */
   guides?: readonly Guide[];
+  /** The text box that is edited in place, its stored text, and the ways out: commit with the typed text, or cancel. */
+  editing?: { id: string; text: string } | null;
+  onEdit?: (id: string) => void;
+  onCommit?: (id: string, text: string) => void;
+  onCancel?: () => void;
+  editLabel?: string;
 }
 
 /** The side of a handle in points of the sheet. */
@@ -39,7 +45,7 @@ const show = (v: Cell | undefined): string => (v === null || v === undefined ? '
  * One page of the layout drawn from the plan of the file at its true size (a point is a CSS pixel), then scaled: the widths of the columns,
  * the height of every row, the lines of every text and the scale of the sheet are the ones that the file states (D141).
  */
-export function PageView({ plan, table, preview, margins, scale, grid, label, selected = null, onSelect, onGrab, guides = [] }: PageViewProps) {
+export function PageView({ plan, table, preview, margins, scale, grid, label, selected = null, onSelect, onGrab, guides = [], editing = null, onEdit, onCommit, onCancel, editLabel = '' }: PageViewProps) {
   const m = MARGIN_POINTS[margins];
   const widths = plan.columnWidths.map((w) => columnPoints(w));
   const allWidth = sum(widths, 0, widths.length);
@@ -89,8 +95,38 @@ export function PageView({ plan, table, preview, margins, scale, grid, label, se
       continue;
     }
     const line = LINE_POINTS[it.size];
+    const source = plan.objects.find((o) => o.id === it.objectId);
+    const isText = source?.kind === 'text';
+    if (isText && editing?.id === it.objectId) {
+      nodes.push(
+        <input
+          key={`e${it.objectId}`}
+          className={styles.editor}
+          aria-label={editLabel}
+          autoFocus
+          maxLength={200}
+          defaultValue={editing.text}
+          data-editing={it.objectId}
+          style={{ left: pt(left), top: pt(top), width: pt(width), height: pt(height), fontSize: pt(FONT_POINTS[it.size]), fontWeight: it.bold ? 700 : 400, textAlign: it.align }}
+          onPointerDown={(e) => e.stopPropagation()}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              e.stopPropagation();
+              onCommit?.(it.objectId, e.currentTarget.value);
+            } else if (e.key === 'Escape') {
+              e.preventDefault();
+              e.stopPropagation();
+              onCancel?.();
+            }
+          }}
+          onBlur={(e) => onCommit?.(it.objectId, e.currentTarget.value)}
+        />,
+      );
+      continue;
+    }
     nodes.push(
-      <div key={`x${it.objectId}-${it.r1}-${it.c1}-${it.part}`} className={`${styles.item} ${selected === it.objectId ? styles.selected : ''}`} data-object={it.objectId} onClick={() => onSelect?.(it.objectId)} onPointerDown={onGrab ? (e) => onGrab(e, it.objectId, null) : undefined} data-user-content style={{ left: pt(left), top: pt(top), width: pt(width), height: pt(height), fontSize: pt(FONT_POINTS[it.size]), fontWeight: it.bold ? 700 : 400, fontStyle: it.italic ? 'italic' : 'normal', textAlign: it.align }}>
+      <div key={`x${it.objectId}-${it.r1}-${it.c1}-${it.part}`} className={`${styles.item} ${selected === it.objectId ? styles.selected : ''}`} data-object={it.objectId} onClick={() => onSelect?.(it.objectId)} onPointerDown={onGrab ? (e) => onGrab(e, it.objectId, null) : undefined} onDoubleClick={isText ? () => onEdit?.(it.objectId) : undefined} data-user-content style={{ left: pt(left), top: pt(top), width: pt(width), height: pt(height), fontSize: pt(FONT_POINTS[it.size]), fontWeight: it.bold ? 700 : 400, fontStyle: it.italic ? 'italic' : 'normal', textAlign: it.align }}>
         {it.lines.map((l, k) => (
           <div key={k} className={styles.line} style={{ height: pt(line), lineHeight: pt(line) }}>{l === '' ? ' ' : l}</div>
         ))}
@@ -124,7 +160,7 @@ export function PageView({ plan, table, preview, margins, scale, grid, label, se
 
   return (
     <div className={styles.box} role="img" aria-label={label} data-drawing="print-editor-page" data-page={preview.number} data-scale={scale} style={box}>
-      <div className={styles.paper} aria-hidden="true" style={{ width: pt(plan.page.width), height: pt(plan.page.height), transform: `scale(${scale})` }}>
+      <div className={styles.paper} aria-hidden={editing ? undefined : true} style={{ width: pt(plan.page.width), height: pt(plan.page.height), transform: `scale(${scale})` }}>
         <div className={styles.area} style={{ left: pt(m.side), top: pt(m.topBottom), width: pt(plan.printable.width), height: pt(plan.printable.height) }}>
           <div className={styles.sheet} style={{ width: pt(allWidth), height: pt(total), transform: `scale(${plan.scale / 100})` }}>
             {gridLines}
