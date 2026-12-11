@@ -342,6 +342,10 @@ function printEditorRoutes(): RuleRoute[] {
     route('a saved layout that cannot be read', withCanvas([table, textBox('over', 1, 'On the table')]), async (_page, dialog) => {
       await dialog.getByText(/The saved layout cannot be read/).waitFor();
     }),
+    // A block that is taller than a page: the object reads the warning of the plan under its name.
+    route('a warning of the plan (a block taller than a page)', withCanvas([{ ...table, row: 3 }, { id: 'tall', kind: 'signatures', mode: 'follows', col: 1, cols: 3, row: 5, rows: 70, signers: [{ title: 'Maker', line: '(Ký)', name: '' }] }]), async (_page, dialog) => {
+      await dialog.getByRole('complementary', { name: 'Objects on the page' }).locator('[role="status"]').first().waitFor();
+    }),
     route('all pages shown, grid on', phase9, async (_page, dialog) => {
       await dialog.getByRole('switch', { name: 'Show all pages' }).click();
       await dialog.getByRole('switch', { name: 'Show grid' }).click();

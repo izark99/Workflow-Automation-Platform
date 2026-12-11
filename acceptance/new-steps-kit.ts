@@ -90,7 +90,7 @@ export async function runGenerated(page: Page, g: Generated): Promise<RunReply> 
   for (const [key, f] of Object.entries(g.files)) files[key] = { name: f.name, base64: Buffer.from(f.bytes ?? f.text ?? '').toString('base64') };
   // A List columns step, or an Input step that leaves columns out, is schemaVersion 7 (SPEC 19.1).
   const seven = nodes.some((n) => (n as { type: string; settings: Record<string, unknown> }).type === 'column_list' || (n as { type: string; settings: Record<string, unknown> }).settings.exclude !== undefined);
-  const flow = { schemaVersion: seven ? 7 : g.sheetsStep && g.sheetsStep.format !== 'csv' ? 6 : g.outputs.some((o) => o.print) ? 5 : 4, ...(g.parameters ? { parameters: g.parameters } : {}), nodes, edges };
+  const flow = { schemaVersion: seven ? 7 : g.sheetsStep && g.sheetsStep.format !== 'csv' ? 6 : g.outputs.some((o) => (o.print as { canvas?: unknown } | undefined)?.canvas) ? 8 : g.outputs.some((o) => o.print) ? 5 : 4, ...(g.parameters ? { parameters: g.parameters } : {}), nodes, edges };
   return page.evaluate((a) => window.runDataset(a), { flow, effectiveDate: '2026-09-30', files, ...(g.parameterValues ? { parameterValues: g.parameterValues } : {}) } as never);
 }
 

@@ -45,6 +45,21 @@ test.describe('Print layout editor popup', () => {
     await expect(paper).not.toContainText('builder.');
   });
 
+  test('the toolbar adds a text box and signatures by keyboard: focus the button and press Enter', async ({ page }) => {
+    const dialog = await openEditor(page);
+    const tools = dialog.getByRole('group', { name: 'Layout tools' });
+    const list = dialog.getByRole('complementary', { name: 'Objects on the page' });
+    await tools.getByRole('button', { name: 'Text', exact: true }).focus();
+    await page.keyboard.press('Enter');
+    await expect(list.getByRole('button', { name: /^Text box/ })).toHaveAttribute('aria-pressed', 'true');
+    await tools.getByRole('button', { name: 'Signatures' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(list.getByRole('button', { name: /^Signatures/ })).toHaveAttribute('aria-pressed', 'true');
+    await tools.getByRole('button', { name: 'Page numbers' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(list.getByRole('button', { name: /^Page numbers/ })).toHaveCount(2);
+  });
+
   test('Show grid adds the grid lines and Show all pages keeps the page', async ({ page }) => {
     const dialog = await openEditor(page);
     expect(await dialog.locator('[data-grid]').count()).toBe(0);

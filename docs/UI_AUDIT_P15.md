@@ -2,7 +2,7 @@
 
 What was reviewed: the popup "Edit layout" in light and dark at 1440 px and in Vietnamese, with a layout of 30 objects, a long text in a text box (selected, with its properties), an image on the table, and A3 landscape at zoom 400 %; the group "Print layout" before and after Apply. Screenshots were taken from the running app (not committed).
 
-Checked and found fine: the popup keeps the layout of the print preview (title, toolbar, zoom bar, page; list and properties on the right) in both themes; the page is white with black text in the dark theme too; a long text wraps in its box and the selected box shows its eight handles; 30 objects scroll in the list without moving the buttons; an image is drawn at its position over the table and the plan warns about it; the toolbar names fit in Vietnamese ("Hoàn tác", "Làm lại", "Nhân bản", "Đưa lên trên", "Đưa xuống dưới"); A3 landscape draws a page twice as wide as A4 at the same zoom (54 % against 109 %).
+Checked and found fine: the popup keeps the layout of the print preview (title, toolbar, zoom bar, page; list and properties on the right) in both themes; the page is white with black text in the dark theme too; a long text wraps in its box and the selected box shows its eight handles; 30 objects scroll in the list without moving the buttons; an image is drawn at its position over the table (it covers cells by design; the plan gives no warning for it, the writer anchors it where the plan says); the toolbar names fit in Vietnamese ("Hoàn tác", "Làm lại", "Nhân bản", "Đưa lên trên", "Đưa xuống dưới"); A3 landscape draws a page twice as wide as A4 at the same zoom (54 % against 109 %).
 
 Severity: high blocks a person, medium is visible and wrong, low is polish.
 
