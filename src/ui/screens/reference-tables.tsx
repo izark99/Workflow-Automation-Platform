@@ -15,6 +15,7 @@ import { todayIso } from './flows-logic';
 import { columnsProblem, planOf, reshapeGrid, looksLikeGrid, newTableFromPaste, pageRange, pasteAt, pasteIntoGrid, pastedCells, rowsToText, textToRows, tooManyRows, usedByParts, versionToShow, tableSummary } from './reftable-logic';
 import type { ColumnPlan, RowErrors } from './reftable-logic';
 import { draftRangeProblem, newVersionProblem, suggestStart } from './versions-logic';
+import { ImportTableDialog } from './import-table-dialog';
 import { buildExportFile } from './ref-export';
 import type { ExportKind } from './ref-export';
 import { download } from '../download';
@@ -27,7 +28,7 @@ import { LinkControls, LinkDialog } from './ref-link-dialog';
 import type { LinkChoice } from './ref-link-dialog';
 import styles from './reference-tables.module.css';
 
-type Dialogs = 'link' | 'paste' | 'newVersion' | 'publish' | 'newTable' | 'import' | 'columns' | 'description' | 'delete' | 'editDates' | null;
+type Dialogs = 'link' | 'paste' | 'newVersion' | 'publish' | 'newTable' | 'import' | 'importTable' | 'columns' | 'description' | 'delete' | 'editDates' | null;
 
 /** The shared reference tables: the list, the versions of one table, and its rows (editable while a version is a draft). */
 const pastedText = (t: ReturnType<typeof useT>, n: number): string => t('refTables.pasted', { n, nText: n.toLocaleString('en-US') });
@@ -566,6 +567,7 @@ export function ReferenceTablesScreen() {
           isAdmin ? (
             <div className={styles.headerActions}>
               <Button onClick={() => setDialog('import')}>{t('refTables.importFile')}</Button>
+              <Button onClick={() => setDialog('importTable')}>{t('refTables.tableImport.button')}</Button>
               <Button onClick={() => { setDialogError(null); setDialog('newTable'); }}>{t('refTables.newTable')}</Button>
             </div>
           ) : undefined
@@ -647,6 +649,19 @@ export function ReferenceTablesScreen() {
             data.reload();
             toast(t('refTables.import.done', { rows }));
             void navigate(url(result.table.id, result.versionNo));
+          }}
+        />
+      ) : null}
+      {dialog === 'importTable' && isAdmin ? (
+        <ImportTableDialog
+          taken={tables.map((x) => x.name)}
+          onClose={() => setDialog(null)}
+          onImported={(made, versions) => {
+            setDialog(null);
+            loadedKey.current = '';
+            data.reload();
+            toast(t('refTables.tableImport.done', { name: made.name, versions }));
+            void navigate(url(made.id, 1));
           }}
         />
       ) : null}
