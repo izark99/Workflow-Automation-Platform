@@ -98,3 +98,46 @@
 .picture {
   cursor: pointer;
 }
+
+.handle {
+  position: absolute;
+  box-sizing: border-box;
+  background: var(--paper);
+  border: 1px solid var(--ux-accent);
+  z-index: 2;
+  touch-action: none;
+}
+
+.handle[data-handle='n'],
+.handle[data-handle='s'] {
+  cursor: ns-resize;
+}
+
+.handle[data-handle='e'],
+.handle[data-handle='w'] {
+  cursor: ew-resize;
+}
+
+.handle[data-handle='ne'],
+.handle[data-handle='sw'] {
+  cursor: nesw-resize;
+}
+
+.handle[data-handle='nw'],
+.handle[data-handle='se'] {
+  cursor: nwse-resize;
+}
+
+.guide {
+  position: absolute;
+  border-left: 1px dashed var(--ux-accent);
+  border-top: 1px dashed var(--ux-accent);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.item,
+.cell,
+.picture {
+  touch-action: none;
+}

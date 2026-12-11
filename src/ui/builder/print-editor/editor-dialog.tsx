@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { CanvasWarning } from '../../../engine/output/print/canvas/place';
 import type { PrintLanguage } from '../../../engine/output/print/language';
 import type { PrintSettings } from '../../../engine/output/print/settings';
@@ -9,6 +10,10 @@ import type { MessageKey } from '../../i18n';
 import { paperPixels } from '../print-zoom';
 import { PrintZoomView } from '../print-zoom-view';
 import '../print-paper.css';
+import { columnPoints } from '../../../engine/output/print/pagination';
+import type { Guide, Handle } from '../../../engine/output/print/canvas/grid';
+import { dragRange, edgesOf, gridFor, guidesOf, rangeOf, settle, sheetPoint, startDrag, withRange } from './drag-logic';
+import type { DragState } from './drag-logic';
 import { editorPlan, openCanvas, pagesToShow, sampleTable } from './editor-model';
 import { objectName } from './object-name';
 import { PropertiesPanel } from './properties-panel';
@@ -44,6 +49,51 @@ export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames,
   const [selected, setSelected] = useState<string | null>(null);
   const model = useMemo(() => editorPlan({ print, canvas, table, tokens, language }), [print, canvas, table, tokens, language]);
   const { plan, pages } = model;
+  const [guides, setGuides] = useState<Guide[]>([]);
+  const drag = useRef<{ state: DragState; base: typeof canvas; box: HTMLElement; scale: number; key: string; range: ReturnType<typeof rangeOf> } | null>(null);
+  const edges = useMemo(() => edgesOf(plan.columnWidths.map((w) => columnPoints(w))), [plan.columnWidths]);
+  const cells = gridFor(plan.columnWidths.length);
+
+  const geometry = (box: HTMLElement, scale: number) => {
+    const r = box.getBoundingClientRect();
+    return { left: r.left, top: r.top, viewScale: scale, planScale: plan.scale, margins: print.margins };
+  };
+  // A press on an object or on a handle: select it and follow the pointer until it is released. The canvas changes only when the cell of the pointer changes.
+  const grab = (e: ReactPointerEvent<HTMLElement>, id: string, handle: Handle | null, scale: number): void => {
+    if (e.button !== 0) return;
+    const o = canvas.objects.find((x) => x.id === id);
+    const box = (e.currentTarget as HTMLElement).closest<HTMLElement>('[data-drawing]');
+    if (!o || !box || !rangeOf(o)) return;
+    e.stopPropagation();
+    setSelected(id);
+    const g = geometry(box, scale);
+    const state = startDrag(o, handle, sheetPoint(g, e.clientX, e.clientY), edges, cells);
+    drag.current = { state, base: canvas, box, scale, key: '', range: rangeOf(o) };
+    const move = (ev: PointerEvent): void => {
+      const d = drag.current;
+      if (!d) return;
+      const range = dragRange(d.state, sheetPoint(geometry(d.box, d.scale), ev.clientX, ev.clientY), edges, cells);
+      if (!range) return;
+      const key = `${range.col},${range.cols},${range.row},${range.rows}`;
+      if (key === d.key) return;
+      d.key = key;
+      d.range = range;
+      setCanvas(withRange(d.base, d.state.id, range));
+      setGuides(guidesOf(d.base, d.state.id, range, cells));
+    };
+    const up = (): void => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      const d = drag.current;
+      drag.current = null;
+      setGuides([]);
+      if (d && d.key !== '' && d.range) setCanvas(settle(d.base, d.state.id, d.range, cells));
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  };
   const shown = pagesToShow(pages, showAll);
   const pageLabel = (n: number): string => t('builder.printPreview.pageLabel', { n, total: pages.length });
   const warningsOf = (w: CanvasWarning): string => t(`builder.printEditor.warning.${w.code}` as MessageKey);
@@ -76,7 +126,7 @@ export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames,
                 {shown.map((p) => (
                   <div key={p.number}>
                     {showAll ? <p className={styles.label}>{pageLabel(p.number)}</p> : null}
-                    <PageView plan={plan} table={model.table} preview={p} margins={print.margins} scale={scale} grid={grid} label={pageLabel(p.number)} selected={selected} onSelect={setSelected} />
+                    <PageView plan={plan} table={model.table} preview={p} margins={print.margins} scale={scale} grid={grid} label={pageLabel(p.number)} selected={selected} onSelect={setSelected} onGrab={(e, id, h) => grab(e, id, h, scale)} guides={guides} />
                   </div>
                 ))}
               </div>

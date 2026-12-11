@@ -1,6 +1,8 @@
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import { FONT_POINTS, LINE_POINTS, MARGIN_POINTS, columnPoints } from '../../../engine/output/print/pagination';
 import type { CanvasPlan, PagePreview } from '../../../engine/output/print/canvas/plan-canvas';
+import { HANDLES } from '../../../engine/output/print/canvas/grid';
+import type { Guide, Handle } from '../../../engine/output/print/canvas/grid';
 import type { CanvasImage } from '../../../engine/output/print/canvas/types';
 import type { Margins } from '../../../engine/output/print/settings';
 import type { Cell } from '../../../engine/types';
@@ -20,8 +22,14 @@ export interface PageViewProps {
   /** The id of the selected object, and the click that selects one. */
   selected?: string | null;
   onSelect?: (id: string) => void;
+  /** A press on an object (handle null) or on one of its handles: the dialog starts the drag. */
+  onGrab?: (e: ReactPointerEvent<HTMLElement>, id: string, handle: Handle | null) => void;
+  /** The alignment guides while a drag runs. */
+  guides?: readonly Guide[];
 }
 
+/** The side of a handle in points of the sheet. */
+const HANDLE = 7;
 const pt = (n: number): string => `${n}pt`;
 const sum = (list: readonly number[], from: number, to: number): number => list.slice(from, to).reduce((s, w) => s + w, 0);
 
@@ -31,7 +39,7 @@ const show = (v: Cell | undefined): string => (v === null || v === undefined ? '
  * One page of the layout drawn from the plan of the file at its true size (a point is a CSS pixel), then scaled: the widths of the columns,
  * the height of every row, the lines of every text and the scale of the sheet are the ones that the file states (D141).
  */
-export function PageView({ plan, table, preview, margins, scale, grid, label, selected = null, onSelect }: PageViewProps) {
+export function PageView({ plan, table, preview, margins, scale, grid, label, selected = null, onSelect, onGrab, guides = [] }: PageViewProps) {
   const m = MARGIN_POINTS[margins];
   const widths = plan.columnWidths.map((w) => columnPoints(w));
   const allWidth = sum(widths, 0, widths.length);
@@ -59,7 +67,7 @@ export function PageView({ plan, table, preview, margins, scale, grid, label, se
       const w = widths[plan.tableCol - 1 + j] ?? 0;
       const lines = isHeader ? plan.tableHeaderLines[j] ?? [c.name] : [show(table.rows[dataIndex]?.[j])];
       nodes.push(
-        <div key={`t${r}-${j}`} className={`${styles.cell} ${isHeader ? styles.head : ''} ${selected === tableId ? styles.selected : ''}`} data-object={tableId} onClick={tableId ? () => onSelect?.(tableId) : undefined} data-user-content style={{ left: pt(left), top: pt(tops[i]!), width: pt(w), height: pt(heights[i]!), fontSize: pt(11), lineHeight: pt(15), fontWeight: isHeader ? 700 : 400, textAlign: !isHeader && c.type === 'number' ? 'right' : 'left' }}>
+        <div key={`t${r}-${j}`} className={`${styles.cell} ${isHeader ? styles.head : ''} ${selected === tableId ? styles.selected : ''}`} data-object={tableId} onClick={tableId ? () => onSelect?.(tableId) : undefined} onPointerDown={tableId && onGrab ? (e) => onGrab(e, tableId, null) : undefined} data-user-content style={{ left: pt(left), top: pt(tops[i]!), width: pt(w), height: pt(heights[i]!), fontSize: pt(11), lineHeight: pt(15), fontWeight: isHeader ? 700 : 400, textAlign: !isHeader && c.type === 'number' ? 'right' : 'left' }}>
           {lines.map((l, k) => (
             <div key={k} className={styles.line}>{l === '' ? ' ' : l}</div>
           ))}
@@ -76,19 +84,35 @@ export function PageView({ plan, table, preview, margins, scale, grid, label, se
     if (it.kind === 'image' && it.image) {
       const source = plan.objects.find((o): o is CanvasImage => o.id === it.objectId && o.kind === 'image');
       nodes.push(
-        <img key={`i${it.objectId}-${it.r1}`} className={`${styles.picture} ${selected === it.objectId ? styles.selected : ''}`} data-object={it.objectId} onClick={() => onSelect?.(it.objectId)} alt={it.image.alt} src={source ? `data:${source.type};base64,${source.data}` : undefined} style={{ left: pt(left + (it.image.offsetX * 72) / 96), top: pt(top + (it.image.offsetY * 72) / 96), width: pt((it.image.width * 72) / 96), height: pt((it.image.height * 72) / 96) }} />,
+        <img key={`i${it.objectId}-${it.r1}`} className={`${styles.picture} ${selected === it.objectId ? styles.selected : ''}`} data-object={it.objectId} onClick={() => onSelect?.(it.objectId)} onPointerDown={onGrab ? (e) => onGrab(e, it.objectId, null) : undefined} alt={it.image.alt} src={source ? `data:${source.type};base64,${source.data}` : undefined} style={{ left: pt(left + (it.image.offsetX * 72) / 96), top: pt(top + (it.image.offsetY * 72) / 96), width: pt((it.image.width * 72) / 96), height: pt((it.image.height * 72) / 96) }} />,
       );
       continue;
     }
     const line = LINE_POINTS[it.size];
     nodes.push(
-      <div key={`x${it.objectId}-${it.r1}-${it.c1}-${it.part}`} className={`${styles.item} ${selected === it.objectId ? styles.selected : ''}`} data-object={it.objectId} onClick={() => onSelect?.(it.objectId)} data-user-content style={{ left: pt(left), top: pt(top), width: pt(width), height: pt(height), fontSize: pt(FONT_POINTS[it.size]), fontWeight: it.bold ? 700 : 400, fontStyle: it.italic ? 'italic' : 'normal', textAlign: it.align }}>
+      <div key={`x${it.objectId}-${it.r1}-${it.c1}-${it.part}`} className={`${styles.item} ${selected === it.objectId ? styles.selected : ''}`} data-object={it.objectId} onClick={() => onSelect?.(it.objectId)} onPointerDown={onGrab ? (e) => onGrab(e, it.objectId, null) : undefined} data-user-content style={{ left: pt(left), top: pt(top), width: pt(width), height: pt(height), fontSize: pt(FONT_POINTS[it.size]), fontWeight: it.bold ? 700 : 400, fontStyle: it.italic ? 'italic' : 'normal', textAlign: it.align }}>
         {it.lines.map((l, k) => (
           <div key={k} className={styles.line} style={{ height: pt(line), lineHeight: pt(line) }}>{l === '' ? ' ' : l}</div>
         ))}
       </div>,
     );
   }
+  const handles: ReactNode[] = [];
+  const picked = selected ? preview.items.filter((i) => i.objectId === selected && i.kind === 'text') : [];
+  if (onGrab && selected && picked.length > 0) {
+    const boxes = picked.map((i) => ({ x: sum(widths, 0, i.c1 - 1), y: tops[i.localRow - 1] ?? 0, w: sum(widths, i.c1 - 1, i.c2), h: sum(heights, i.localRow - 1, i.localRow + (i.r2 - i.r1)) }));
+    const x1 = Math.min(...boxes.map((b) => b.x));
+    const y1 = Math.min(...boxes.map((b) => b.y));
+    const x2 = Math.max(...boxes.map((b) => b.x + b.w));
+    const y2 = Math.max(...boxes.map((b) => b.y + b.h));
+    const at: Record<Handle, [number, number]> = { n: [(x1 + x2) / 2, y1], ne: [x2, y1], e: [x2, (y1 + y2) / 2], se: [x2, y2], s: [(x1 + x2) / 2, y2], sw: [x1, y2], w: [x1, (y1 + y2) / 2], nw: [x1, y1] };
+    for (const h of HANDLES) handles.push(<div key={`h${h}`} className={styles.handle} data-handle={h} data-handle-of={selected} style={{ left: pt(at[h][0] - HANDLE / 2), top: pt(at[h][1] - HANDLE / 2), width: pt(HANDLE), height: pt(HANDLE) }} onPointerDown={(e) => onGrab(e, selected, h)} />);
+  }
+  const guideLines = guides.map((g, i) => {
+    if (g.axis === 'x') return <div key={`gl${i}`} className={styles.guide} data-guide="x" style={{ left: pt(sum(widths, 0, g.at)), top: 0, width: 0, height: pt(total) }} />;
+    const y = g.at < tops.length ? tops[g.at]! : total + (g.at - tops.length) * 15;
+    return <div key={`gl${i}`} className={styles.guide} data-guide="y" style={{ left: 0, top: pt(y), width: pt(allWidth), height: 0 }} />;
+  });
   const gridLines: ReactNode[] = [];
   if (grid) {
     rows.forEach((_, i) => {
@@ -105,6 +129,8 @@ export function PageView({ plan, table, preview, margins, scale, grid, label, se
           <div className={styles.sheet} style={{ width: pt(allWidth), height: pt(total), transform: `scale(${plan.scale / 100})` }}>
             {gridLines}
             {nodes}
+            {handles}
+            {guideLines}
           </div>
         </div>
         {preview.footer ? <div className={styles.footer} data-user-content style={{ textAlign: preview.footer.align }}>{preview.footer.text}</div> : null}
