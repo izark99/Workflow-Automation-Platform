@@ -1,4 +1,6 @@
 // The print layout of an Output step (SPEC 16.1): the settings, their defaults and their validation. No React, no ExcelJS.
+import { checkCanvas } from './canvas/check';
+import type { PrintCanvas } from './canvas/types';
 
 export const PAPERS = ['A4', 'A3', 'Letter'] as const;
 export const ORIENTATIONS = ['portrait', 'landscape'] as const;
@@ -49,6 +51,8 @@ export interface PrintSettings {
   /** The line on the right above the signers, with the tokens `{day}`, `{month}` and `{year}`. Optional. */
   dateLine: string;
   signers: PrintSigner[];
+  /** From Phase 15 (SPEC 22.2): the layout as objects on the grid. Absent in a layout of Phase 9, which is written and printed as before. */
+  canvas?: PrintCanvas;
 }
 
 /** What turning the switch on gives (DESIGN): A4, portrait, normal margins, fit to width, repeat the header, page numbers. */
@@ -123,6 +127,12 @@ export function parsePrintSettings(raw: unknown): PrintSettings {
   });
   const dateLine = text(raw.dateLine, 'The date line');
   if (dateLine.trim() !== '' && signers.length === 0) throw new PrintSettingsError('The print layout has a date line but no signer. Add a signer, or empty the date line.');
+  let canvas: PrintCanvas | undefined;
+  if (raw.canvas !== undefined) {
+    const read = checkCanvas(raw.canvas);
+    if (read.canvas === null) throw new PrintSettingsError(read.problems.map((p) => `The canvas${p.path === '' ? '' : `, ${p.path}`}: ${p.message}`).join(' '));
+    canvas = read.canvas;
+  }
   return {
     enabled: flag(raw.enabled, d.enabled, 'The switch "enabled"'),
     paper: choice(raw.paper, PAPERS, d.paper, 'The paper'),
@@ -134,6 +144,7 @@ export function parsePrintSettings(raw: unknown): PrintSettings {
     header,
     dateLine,
     signers,
+    ...(canvas ? { canvas } : {}),
   };
 }
 

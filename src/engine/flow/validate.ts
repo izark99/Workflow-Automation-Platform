@@ -11,6 +11,7 @@ import { isBindable, withBindingPlaceholders } from './bindable';
 import { BINDABLE_CONTAINERS, bindingObjectsIn, containsBindingKey, isParamBinding } from './bindings';
 import {
   BINDINGS_SCHEMA_VERSION,
+  CANVAS_SCHEMA_VERSION,
   COLUMN_LIST_SCHEMA_VERSION,
   FLOW_SCHEMA_VERSION,
   SHEETS_SCHEMA_VERSION,
@@ -451,6 +452,10 @@ function checkPrintLayouts(schemaVersion: unknown, nodes: FlowNode[], parameters
     for (const { raw, step } of layouts) {
       if (step === name && (typeof schemaVersion !== 'number' || schemaVersion < PRINT_SCHEMA_VERSION)) {
         errors.push({ ...paramError('engine.printNeedsV5', { step }), nodeId: node.id });
+        continue;
+      }
+      if (isRecord(raw) && raw.canvas !== undefined && (typeof schemaVersion !== 'number' || schemaVersion < CANVAS_SCHEMA_VERSION)) {
+        errors.push({ ...paramError('engine.canvasNeedsV8', { step }), nodeId: node.id });
         continue;
       }
       let print: ReturnType<typeof parsePrintSettings>;

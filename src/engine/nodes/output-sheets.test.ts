@@ -85,10 +85,10 @@ describe('Output settings: sheets', () => {
 
 describe('the version of a definition with sheets', () => {
   const def = (schemaVersion: FlowDefinition['schemaVersion'], settings: Record<string, unknown>): FlowDefinition => ({ schemaVersion, nodes: [{ id: 'o', type: 'output', settings }], edges: [] });
-  it('is 6, and the app reads 1 to 7 (7 is the List columns step, Phase 12)', () => {
+  it('is 6, and the app reads 1 to 8 (7 is the List columns step, Phase 12; 8 is a canvas, Phase 15)', () => {
     expect(SHEETS_SCHEMA_VERSION).toBe(6);
     expect(FLOW_SCHEMA_VERSION).toBe(7);
-    expect([...SUPPORTED_SCHEMA_VERSIONS]).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect([...SUPPORTED_SCHEMA_VERSIONS]).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
   });
   it('becomes 6 when an Output step holds sheets, and not before', () => {
     expect(withSheetsVersion(def(4, { file: 'R', format: 'xlsx', sheets: [card('One')] })).schemaVersion).toBe(6);

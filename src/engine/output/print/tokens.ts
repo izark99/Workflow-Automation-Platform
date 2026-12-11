@@ -65,6 +65,12 @@ export interface TokenProblem {
 /** Every text of the layout that can hold a token, with a name for the place. */
 function texts(print: PrintSettings): { where: string; text: string }[] {
   return [
+    ...(print.canvas?.objects ?? []).flatMap((o, i) => {
+      const at = `object ${i + 1}`;
+      if (o.kind === 'text') return [{ where: `${at}: the text`, text: o.text }];
+      if (o.kind === 'signatures') return o.signers.flatMap((s, k) => [{ where: `${at}, signer ${k + 1}: the title`, text: s.title }, { where: `${at}, signer ${k + 1}: the line under the title`, text: s.line }, { where: `${at}, signer ${k + 1}: the name`, text: s.name }]);
+      return [];
+    }),
     ...print.header.map((l, i) => ({ where: `header line ${i + 1}`, text: l.text })),
     { where: 'the date line', text: print.dateLine },
     ...print.signers.flatMap((s, i) => [
@@ -97,5 +103,14 @@ export function resolvedTexts(print: PrintSettings, ctx: TokenContext): PrintSet
     header: print.header.map((l) => ({ ...l, text: r(l.text) })),
     dateLine: r(print.dateLine),
     signers: print.signers.map((s) => ({ title: r(s.title), line: r(s.line), name: r(s.name) })),
+    ...(print.canvas
+      ? {
+          canvas: {
+            objects: print.canvas.objects.map((o) =>
+              o.kind === 'text' ? { ...o, text: r(o.text) } : o.kind === 'signatures' ? { ...o, signers: o.signers.map((s) => ({ title: r(s.title), line: r(s.line), name: r(s.name) })) } : o,
+            ),
+          },
+        }
+      : {}),
   };
 }

@@ -1738,6 +1738,7 @@ export const vi: Record<MessageKey, string> = {
   'engine.bindNeedsV3': 'Bước "{step}" dùng tham số trong "{setting}", nên cần schemaVersion 3. Hãy đặt schemaVersion là 3, hoặc nhập một giá trị cố định cho thiết lập.',
   'engine.stepNeedsV4': 'Bước "{step}" là bước {type}, nên cần schemaVersion 4. Hãy đặt schemaVersion là 4, hoặc xoá bước đó.',
   'engine.printNeedsV5': 'Bước "{step}" có bố cục in, nên cần schemaVersion 5. Hãy đặt schemaVersion là 5, hoặc tắt bố cục in và xoá nó.',
+  'engine.canvasNeedsV8': 'Bước "{step}" có bố cục in dạng các đối tượng (canvas), nên cần schemaVersion 8. Hãy đặt schemaVersion là 8, hoặc chọn Đặt lại bố cục trong bố cục in của bước.',
   'engine.sheetsNeedV6': 'Bước "{step}" có các trang tính, nên cần schemaVersion 6. Hãy đặt schemaVersion là 6, hoặc xoá các trang tính.',
   'engine.sheetNoCard': 'Bước "{step}": kết nối từ "{from}" ({output}) chưa có trang tính. Hãy thêm một trang tính cho kết nối này, hoặc xoá kết nối.',
   'engine.sheetNoConnection': 'Bước "{step}": Trang tính {n} ("{name}") chưa có kết nối. Hãy nối bước mà trang tính lấy bảng từ đó, hoặc xoá trang tính.',

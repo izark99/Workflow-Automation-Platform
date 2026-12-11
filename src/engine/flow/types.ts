@@ -23,8 +23,11 @@ export const PRINT_SCHEMA_VERSION = 5;
 export const SHEETS_SCHEMA_VERSION = 6;
 /** Version 7: a List columns step, or an Input step with `exclude` (SPEC 19.1 and 19.2). */
 export const COLUMN_LIST_SCHEMA_VERSION = 7;
+/** Version 8: an Output sheet with a `print.canvas`, the layout as objects (SPEC 22.2 item 4). */
+export const CANVAS_SCHEMA_VERSION = 8;
+/** The version of a new definition and of the examples of the AI brief. Version 8 is only for a definition that holds a canvas (D190), so this stays 7. */
 export const FLOW_SCHEMA_VERSION = 7;
-export const SUPPORTED_SCHEMA_VERSIONS = [1, 2, 3, 4, 5, 6, 7] as const;
+export const SUPPORTED_SCHEMA_VERSIONS = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 
 /** A setting that takes its value from a parameter of the flow. */
 export interface ParamBinding {

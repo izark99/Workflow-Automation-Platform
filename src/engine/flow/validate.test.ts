@@ -399,9 +399,9 @@ describe('List columns and schemaVersion 7 (SPEC 19.1)', () => {
   const def = (version: number, nodes: unknown[], edges: unknown[] = []) => ({ schemaVersion: version, nodes, edges }) as never;
   const n = (id: string, type: string, settings: Record<string, unknown> = {}) => ({ id, type, settings });
 
-  it('the latest version is 7 and the versions 1 to 6 are still read', () => {
+  it('a new definition is version 7 (8 only with a canvas) and the versions 1 to 6 are still read', () => {
     expect(FLOW_SCHEMA_VERSION).toBe(7);
-    expect([...SUPPORTED_SCHEMA_VERSIONS]).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect([...SUPPORTED_SCHEMA_VERSIONS]).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     expect(validateFlow({ schemaVersion: 1, nodes: [node('i', 'input_file')], edges: [] }).ok).toBe(true);
   });
 

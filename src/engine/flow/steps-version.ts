@@ -1,4 +1,4 @@
-import { COLUMN_LIST_SCHEMA_VERSION, NEW_STEP_TYPES, PRINT_SCHEMA_VERSION, SHEETS_SCHEMA_VERSION, STEPS_SCHEMA_VERSION } from './types';
+import { CANVAS_SCHEMA_VERSION, COLUMN_LIST_SCHEMA_VERSION, NEW_STEP_TYPES, PRINT_SCHEMA_VERSION, SHEETS_SCHEMA_VERSION, STEPS_SCHEMA_VERSION } from './types';
 import type { FlowDefinition } from './types';
 
 /**
@@ -45,4 +45,22 @@ export function withColumnListVersion(definition: FlowDefinition): FlowDefinitio
   if (definition.schemaVersion >= COLUMN_LIST_SCHEMA_VERSION) return definition;
   if (!definition.nodes.some(needsColumnListVersion)) return definition;
   return { ...definition, schemaVersion: COLUMN_LIST_SCHEMA_VERSION };
+}
+
+/** True for an Output step with a print layout that holds a canvas, on the step or on one of its sheets. */
+export function hasCanvas(node: { type: string; settings: Record<string, unknown> }): boolean {
+  if (node.type !== 'output') return false;
+  const has = (print: unknown): boolean => typeof print === 'object' && print !== null && (print as Record<string, unknown>).canvas !== undefined;
+  const sheets = node.settings.sheets;
+  return has(node.settings.print) || (Array.isArray(sheets) && sheets.some((card) => typeof card === 'object' && card !== null && has((card as Record<string, unknown>).print)));
+}
+
+/**
+ * The definition as schemaVersion 8 when an Output sheet holds `print.canvas`. A definition without one is returned as it is, so that opening a flow
+ * never rewrites it, and a version is never lowered (the canvas may be reset again and the version stays 8).
+ */
+export function withCanvasVersion(definition: FlowDefinition): FlowDefinition {
+  if (definition.schemaVersion >= CANVAS_SCHEMA_VERSION) return definition;
+  if (!definition.nodes.some(hasCanvas)) return definition;
+  return { ...definition, schemaVersion: CANVAS_SCHEMA_VERSION };
 }
