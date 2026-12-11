@@ -5,6 +5,8 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { StoreError, SupabaseStore, type DataStore } from '../src/store';
 import { storeText } from '../src/store/messages';
+import { exportRefTable, readRefTableFile } from '../src/engine/reftable-io';
+import { importTable } from '../src/ui/screens/import-table-logic';
 
 const URL = process.env.STORE_API_URL ?? '';
 const ANON = process.env.STORE_ANON_KEY ?? '';
@@ -456,5 +458,45 @@ describe('linked reference tables (migration 21, SPEC 16.2)', () => {
     expect(del.message).toBe(storeText('errors.refLinkDeleteSource', { table: `Alpha ${tag}`, tables: `Beta ${tag}` }));
     await stores.admin.unlinkRefTable(b.id);
     await stores.admin.deleteRefTable(b.id);
+  });
+});
+
+// Phase 14 (SPEC 21.4 point 3): a table file is imported with the methods that exist, and a user is refused.
+describe('the import of a table file (Phase 14)', () => {
+  const file = {
+    name: 'Imported grid',
+    description: 'From a file',
+    versions: [
+      { versionNo: 1, validFrom: '2026-01-01', validTo: '2026-06-30', status: 'published' as const, columns: [{ name: 'k', type: 'text' as const }, { name: 'n', type: 'number' as const }, { name: 'd', type: 'date' as const }, { name: 'b', type: 'boolean' as const }], rows: [['a, "x"\ny', 1.5, '2026-01-02', true], ['b', null, null, null]] },
+      { versionNo: 2, validFrom: '2026-03-01', validTo: null, status: 'published' as const, columns: [{ name: 'k', type: 'text' as const }], rows: [['z']] },
+    ],
+  };
+  const read = () => {
+    const out = exportRefTable(file);
+    if (!out.ok) throw new Error('too large');
+    const r = readRefTableFile(out.text);
+    if (!r.ok) throw new Error('not valid');
+    return r.table;
+  };
+
+  it('the admin makes a new table with every version a draft, with its dates and rows, drafts that overlap included; nothing is published', async () => {
+    const out = await importTable(stores.admin, { name: file.name, table: read() });
+    expect(out.ok).toBe(true);
+    const made = (await stores.admin.listRefTables()).find((t) => t.name === file.name)!;
+    expect(made.description).toBe(file.description);
+    expect(made.versions.map((v) => [v.versionNo, v.status, v.validFrom, v.validTo])).toEqual([
+      [1, 'draft', '2026-01-01', '2026-06-30'],
+      [2, 'draft', '2026-03-01', null],
+    ]);
+    expect(made.versions.map((v) => v.rows)).toEqual(file.versions.map((v) => v.rows));
+    expect(made.versions.map((v) => v.columns)).toEqual(file.versions.map((v) => v.columns));
+    expect(made.link ?? null).toBeNull();
+  });
+
+  it('a taken name is refused and makes nothing; a user is refused', async () => {
+    const before = (await stores.admin.listRefTables()).length;
+    expect(await importTable(stores.admin, { name: file.name.toUpperCase(), table: read() })).toMatchObject({ ok: false, stage: 'create', made: null });
+    expect(await importTable(stores.owner, { name: 'By a user', table: read() })).toMatchObject({ ok: false, stage: 'create', made: null });
+    expect((await stores.admin.listRefTables()).length).toBe(before);
   });
 });
