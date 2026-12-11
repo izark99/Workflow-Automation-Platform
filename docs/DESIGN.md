@@ -463,3 +463,10 @@ These are the places where the build differs from the text above; each is record
 To be written by tasks T15.8 to T15.16, with these starting points: a large popup like the print preview; the page on the paper colours of `print-paper.css`; the toolbar above, the properties panel on the
 right (380 px, as the settings panel); the handles, the guides and the grid use tokens (no raw value outside `tokens.css`); a selected object has the focus ring of the app; every action is reachable by the
 keyboard; the one primary button is "Apply". New components are added to `/dev/components`.
+
+### The popup (T15.8, read-only)
+
+- **Entry.** The group "Print layout" of an Output step (and of each sheet card) has a secondary small button "Edit layout" and one line of hint under it, above "Page". It is shown when the layout is on, also when the columns of the table are not known yet (the page then has three sample columns "Column 1" to "Column 3").
+- **Popup.** The wide dialog of the print preview, titled "Edit layout: {sheet}". Left: the toolbar (the switches "Show grid" and "Show all pages"), then the zoom bar and the scrolling region of the print preview (the page stepper is hidden: the editor draws its own pages). Right: the side column of 380 px with the heading "Objects on the page" and one row for each object, named for a screen reader ("Table, columns A to C, row 1") with its page mode, then the warnings of the plan, a note when the layout was made in the group (it becomes a canvas layout on Apply), and a note that the page uses sample rows.
+- **Page.** Drawn from the plan of the file (D141) on the paper colours of `print-paper.css`, at the scale of the zoom bar. The grid is dotted cell lines in `--paper-line`. "Show all pages" stacks the pages of the plan, each with its label "Page n of N".
+- **Buttons.** Cancel (secondary) and Apply (primary, the one primary button). Apply is disabled until the popup can change something (T15.9 and later); Escape and Cancel close it.

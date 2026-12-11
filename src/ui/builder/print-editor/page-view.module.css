@@ -1,0 +1,88 @@
+.box {
+  position: relative;
+  overflow: hidden;
+  background: var(--paper);
+  border: 1px solid var(--ux-ink-3);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+  color: var(--paper-ink);
+}
+
+.paper {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  font-family: Calibri, Carlito, var(--family-sans);
+}
+
+.area {
+  position: absolute;
+  overflow: hidden;
+}
+
+.sheet {
+  position: relative;
+  transform-origin: 0 0;
+}
+
+.cell {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 0 2px;
+  overflow: hidden;
+  border-right: 1px solid var(--paper-line);
+  border-bottom: 1px solid var(--paper-line);
+}
+
+.head {
+  background: var(--paper-fill);
+}
+
+.grid {
+  position: absolute;
+  box-sizing: border-box;
+  border-right: 1px dotted var(--paper-line);
+  border-bottom: 1px dotted var(--paper-line);
+  pointer-events: none;
+}
+
+.item {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 0 2px;
+  overflow: hidden;
+}
+
+.line {
+  white-space: nowrap;
+}
+
+.picture {
+  position: absolute;
+  object-fit: fill;
+}
+
+.footer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 21.6pt;
+  font-size: 11pt;
+  line-height: 15pt;
+  padding: 0 2pt;
+  color: var(--paper-ink);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.label {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: var(--ux-ink-2);
+}

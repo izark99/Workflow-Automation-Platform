@@ -121,6 +121,8 @@ function SheetCardView({ form, card, count, run }: CardProps) {
       />
       <PrintGroup
         path={`${path}.print`}
+        columnNames={columns.length > 0 ? columns : names}
+        sheetName={name}
         value={print}
         parameterKeys={parameterKeys}
         readOnly={readOnly}

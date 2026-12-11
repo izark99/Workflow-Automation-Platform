@@ -2,8 +2,10 @@ import { ALIGNS, MARGINS, ORIENTATIONS, PAPERS, SIZES } from '../../../engine/ou
 import type { Align } from '../../../engine/output/print/settings';
 import { Button, Dropdown, Field, Icon, InfoTip, Switch } from '../../components';
 import type { IconName } from '../../components';
-import { useT } from '../../i18n';
+import { useState } from 'react';
+import { getLocale, useT } from '../../i18n';
 import type { MessageKey } from '../../i18n';
+import { PrintEditorDialog } from '../print-editor/editor-dialog';
 import { Bind } from '../parameter-control/bind';
 import { SectionLabel } from './column-pickers';
 import { MAX_HEADER_LINES, MAX_SIGNERS, addHeaderLine, addSigner, displayPrint, hasPrintErrors, patchLine, patchSigner, printErrors, removeLine, removeSigner, setField, switchPrint, tokenList } from './print-logic';
@@ -20,6 +22,10 @@ export interface PrintGroupProps {
   onChange: (next: PrintValue) => void;
   /** The path of the layout in the settings of the step, for the parameter control of its fields: `print`, or `sheets.0.print` for a sheet. */
   path?: string;
+  /** The columns of the table, when the step knows them: the group then offers "Edit layout". */
+  columnNames?: readonly string[] | null;
+  /** The name of the sheet, for the title of the editor. */
+  sheetName?: string;
 }
 
 const ALIGN_ICONS: Record<Align, IconName> = { left: 'align-left', center: 'align-center-h', right: 'align-right' };
@@ -39,14 +45,16 @@ function Choice<T extends string>({ label, prefix, list, value, onChange, disabl
  * The group "Print layout" of an Output step (xlsx): the switch, and when it is on the page, the header lines and the signatures
  * (DESIGN "Print layout"). Every change gives the whole layout back; the form decides whether it is valid enough to be saved.
  */
-export function PrintGroup({ value, parameterKeys, readOnly, onChange, path = 'print' }: PrintGroupProps) {
+export function PrintGroup({ value, parameterKeys, readOnly, onChange, path = 'print', columnNames = null, sheetName = '' }: PrintGroupProps) {
   const t = useT();
+  const [editing, setEditing] = useState(false);
   // The layout as the group shows it (a bound field as the placeholder of its field), and the stored layout that the edits are made on.
   const shown = displayPrint(value);
   const p = shown?.enabled === true ? shown : null;
   const raw: RawPrint = value ?? {};
   const change = (next: RawPrint): void => onChange(next);
   const errors = p ? printErrors(p, parameterKeys) : null;
+  const today = new Date().toISOString().slice(0, 10);
   const numbered = (label: string, n: number): string => t('common.numbered', { label, n });
 
   return (
@@ -59,6 +67,14 @@ export function PrintGroup({ value, parameterKeys, readOnly, onChange, path = 'p
       </span>
       {p && errors ? (
         <>
+          {(
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <div>
+                <Button size="sm" data-edit-layout onClick={() => setEditing(true)}>{t('builder.printEditor.button')}</Button>
+              </div>
+              <p className={styles.note}>{t('builder.printEditor.buttonHint')}</p>
+            </div>
+          )}
           <section aria-label={t('builder.print.page')} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <SectionLabel label={t('builder.print.page')} flush />
             <div className={styles.line}>
@@ -137,6 +153,17 @@ export function PrintGroup({ value, parameterKeys, readOnly, onChange, path = 'p
             </div>
           </section>
         </>
+      ) : null}
+      {editing && p ? (
+        <PrintEditorDialog
+          sheetName={sheetName}
+          print={p}
+          storedCanvas={raw.canvas}
+          columnNames={columnNames && columnNames.length > 0 ? columnNames : [1, 2, 3].map((n) => t('builder.printEditor.sampleColumn', { n }))}
+          tokens={{ effectiveDate: today, runDate: today, flow: '', params: {} }}
+          language={getLocale() === 'vi' ? 'vi' : 'en'}
+          onClose={() => setEditing(false)}
+        />
       ) : null}
     </div>
   );

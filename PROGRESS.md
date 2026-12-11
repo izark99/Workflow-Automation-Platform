@@ -610,7 +610,7 @@ The spike and the model (SPEC 22.1 to 22.5), engine, `src/engine/output/print/`
 
 The popup (SPEC 22.1)
 - [x] T15.7 Conversion of a Phase 9 layout to a canvas and back to the plan (SPEC 22.3): the header lines, the date line, the signers, the page numbers; a test that the plan of the converted layout equals the plan of the old one for generated layouts.
-- [ ] T15.8 The popup, read-only: "Edit layout" in the group Print layout (every sheet of section 17), the page drawn from the plan with the sample rows, the zoom of `print-zoom.ts`, "Show grid", "Show all pages", "Cancel" and "Apply", en and vi wording, DESIGN section for the popup. Tests first (component, then e2e that the page equals the print preview).
+- [x] T15.8 The popup, read-only: "Edit layout" in the group Print layout (every sheet of section 17), the page drawn from the plan with the sample rows, the zoom of `print-zoom.ts`, "Show grid", "Show all pages", "Cancel" and "Apply", en and vi wording, DESIGN section for the popup. Tests first (component, then e2e that the page equals the print preview).
 - [ ] T15.9 Selecting objects and the properties panel: click, focus, the accessible name with the range, the panel for each kind, the page mode control, the token menu. Tests first.
 - [ ] T15.10 Drag and resize with the pointer: the move, the eight handles, the snap, the guides, the nearest free place on a drop that lands on a taken cell, the table that moves up and down only (or as T15.1 found). The drag budget (the median frame time of 60 moves) is measured, written to `docs/PRINT_EDITOR_PERF.md` and tested in `e2e/`; the drag budgets of the flow canvas are untouched.
 - [ ] T15.11 Editing text in place: double click and Enter, Escape to leave, the token menu inserts at the cursor, align, bold, size; the text is checked as in section 16 (up to 200 characters for a line, the tokens, `{param:key}`). Tests first.
@@ -755,6 +755,11 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 - [x] T9.23 `dropLastRows` for the Input step (SPEC 13.2, D143): engine setting (xlsx and csv), analysis proposal (the last 1 or 2 rows are sums), line in the analysis panel, field in the form, messages en and vi, layout fixtures `trailing-total` and `trailing-totals`. Then the full gates again.
 
 ## Log
+
+### 2026-12-11 T15.8 The popup, read-only
+Changed: `src/ui/builder/print-editor/` (`editor-model.ts` and its test: the sample table, opening a layout as objects, the plan with tokens, the rows of a page, the place of an object; `page-view.tsx`: a page drawn from the plan at true size; `editor-dialog.tsx`: the wide popup with the switches Show grid and Show all pages, the zoom bar of `print-zoom.ts`, the list of objects with names, modes and warnings, Cancel and Apply), `print-zoom-view.tsx` (`showPages`), `forms/print-group.tsx` (the button "Edit layout"), `forms/output-form.tsx` and `forms/sheets-group.tsx` (the columns and the sheet name), the catalog (en and vi, 40 keys), `docs/DESIGN.md` (the popup), `e2e/print-editor.spec.ts` (3 journeys). Apply stays disabled: nothing can change yet. The sample has 3 rows (the real rows of a run are not read by the Configure tab; a later task may add them). A flow whose columns are unknown shows three sample columns.
+Gates run: check PASS (3054 tests); e2e print-*, forms, sheets, output PASS (95 tests). The full e2e and ui-rules run at T15.18 and T15.22.
+Next: T15.9.
 
 ### 2026-12-11 T15.7 A Phase 9 layout as a canvas
 Changed: `canvas/convert.ts` (`canvasFromPhase9`: header lines, table, date line, signatures, page numbers), `plan-canvas.ts` (a page of its own for follows objects drops the leading gap, as in Phase 9), `check.ts` (a table may carry `mode: "first"`), `convert.test.ts` (3 shape tests and 120 generated `fitWidth` layouts: scale, widths, row heights, pages, breaks, titles, footer and every cell equal to the plan of Phase 9). Known difference: the date line is not italic in the canvas plan (D191).

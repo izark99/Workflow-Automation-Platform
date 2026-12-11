@@ -134,7 +134,7 @@ function OutputSingleForm(props: FormProps) {
 
       <SortRows rows={v.sort} names={names} readOnly={readOnly} onChange={(sort) => apply({ ...v, sort })} />
 
-      {v.format === 'xlsx' ? <PrintGroup value={v.print} parameterKeys={parameterKeys} readOnly={readOnly} onChange={(print) => apply({ ...v, print })} /> : null}
+      {v.format === 'xlsx' ? <PrintGroup value={v.print} columnNames={v.columns.length > 0 ? v.columns : names} sheetName={typeof step.settings.sheet === 'string' ? step.settings.sheet : ''} parameterKeys={parameterKeys} readOnly={readOnly} onChange={(print) => apply({ ...v, print })} /> : null}
 
       <ColumnList label={t('builder.output.numberLike')} hint={t('builder.output.numberLikeHint')} values={v.numberLikeText} columns={names} disabled={readOnly} onChange={(numberLikeText) => apply({ ...v, numberLikeText })} />
       {missing.length > 0 ? (

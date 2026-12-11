@@ -19,6 +19,8 @@ export interface PrintZoomViewProps {
   renderPage: (index: number, scale: number) => ReactNode;
   /** The name of the scrolling region. */
   label: string;
+  /** Show the page stepper (default). The layout editor draws its own pages and hides it. */
+  showPages?: boolean;
 }
 
 const LEVEL_OPTIONS = [50, 75, 100, 125, 150, 200, 300, 400];
@@ -27,7 +29,7 @@ const LEVEL_OPTIONS = [50, 75, 100, 125, 150, 200, 300, 400];
  * The large print preview (SPEC 17.1): one page at a time, a zoom bar and a page stepper. The mode (a fit or a fixed level) is kept apart
  * from the scale, so a fit follows the size of the dialog and the level stays when the page changes. The level is not saved.
  */
-export function PrintZoomView({ paper, pageCount, initialPage = 0, renderPage, label }: PrintZoomViewProps) {
+export function PrintZoomView({ paper, pageCount, initialPage = 0, renderPage, label, showPages = true }: PrintZoomViewProps) {
   const t = useT();
   const regionRef = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<ZoomMode>({ kind: 'fit-width' });
@@ -180,7 +182,7 @@ export function PrintZoomView({ paper, pageCount, initialPage = 0, renderPage, l
             {t('builder.printPreview.fit')}
           </Button>
         </div>
-        <div className={styles.group} role="group" aria-label={t('builder.printPreview.pages')}>
+        {showPages ? <div className={styles.group} role="group" aria-label={t('builder.printPreview.pages')}>
           <Button size="sm" data-page="first" disabled={page === 0} onClick={() => goTo(0)}>{t('builder.printPreview.pageFirst')}</Button>
           <Button size="sm" icon data-page="prev" aria-label={t('builder.printPreview.pagePrev')} disabled={page === 0} onClick={() => goTo(page - 1)}>
             <Icon name="chevron-left" />
@@ -190,7 +192,7 @@ export function PrintZoomView({ paper, pageCount, initialPage = 0, renderPage, l
             <Icon name="chevron-right" />
           </Button>
           <Button size="sm" data-page="last" disabled={page >= pageCount - 1} onClick={() => goTo(pageCount - 1)}>{t('builder.printPreview.pageLast')}</Button>
-        </div>
+        </div> : null}
       </div>
       <div
         ref={regionRef}
