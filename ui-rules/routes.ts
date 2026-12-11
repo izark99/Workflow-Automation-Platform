@@ -24,7 +24,7 @@ function stepRoute(name: string, type: string, settings: Record<string, unknown>
       s.flows.push({
         id, name: `Step ${type}`, ownerId: 'user-harold', scope: 'personal', deletedAt: null, groupIds: [],
         versions: [{ versionNo: 1, validFrom: '2026-01-01', validTo: null, status: 'draft', changeNote: '', definition: {
-          schemaVersion: type === 'column_list' ? 7 : settings.print ? 5 : 4,
+          schemaVersion: type === 'column_list' ? 7 : (settings.print as { canvas?: unknown } | undefined)?.canvas ? 8 : settings.print ? 5 : 4,
           ...(parameters ? { parameters } : {}),
           nodes: [
             { id: 'a', type: 'input_file', label: 'Alpha', position: { x: 0, y: 100 }, settings: { key: 'a', headerRow: 1 } },
@@ -300,6 +300,63 @@ const importTableRoutes = (): RuleRoute[] => {
     ),
   ];
 };
+
+
+/**
+ * The print layout editor (Phase 15, T15.21): the group "Print layout" and every state of the popup, on the Configure tab of an Output step. The names of the
+ * buttons are English, so the pseudo-locale check skips the states that click by name (the group itself is checked).
+ */
+const textBox = (id: string, row: number, text: string, over: Record<string, unknown> = {}) => ({ id, kind: 'text', mode: 'first', col: 1, cols: 3, row, rows: 1, text, align: 'left', bold: false, size: 'normal', ...over });
+function printEditorRoutes(): RuleRoute[] {
+  const phase9 = { file: 'Result', format: 'xlsx', sheet: 'Rows', print: PREVIEW_PRINT };
+  const withCanvas = (objects: unknown[]) => ({ file: 'Result', format: 'xlsx', sheet: 'Rows', print: { enabled: true, orientation: 'portrait', header: [], dateLine: '', signers: [], canvas: { objects } } });
+  const table = { id: 'table', kind: 'table', mode: 'first', col: 1, row: 1, repeatHeader: true };
+  const numbers = { id: 'numbers', kind: 'pageNumbers', mode: 'every', align: 'center' };
+  const route = (name: string, settings: Record<string, unknown>, after: (page: Page, dialog: ReturnType<Page['locator']>) => Promise<void>): RuleRoute => {
+    const base = stepRoute(`print editor: ${name}`, 'output', settings, 'configure', undefined, false);
+    return {
+      ...base,
+      prepare: async (page) => {
+        await base.prepare?.(page);
+        await page.getByRole('complementary', { name: 'Step settings' }).getByRole('button', { name: 'Edit layout' }).click();
+        const dialog = page.getByRole('dialog', { name: /Edit layout/ });
+        await dialog.waitFor();
+        await dialog.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)).then(() => undefined));
+        await after(page, dialog);
+      },
+    };
+  };
+  const group = stepRoute('print editor: the group Print layout', 'output', phase9, 'configure');
+  const many = [table, numbers, ...Array.from({ length: 30 }, (_, i) => textBox(`t${i + 1}`, 6 + i, `Line ${i + 1} of a long page of notes that wraps when the box is narrow`, { cols: 2 + (i % 2) }))];
+  return [
+    group,
+    { ...stepRoute('print editor: a layout with a table only', 'output', withCanvas([table]), 'configure', undefined, false), name: '/flows/flow-step-output/versions/1 (print editor: group of a canvas layout)' },
+    route('opened on a layout of Phase 9', phase9, async () => {}),
+    route('empty (only the table)', withCanvas([table]), async () => {}),
+    route('an object selected', phase9, async (_page, dialog) => {
+      await dialog.getByRole('complementary', { name: 'Objects on the page' }).getByRole('button', { name: /^Text box/ }).first().click();
+      await dialog.getByRole('region', { name: 'Properties' }).getByRole('textbox', { name: 'Text' }).waitFor();
+    }),
+    route('30 objects', withCanvas(many), async () => {}),
+    // A canvas that the reader refuses (an object on the table): the popup opens the layout of the group and says why.
+    route('a saved layout that cannot be read', withCanvas([table, textBox('over', 1, 'On the table')]), async (_page, dialog) => {
+      await dialog.getByText(/The saved layout cannot be read/).waitFor();
+    }),
+    route('all pages shown, grid on', phase9, async (_page, dialog) => {
+      await dialog.getByRole('switch', { name: 'Show all pages' }).click();
+      await dialog.getByRole('switch', { name: 'Show grid' }).click();
+    }),
+    route('the image error', phase9, async (_page, dialog) => {
+      await dialog.locator('input[data-image-input]').setInputFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('not a picture') });
+      await dialog.getByRole('alert').first().waitFor();
+    }),
+    route('the cancel prompt', phase9, async (page, dialog) => {
+      await dialog.getByRole('group', { name: 'Layout tools' }).getByRole('button', { name: 'Text', exact: true }).click();
+      await dialog.getByRole('button', { name: 'Cancel' }).click();
+      await page.getByRole('dialog', { name: /Discard your changes/ }).waitFor();
+    }),
+  ];
+}
 
 export interface RuleRoute {
   path: string;
@@ -1672,4 +1729,6 @@ export const ROUTES: RuleRoute[] = [
   // Phase 13 (T13.7): the dialog "Import a flow" in each of its states. The steps match the names by a pattern, so the pseudo-locale check also runs.
   ...importFlowRoutes(),
   ...createWithAiRoutes(),
+  // Phase 15 (T15.21): the print layout editor.
+  ...printEditorRoutes(),
 ];

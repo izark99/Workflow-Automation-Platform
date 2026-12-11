@@ -104,8 +104,10 @@
 }
 
 .pick {
-  display: block;
+  display: flex;
+  align-items: center;
   width: 100%;
+  min-height: var(--control-sm);
   text-align: left;
   font: inherit;
   color: inherit;
