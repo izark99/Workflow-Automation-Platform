@@ -11,6 +11,7 @@ import type { PrintLanguage } from './language';
 import { FONT_POINTS } from './pagination';
 import { EXTRA_COLUMN_WIDTH, MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH, PRINT_DATE_FORMAT, planPrint } from './plan';
 import type { PrintPlan } from './plan';
+import { addCanvasSheet } from './canvas/write-canvas';
 import type { Margins, Paper, PrintSettings } from './settings';
 import { resolvedTexts } from './tokens';
 import type { TokenContext } from './tokens';
@@ -31,9 +32,9 @@ export interface PrintSheetInput {
   tokens: TokenContext;
 }
 
-const NUMBER_FORMAT = 'General';
-const HEADER_FILL = 'FFE8EEF7';
-const BORDER_COLOR = 'FF8A94A6';
+export const NUMBER_FORMAT = 'General';
+export const HEADER_FILL = 'FFE8EEF7';
+export const BORDER_COLOR = 'FF8A94A6';
 
 /** The footer of the pages: "Trang n/N" in Vietnamese, "Page n/N" in English. */
 export const FOOTER: Readonly<Record<PrintLanguage, string>> = { vi: '&CTrang &P/&N', en: '&CPage &P/&N' };
@@ -58,7 +59,7 @@ function dateOf(iso: string): Date | undefined {
 }
 
 /** The value of a cell in the file, as the normal writer gives it: blank is absent, numbers, dates, booleans and text keep their type. */
-function valueOf(v: Cell, column: Column, numberLike: ReadonlySet<string>): string | number | boolean | Date | null {
+export function valueOf(v: Cell, column: Column, numberLike: ReadonlySet<string>): string | number | boolean | Date | null {
   if (v === null || v === '') return null;
   if (column.type === 'number') return Number(v);
   if (column.type === 'boolean') return Boolean(v);
@@ -159,7 +160,12 @@ function writeSignatures(ws: Worksheet, plan: PrintPlan): void {
 }
 
 /** Adds one sheet with its layout to the workbook. */
-function addSheet(wb: Workbook, input: PrintSheetInput, language: PrintLanguage): PrintPlan {
+function addSheet(wb: Workbook, input: PrintSheetInput, language: PrintLanguage): PrintPlan | null {
+  // A layout with a canvas is planned and written by its own path (SPEC 22.5); the Phase 9 path below stays as it is.
+  if (input.print.canvas) {
+    addCanvasSheet(wb, input, language);
+    return null;
+  }
   const ws = wb.addWorksheet(input.name);
   const print = resolvedTexts(input.print, input.tokens);
   const plan = planPrint({ columns: input.table.columns, rows: input.table.rows, numberLikeText: input.numberLikeText, print });
