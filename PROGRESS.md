@@ -601,7 +601,7 @@ and the plan, the writer, the popup (read-only first, then drag, then the proper
 The spike and the model (SPEC 22.1 to 22.5), engine, `src/engine/output/print/`
 - [x] T15.1a The byte baseline: `acceptance/print-baseline.spec.ts` hashes (sha-256 over every part of the zip, the time stamps of `docProps/core.xml` removed) the xlsx of 24 generated Phase 9 layouts through the real engine in Chromium; the hashes were made on the tree of `main` (the Phase 14 state). Part of `npm run test:acceptance`.
 - [x] T15.1b SPIKE, the throw-away model: objects on a grid, the page modes, one table, one image; the agreement test of the plan, the preview model and the cells of an xlsx (pages read back from the written file: breaks, print titles, print area, merges) for generated layouts, A4, A3 and Letter, both orientations, 1, 2 and 40 pages. If the model cannot hold, `STATUS: BLOCKED` and ask Harold.
-- [ ] T15.1c SPIKE findings: how an Every-page object is realised in a cell grid (the top band and the repeated header row share one mechanism, a bottom band is written before each break, an image in a band needs one anchor for each page, page numbers as literal text), whether the table can move sideways in a file, and the rules where a mode meets the table (bands, overlap, an object taller than a page, an empty table, a table that ends on page 1). Write the final rules to `docs/DECISIONS.md` (from D189) and update SPEC 22.2 and 22.4.
+- [x] T15.1c SPIKE findings: how an Every-page object is realised in a cell grid (the top band and the repeated header row share one mechanism, a bottom band is written before each break, an image in a band needs one anchor for each page, page numbers as literal text), whether the table can move sideways in a file, and the rules where a mode meets the table (bands, overlap, an object taller than a page, an empty table, a table that ends on page 1). Write the final rules to `docs/DECISIONS.md` (from D189) and update SPEC 22.2 and 22.4.
 - [ ] T15.2 The types and the check of `print.canvas` (SPEC 22.2 points 4 and 5): the object kinds, the range, the page mode, the properties, `schemaVersion` 8 only for a definition that holds it, every error with the position, the collision rule (an image is exempt). Tests first.
 - [ ] T15.3 The grid and the snapping (pure functions): the step of the rows from the plan, the column ranges from the layout, snap, nearest free place, move, resize with a minimum size, the arrow keys (one step, Shift ten), the guides. Tests first.
 - [ ] T15.4 The plan with a canvas (SPEC 22.4 and 22.5): the objects in their ranges, the table from its first row, the top and bottom bands, the page modes (first, every, last, follows the table), the pages after the first from the top margin of the print area, the overlap move and its warning. Tests first for every case that T15.1 recorded; the plan with no canvas is the Phase 9 plan.
@@ -755,6 +755,11 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 - [x] T9.23 `dropLastRows` for the Input step (SPEC 13.2, D143): engine setting (xlsx and csv), analysis proposal (the last 1 or 2 rows are sums), line in the analysis panel, field in the form, messages en and vi, layout fixtures `trailing-total` and `trailing-totals`. Then the full gates again.
 
 ## Log
+
+### 2026-12-11 T15.1c Spike findings written
+Changed: `docs/DECISIONS.md` (D189, the final rules; next free D190), `docs/SPEC.md` 22.2 item 2 and 22.4 items 4 and 5, PROGRESS.md. The spike is finished and the model holds: no `STATUS: BLOCKED`, no question to Harold (the sideways move of the table is recorded as a possible later choice).
+Gates run: none needed (docs only); the last `npm run check` was PASS in T15.1b.
+Next: T15.2.
 
 ### 2026-12-11 T15.1b Spike: the model holds
 Changed: `src/engine/output/print/canvas-spike.ts` and `canvas-spike.test.ts` (new, throw-away: T15.5 replaces them with the real plan and writer and deletes them), PROGRESS.md.

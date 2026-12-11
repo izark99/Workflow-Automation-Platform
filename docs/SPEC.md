@@ -1438,8 +1438,8 @@ a canvas prints byte for byte as before.
 
 1. The sheet has columns (the columns of the layout; the table's columns) and rows of one small step (one text line at 10 pt, from the plan). An object has a column range and a row (and a height in rows) and snaps to
    them. A text box, signatures and page numbers are cells (a merge of the range), so they are real cells of the xlsx and print where the preview shows them.
-2. The table is placed by its first row. Its columns are the columns of the data, so it can move up and down; it cannot move sideways. Its width is the width of its columns. (If the spike T15.1 finds
-   a way that the file can hold a sideways move, it is recorded in `docs/DECISIONS.md`; if not, the editor says so when the person tries.)
+2. The table is placed by its first row. Its columns are the columns of the data, so it can move up and down; it cannot move sideways in the editor. Its width is the width of its columns. (The spike T15.1
+   found that a file can hold a table that starts at another column, D189 item 5; the editor keeps the up and down rule until Harold asks for the sideways move.)
 3. An image floats: ExcelJS anchors it at a cell and an offset, so it can sit at an exact position and size, and it may cover cells. Types: png and jpg. The limits (default): 200 KB for each image, 3 images for each sheet, 10
    for each flow; a larger file is refused with the size and what to do. The image is stored in the flow definition as data, not as an input file, and the dialog says so.
 4. The layout is stored in the settings of the sheet as `print.canvas` (a list of objects with `id`, `kind`, the range, the page mode and the properties of its kind). A definition that holds `print.canvas` has
@@ -1460,9 +1460,12 @@ from a canvas layout, and a canvas layout can be removed ("Reset layout") to the
 2. The table runs from the place where it was dragged to the end of the print area. The pages after the first start at the top margin of the print area, below the top band: the objects of mode Every page that sit above the
    table form the top band, the ones below the table's first row form the bottom band, and the table never runs into the bottom band.
 3. The canvas draws one template page and a label on each object for its mode ("Every page"). "Show all pages" draws the pages of the plan, as the preview does, so the person sees page 2 and the last page.
-4. An object that would overlap the table on a page where the modes make it do so is moved down to the first free row, and the editor shows a warning on the object. The exact rules where a mode meets the table
-   (the bands, the overlap, an object taller than a page, an empty table, a table that ends on the first page) are settled by the spike of T15.1, recorded in `docs/DECISIONS.md`, and then written here.
-5. The page numbers object takes the format of section 16 and may be in any mode.
+4. An object that would overlap the table, or sit where its mode cannot be written, is moved to the first free row below the table (or above the band) and the editor shows a warning on the object. The rules, settled by
+   the spike of T15.1 and recorded in D189: (a) the objects above the table with mode Every page, from the first of them to the header row, are the print title rows; a First page object may not sit inside that band;
+   (b) the objects below the table are the foot of the page: Every page, First page and Last page are written as rows before each break, Follows the table right under the last row, and the foot of the last page sits at the bottom
+   of the print area; (c) an object with mode Last page or Follows the table goes below the table; (d) an image above the table has the mode First page only; (e) an empty table is the header row alone, and a table that ends on
+   page 1 gives one page; objects that do not fit under the last row go to a page of their own, and an object taller than a page is refused; (f) the table is not one block of cells in the file when an Every page object sits below it.
+5. The page numbers object takes the format of section 16 and is the footer of the file (left, centre or right by its alignment; D189 item 2), so it has no row on the grid.
 
 ### 22.5 Plan, preview and file
 
