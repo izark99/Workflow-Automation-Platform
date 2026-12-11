@@ -575,7 +575,7 @@ Export in the app (SPEC 21.2)
 - [x] T14.7 The export from a table that is large (50,000 rows): the export does not freeze the page (a measured budget: the main thread has no task above 200 ms during the export, or the work moves to a worker; record the measure in `docs/DECISIONS.md`).
 
 Import in the app (SPEC 21.4)
-- [ ] T14.8 Import logic (pure, `import-table-logic.ts`, and the store sequence): the state of the dialog (no file, errors, valid with warnings), the name check against the existing tables and the rule for a taken name, the sequence (the new table, then the other versions, then the dates) through the existing store methods, never publish; a test with a store that fails after the table was made (the message says what was made and what was not). If an existing method cannot set the dates, stop and ask (21.4 point 3).
+- [x] T14.8 Import logic (pure, `import-table-logic.ts`, and the store sequence): the state of the dialog (no file, errors, valid with warnings), the name check against the existing tables and the rule for a taken name, the sequence (the new table, then the other versions, then the dates) through the existing store methods, never publish; a test with a store that fails after the table was made (the message says what was made and what was not). If an existing method cannot set the dates, stop and ask (21.4 point 3).
 - [ ] T14.9 The dialog "Import table file" and its button on the Reference tables screen for the admin only (SPEC 21.4, DESIGN): the file field, the summary, the warnings, the list of errors with "and N more", the name field, "Cancel" and "Import" as the one primary button, en and vi wording; after the import the screen shows the new table with its drafts. Tests first, including that a user sees no button and a call from the page is refused by the store.
 - [ ] T14.10 E2E journeys: export in one browser context and import as the admin in a clean one (the same table, every version a draft, the dates kept); an invalid file saves nothing; a taken name; the same on the local store and, where `test:functions`/`test:db` cover it, against a local Supabase; and one test that fails on any request that is not a static file or a store call.
 
@@ -753,6 +753,11 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 - [x] T9.23 `dropLastRows` for the Input step (SPEC 13.2, D143): engine setting (xlsx and csv), analysis proposal (the last 1 or 2 rows are sums), line in the analysis panel, field in the form, messages en and vi, layout fixtures `trailing-total` and `trailing-totals`. Then the full gates again.
 
 ## Log
+
+### 2026-12-11 T14.8 Import logic and the store sequence
+Changed: src/ui/screens/import-table-logic.ts and test (state of the dialog, names, `uniqueName`, the 20-error limit with the count, `importTable`: createRefTable, saveRefTableVersion for v1 with the dates, then createRefTableVersion and saveRefTableVersion for each other version; never publish, no link). Checked with the real LocalStore: dates and overlapping drafts work, a taken name and a user are refused at the store with nothing made, and a failure after the table was made reports how many versions were done and leaves the table. No store method had to change (SPEC 21.4 point 3: no question to Harold needed).
+Gates run: check PASS (198 files, 2932 tests).
+Next: T14.9.
 
 ### 2026-12-11 T14.7 Export of a large table
 Changed: e2e/ref-export-perf.spec.ts (the budget test), src/engine/reftable-io/export-worker.ts, src/ui/screens/ref-export.ts (xlsx in a worker; buildExportFile is async), reference-tables.tsx, catalog (export.failed), docs/DECISIONS.md (D188 with the measure: xlsx 870 ms on the page, 0 ms with the worker; csv and table file under budget).
