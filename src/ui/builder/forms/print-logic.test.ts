@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defaultPrintSettings } from '../../../engine/output/print/settings';
 import { outputFromSettings, outputToSettings } from './output-logic';
-import { addHeaderLine, addSigner, displayPrint, hasPrintErrors, MAX_HEADER_LINES, MAX_SIGNERS, patchLine, printErrors, printFromSettings, removeLine, removeSigner, setField, switchPrint, textError } from './print-logic';
+import { addHeaderLine, addSigner, applyCanvas, hasCanvas, resetCanvas, displayPrint, hasPrintErrors, MAX_HEADER_LINES, MAX_SIGNERS, patchLine, printErrors, printFromSettings, removeLine, removeSigner, setField, switchPrint, textError } from './print-logic';
 import type { RawPrint } from './print-logic';
 
 const defaults = (): RawPrint => ({ ...defaultPrintSettings() });
@@ -106,5 +106,23 @@ describe('the settings of the Output step', () => {
   it('reads a stored layout as an object, also one that does not read (the engine names the fault on a run)', () => {
     expect(printFromSettings({ paper: 'B5' })).toEqual({ paper: 'B5' });
     expect(printFromSettings(undefined)).toBeNull();
+  });
+});
+
+describe('the layout of the editor in the group', () => {
+  const canvas = { objects: [{ id: 'table', kind: 'table', col: 1, row: 1, repeatHeader: true }] };
+  it('apply sets the canvas, empties the fields that the objects replace and keeps the page setup', () => {
+    const old: RawPrint = { ...defaults(), paper: 'A3', header: [{ text: 'T', align: 'left', bold: false, size: 'normal' }], dateLine: 'D', signers: [{ title: 'A', line: 'l', name: '' }] };
+    expect(hasCanvas(old)).toBe(false);
+    const next = applyCanvas(old, canvas);
+    expect(hasCanvas(next)).toBe(true);
+    expect(next).toMatchObject({ canvas, paper: 'A3', header: [], dateLine: '', signers: [] });
+    expect(hasCanvas(null)).toBe(false);
+  });
+  it('reset removes the canvas and gives the Phase 9 defaults back, keeping the page setup', () => {
+    const next = resetCanvas({ ...applyCanvas({ ...defaults(), paper: 'Letter', pageNumbers: false }, canvas) });
+    expect('canvas' in next).toBe(false);
+    expect(next).toMatchObject({ paper: 'Letter', header: [], signers: [], pageNumbers: true, repeatHeader: true });
+    expect(displayPrint(next)?.enabled).toBe(true);
   });
 });

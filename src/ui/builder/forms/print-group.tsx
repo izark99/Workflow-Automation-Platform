@@ -1,6 +1,6 @@
 import { ALIGNS, MARGINS, ORIENTATIONS, PAPERS, SIZES } from '../../../engine/output/print/settings';
 import type { Align } from '../../../engine/output/print/settings';
-import { Button, Dropdown, Field, Icon, InfoTip, Switch } from '../../components';
+import { Button, Dialog, Dropdown, Field, Icon, InfoTip, Switch } from '../../components';
 import type { IconName } from '../../components';
 import { useState } from 'react';
 import { getLocale, useT } from '../../i18n';
@@ -8,7 +8,7 @@ import type { MessageKey } from '../../i18n';
 import { PrintEditorDialog } from '../print-editor/editor-dialog';
 import { Bind } from '../parameter-control/bind';
 import { SectionLabel } from './column-pickers';
-import { MAX_HEADER_LINES, MAX_SIGNERS, addHeaderLine, addSigner, displayPrint, hasPrintErrors, patchLine, patchSigner, printErrors, removeLine, removeSigner, setField, switchPrint, tokenList } from './print-logic';
+import { MAX_HEADER_LINES, MAX_SIGNERS, addHeaderLine, addSigner, applyCanvas, displayPrint, hasCanvas, hasPrintErrors, patchLine, patchSigner, printErrors, removeLine, removeSigner, resetCanvas, setField, switchPrint, tokenList } from './print-logic';
 import type { RawPrint } from './print-logic';
 import type { PrintValue } from './print-logic';
 import styles from './column-pickers.module.css';
@@ -48,6 +48,8 @@ function Choice<T extends string>({ label, prefix, list, value, onChange, disabl
 export function PrintGroup({ value, parameterKeys, readOnly, onChange, path = 'print', columnNames = null, sheetName = '' }: PrintGroupProps) {
   const t = useT();
   const [editing, setEditing] = useState(false);
+  const [resetting, setResetting] = useState(false);
+  const canvased = hasCanvas(value);
   // The layout as the group shows it (a bound field as the placeholder of its field), and the stored layout that the edits are made on.
   const shown = displayPrint(value);
   const p = shown?.enabled === true ? shown : null;
@@ -69,10 +71,12 @@ export function PrintGroup({ value, parameterKeys, readOnly, onChange, path = 'p
         <>
           {(
             <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <div>
-                <Button size="sm" data-edit-layout onClick={() => setEditing(true)}>{t('builder.printEditor.button')}</Button>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <Button size="sm" data-edit-layout disabled={readOnly} onClick={() => setEditing(true)}>{t('builder.printEditor.button')}</Button>
+                {canvased ? <Button size="sm" data-reset-layout disabled={readOnly} onClick={() => setResetting(true)}>{t('builder.printEditor.reset')}</Button> : null}
               </div>
-              <p className={styles.note}>{t('builder.printEditor.buttonHint')}</p>
+              {canvased ? <p className={styles.note} data-edited>{t('builder.printEditor.edited')}. {t('builder.printEditor.editedHint')}</p> : null}
+              {canvased ? null : <p className={styles.note}>{t('builder.printEditor.buttonHint')}</p>}
             </div>
           )}
           <section aria-label={t('builder.print.page')} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -83,11 +87,11 @@ export function PrintGroup({ value, parameterKeys, readOnly, onChange, path = 'p
             </div>
             <Choice label={t('builder.print.margins')} prefix="builder.print.marginsList" list={MARGINS} value={p.margins} disabled={readOnly} onChange={(margins) => change(setField(raw, 'margins', margins))} />
             <Switch checked={p.fitWidth} disabled={readOnly} onChange={(fitWidth) => change(setField(raw, 'fitWidth', fitWidth))}>{t('builder.print.fitWidth')}</Switch>
-            <Switch checked={p.repeatHeader} disabled={readOnly} onChange={(repeatHeader) => change(setField(raw, 'repeatHeader', repeatHeader))}>{t('builder.print.repeatHeader')}</Switch>
-            <Switch checked={p.pageNumbers} disabled={readOnly} onChange={(pageNumbers) => change(setField(raw, 'pageNumbers', pageNumbers))}>{t('builder.print.pageNumbers')}</Switch>
+            <Switch checked={p.repeatHeader} disabled={readOnly || canvased} onChange={(repeatHeader) => change(setField(raw, 'repeatHeader', repeatHeader))}>{t('builder.print.repeatHeader')}</Switch>
+            <Switch checked={p.pageNumbers} disabled={readOnly || canvased} onChange={(pageNumbers) => change(setField(raw, 'pageNumbers', pageNumbers))}>{t('builder.print.pageNumbers')}</Switch>
           </section>
 
-          <section aria-label={t('builder.print.headerLines')} style={{ display: 'flex', flexDirection: 'column' }}>
+          {canvased ? null : <section aria-label={t('builder.print.headerLines')} style={{ display: 'flex', flexDirection: 'column' }}>
             <SectionLabel label={t('builder.print.headerLines')} hint={t('builder.print.tokensHint', { tokens: tokenList(), paramToken: '{param:key}' })} flush />
             {p.header.map((line, i) => (
               <div key={i} className={styles.rowCard}>
@@ -118,9 +122,9 @@ export function PrintGroup({ value, parameterKeys, readOnly, onChange, path = 'p
               <Button size="sm" disabled={readOnly || p.header.length >= MAX_HEADER_LINES} onClick={() => change(addHeaderLine(raw))}>{t('builder.print.addLine')}</Button>
               {p.header.length >= MAX_HEADER_LINES ? <p className={styles.note} role="status">{t('builder.print.limitLines', { n: MAX_HEADER_LINES })}</p> : null}
             </div>
-          </section>
+          </section>}
 
-          <section aria-label={t('builder.print.signatures')} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {canvased ? null : <section aria-label={t('builder.print.signatures')} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <SectionLabel label={t('builder.print.signatures')} flush />
             <Bind name={`${path}.dateLine`} label={t('builder.print.dateLine')}>
               <Field label={t('builder.print.dateLine')} hint={t('builder.print.dateLineHint', { example: 'Hà Nội, ngày {day} tháng {month} năm {year}' })} value={p.dateLine} disabled={readOnly} error={errors.dateLine} onChange={(e) => change(setField(raw, 'dateLine', e.target.value))} />
@@ -151,7 +155,7 @@ export function PrintGroup({ value, parameterKeys, readOnly, onChange, path = 'p
                 {p.signers.length >= MAX_SIGNERS ? <p className={styles.note} role="status">{t('builder.print.limitSigners', { n: MAX_SIGNERS })}</p> : null}
               </div>
             </div>
-          </section>
+          </section>}
         </>
       ) : null}
       {editing && p ? (
@@ -163,7 +167,25 @@ export function PrintGroup({ value, parameterKeys, readOnly, onChange, path = 'p
           tokens={{ effectiveDate: today, runDate: today, flow: '', params: {} }}
           language={getLocale() === 'vi' ? 'vi' : 'en'}
           onClose={() => setEditing(false)}
+          onApply={(canvas) => {
+            onChange(applyCanvas(raw, canvas));
+            setEditing(false);
+          }}
         />
+      ) : null}
+      {resetting ? (
+        <Dialog
+          title={t('builder.printEditor.resetTitle')}
+          onClose={() => setResetting(false)}
+          actions={
+            <>
+              <Button onClick={() => setResetting(false)}>{t('builder.printEditor.resetKeep')}</Button>
+              <Button variant="danger" data-reset-confirm onClick={() => { onChange(resetCanvas(raw)); setResetting(false); }}>{t('builder.printEditor.resetConfirm')}</Button>
+            </>
+          }
+        >
+          {t('builder.printEditor.resetText')}
+        </Dialog>
       ) : null}
     </div>
   );

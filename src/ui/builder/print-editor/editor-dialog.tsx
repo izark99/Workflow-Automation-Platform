@@ -15,6 +15,7 @@ import type { Guide, Handle } from '../../../engine/output/print/canvas/grid';
 import { cellAt } from '../../../engine/output/print/canvas/grid';
 import { dragRange, edgesOf, gridFor, guidesOf, rangeOf, settle, sheetPoint, startDrag, withRange } from './drag-logic';
 import type { DragState } from './drag-logic';
+import { checkCanvas } from '../../../engine/output/print/canvas/check';
 import { commitText, textOf } from './editor-edit';
 import { canRedo, canUndo, live, push, redo, settle as settleStep, startHistory, undo } from './history';
 import type { History } from './history';
@@ -67,15 +68,17 @@ export interface PrintEditorDialogProps {
   columnNames: readonly string[];
   tokens: Omit<TokenContext, 'rows'>;
   language: PrintLanguage;
-  /** Closes the popup. In this task the popup changes nothing, so there is nothing to ask. */
+  /** Closes the popup without a change. */
   onClose: () => void;
+  /** "Apply": the layout as the reader checks it. The owner puts it in the settings and closes the popup. */
+  onApply: (canvas: unknown) => void;
 }
 
 /**
  * The large popup of the print layout editor (SPEC 22.1). This version only shows: the page drawn from the plan of the file, the grid and all
  * pages on request, the objects with their names and modes, and the warnings of the plan. Nothing changes until "Apply" exists to write it.
  */
-export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames, tokens, language, onClose }: PrintEditorDialogProps) {
+export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames, tokens, language, onClose, onApply }: PrintEditorDialogProps) {
   const t = useT();
   const [grid, setGrid] = useState(false);
   const [showAll, setShowAll] = useState(false);
@@ -85,6 +88,28 @@ export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames,
   const canvas = hist.present;
   const [initial] = useState(() => JSON.stringify(opened.canvas));
   const dirty = JSON.stringify(canvas) !== initial;
+  const [applyError, setApplyError] = useState<string | null>(null);
+  // Apply stores the objects as the plan places them, and only a layout that the reader accepts: what the popup shows is what the file prints.
+  const apply = (): void => {
+    // The plan moved some objects (a warning says so); the texts of the plan have their tokens replaced, so only the places are taken from it.
+    const placed = {
+      objects: canvas.objects.map((o) => {
+        const p = plan.objects.find((x) => x.id === o.id);
+        if (!p || p.kind !== o.kind) return o;
+        if ('cols' in o && 'cols' in p) return { ...o, col: p.col, cols: p.cols, row: p.row, rows: p.rows };
+        if ('row' in o && 'row' in p) return { ...o, col: p.col, row: p.row };
+        return o;
+      }),
+    };
+    const checked = checkCanvas(JSON.parse(JSON.stringify(placed)) as unknown);
+    if (!checked.canvas) {
+      const first = checked.problems[0];
+      setApplyError(t('builder.printEditor.apply.problem', { problem: first ? `${first.path} ${first.message}` : '' }));
+      return;
+    }
+    setApplyError(null);
+    onApply(checked.canvas);
+  };
   const [announce, setAnnounce] = useState('');
   // A message that repeats is still read: the text alternates with a zero width space.
   const say = (text: string): void => setAnnounce((old) => (old === text ? `${text}\u200b` : text));
@@ -265,7 +290,7 @@ export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames,
       actions={
         <>
           <Button onClick={requestClose}>{t('builder.printEditor.cancel')}</Button>
-          <Button variant="primary" disabled data-apply>{t('builder.printEditor.apply')}</Button>
+          <Button variant="primary" disabled={!dirty && !opened.converted} data-apply onClick={apply}>{t('builder.printEditor.apply')}</Button>
         </>
       }
     >
@@ -292,6 +317,7 @@ export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames,
             <Switch checked={showAll} onChange={setShowAll}>{t('builder.printEditor.showAll')}</Switch>
           </div>
           {(['objects', 'pageNumbers'] as const).map((b) => (addBlock(canvas, b === 'objects' ? 'text' : 'pageNumbers') === b ? <p key={b} className={styles.note} role="status">{t(`builder.printEditor.block.${b}` as MessageKey, { n: canvas.objects.length })}</p> : null))}
+          {applyError ? <p className={styles.error} role="alert" data-apply-error>{applyError}</p> : null}
           {imageError ? <p className={styles.error} role="alert" data-image-error>{imageError}</p> : null}
           <div className={styles.drop} onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) e.preventDefault(); }} onDrop={onDropFile}>
           <PrintZoomView

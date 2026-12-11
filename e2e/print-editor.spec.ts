@@ -34,7 +34,8 @@ test.describe('Print layout editor popup', () => {
     const objects = dialog.getByRole('complementary', { name: 'Objects on the page' });
     await expect(objects.getByText(/^Table, columns A to C, row 1/)).toBeVisible();
     await expect(objects.getByText(/^Page numbers, in the footer/)).toBeVisible();
-    await expect(dialog.getByRole('button', { name: 'Apply' })).toBeDisabled();
+    // A layout of the group opens as objects and can be applied as it is (it becomes a canvas layout).
+    await expect(dialog.getByRole('button', { name: 'Apply' })).toBeEnabled();
   });
 
   test('Show grid adds the grid lines and Show all pages keeps the page', async ({ page }) => {

@@ -117,3 +117,22 @@ export function printErrors(p: PrintSettings, parameterKeys: readonly string[]):
 export function hasPrintErrors(e: PrintErrors): boolean {
   return e.header.some(Boolean) || Boolean(e.dateLine) || e.signers.some((s) => s.title || s.line || s.name);
 }
+
+/** True when the layout is a canvas layout (made in the layout editor): the fields that the editor replaces are not used. */
+export const hasCanvas = (p: RawPrint | null): boolean => p !== null && p.canvas !== undefined;
+
+/**
+ * The layout after "Apply" in the editor: `print.canvas` is set, and the fields that the objects replace (the header lines, the date line, the signers)
+ * are emptied, so that nothing is kept in two places. The page setup and the switches stay (SPEC 22.3).
+ */
+export function applyCanvas(p: RawPrint, canvas: unknown): RawPrint {
+  return { ...p, canvas, header: [], dateLine: '', signers: [] };
+}
+
+/** "Reset layout": the canvas goes, and the fields that it replaced are the defaults of the Phase 9 layout. */
+export function resetCanvas(p: RawPrint): RawPrint {
+  const d = defaultPrintSettings();
+  const { canvas: _canvas, ...rest } = p;
+  void _canvas;
+  return { ...rest, header: [], dateLine: '', signers: [], repeatHeader: d.repeatHeader, pageNumbers: d.pageNumbers };
+}
