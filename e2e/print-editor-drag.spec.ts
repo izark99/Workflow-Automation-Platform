@@ -127,3 +127,49 @@ test.describe('Print layout editor: drag and resize', () => {
     expect(median).toBeLessThanOrEqual(MEDIAN_BUDGET_MS);
   });
 });
+
+test.describe('Print layout editor: the keyboard', () => {
+  test('select, move, resize, edit and delete without the pointer, with an announcement for each change', async ({ page }) => {
+    const dialog = await openWithLine(page);
+    const live = dialog.locator('[data-announce]');
+    const item = dialog.getByRole('button', { name: /^Text box, columns A to C, row 1/ });
+    await item.focus();
+    await page.keyboard.press('Enter');
+    await expect(item).toHaveAttribute('aria-pressed', 'true');
+    await expect(live).toContainText('selected');
+    // Enter again on the selected text box edits its text; Escape leaves the edit and keeps the focus in the popup.
+    await page.keyboard.press('Enter');
+    await expect(dialog.getByRole('textbox', { name: 'Text' }).first()).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeVisible();
+    await item.focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(live).toHaveText(/Text box moved to columns A to C, row 2/);
+    await expect(dialog.getByRole('button', { name: /^Text box, columns A to C, row 2/ })).toBeVisible();
+    await page.keyboard.press('Alt+ArrowLeft');
+    await expect(live).toHaveText(/Text box resized to columns A to B, rows 2 to 2/);
+    await page.keyboard.press('Shift+ArrowDown');
+    await expect(dialog.getByRole('button', { name: /^Text box, columns A to B, row 12/ })).toBeVisible();
+    await page.keyboard.press('Control+z');
+    await expect(live).toHaveText(/Undone/);
+    await expect(dialog.getByRole('button', { name: /^Text box, columns A to B, row 2/ })).toBeVisible();
+    await page.keyboard.press('Delete');
+    await expect(live).toHaveText(/Text box deleted/);
+    await expect(dialog.getByRole('button', { name: /^Text box/ })).toHaveCount(0);
+  });
+
+  test('every action of the popup is reachable by Tab', async ({ page }) => {
+    const dialog = await openWithLine(page);
+    const names = new Set<string>();
+    for (let i = 0; i < 60; i++) {
+      await page.keyboard.press('Tab');
+      const label = await page.evaluate(() => {
+        const el = document.activeElement as HTMLElement | null;
+        return el ? (el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 40) : '';
+      });
+      names.add(label);
+    }
+    for (const must of ['Text', 'Signatures', 'Page numbers', 'Show grid', 'Show all pages', 'Zoom in', 'Cancel']) expect([...names].some((n) => n === must || n.startsWith(must)), must).toBe(true);
+    await expect(dialog).toBeVisible();
+  });
+});

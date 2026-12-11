@@ -21,7 +21,8 @@ import type { PrintCanvas } from '../../../engine/output/print/canvas/types';
 import { editorPlan, openCanvas, pagesToShow, sampleTable } from './editor-model';
 import { ADDABLE, addBlock, addObject, canDelete, deleteObject, duplicateObject, reorder } from './editor-ops';
 import type { Addable } from './editor-ops';
-import { objectName } from './object-name';
+import { applyKey, keyMove } from './keyboard';
+import { objectName, placedText } from './object-name';
 import { PropertiesPanel } from './properties-panel';
 import { PageView } from './page-view';
 import styles from './editor-dialog.module.css';
@@ -81,6 +82,9 @@ export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames,
   const canvas = hist.present;
   const [initial] = useState(() => JSON.stringify(opened.canvas));
   const dirty = JSON.stringify(canvas) !== initial;
+  const [announce, setAnnounce] = useState('');
+  // A message that repeats is still read: the text alternates with a zero width space.
+  const say = (text: string): void => setAnnounce((old) => (old === text ? `${text}\u200b` : text));
   const [asking, setAsking] = useState(false);
   const setCanvas = (next: PrintCanvas | ((c: PrintCanvas) => PrintCanvas), key?: string): void => dispatch({ t: 'push', next, key });
   const requestClose = (): void => (dirty ? setAsking(true) : onClose());
@@ -99,11 +103,14 @@ export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames,
     if (!a) return;
     setCanvas(a.canvas);
     setSelected(a.id);
+    const made = a.canvas.objects.find((o) => o.id === a.id);
+    if (made) say(t('builder.printEditor.announce.added', { name: objectName(made, model.plan.tableColumns, t) }));
   };
   const remove = (): void => {
     if (!chosen || !canDelete(chosen)) return;
     setCanvas(deleteObject(canvas, chosen.id));
     setSelected(null);
+    say(t('builder.printEditor.announce.deleted', { kind: t(`builder.printEditor.kind.${chosen.kind}` as MessageKey) }));
   };
   const duplicate = (): void => {
     if (!chosen) return;
@@ -111,12 +118,25 @@ export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames,
     if (a) {
       setCanvas(a.canvas);
       setSelected(a.id);
+      const made = a.canvas.objects.find((o) => o.id === a.id);
+      if (made) say(t('builder.printEditor.announce.copied', { name: objectName(made, model.plan.tableColumns, t) }));
     }
   };
   // Delete and Ctrl+D act on the selected object, unless the person is typing in a field.
   const onKeys = (e: React.KeyboardEvent<HTMLDivElement>): void => {
     const el = e.target as HTMLElement;
     if (el.closest('input, textarea, [role="combobox"], [role="listbox"]')) return;
+    const move = keyMove(e.key, e.shiftKey, e.altKey);
+    if (move && chosen && el.closest('[data-pick]') && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      e.stopPropagation();
+      const r = applyKey(canvas, chosen.id, move, gridFor(model.plan.columnWidths.length));
+      if (r) {
+        setCanvas(r.canvas);
+        say(placedText(r.object, model.plan.tableColumns, r.kind === 'resize' ? 'resized' : 'moved', t));
+      }
+      return;
+    }
     if (e.key === 'Delete' || e.key === 'Backspace') {
       e.preventDefault();
       e.stopPropagation();
@@ -125,10 +145,12 @@ export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames,
       e.preventDefault();
       e.stopPropagation();
       dispatch({ t: 'undo' });
+      say(t('builder.printEditor.announce.undone'));
     } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) {
       e.preventDefault();
       e.stopPropagation();
       dispatch({ t: 'redo' });
+      say(t('builder.printEditor.announce.redone'));
     } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') {
       e.preventDefault();
       e.stopPropagation();
@@ -179,7 +201,12 @@ export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames,
       const d = drag.current;
       drag.current = null;
       setGuides([]);
-      if (d && d.key !== '' && d.range) dispatch({ t: 'settle', base: d.base, next: settle(d.base, d.state.id, d.range, cells) });
+      if (d && d.key !== '' && d.range) {
+        const next = settle(d.base, d.state.id, d.range, cells);
+        dispatch({ t: 'settle', base: d.base, next });
+        const o = next.objects.find((x) => x.id === d.state.id);
+        if (o) say(placedText(o, model.plan.tableColumns, d.state.handle ? 'resized' : 'moved', t));
+      }
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
@@ -205,8 +232,8 @@ export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames,
         <div className={styles.main}>
           <div className={styles.toolbar} role="toolbar" aria-label={t('builder.printEditor.toolbar')}>
             <div className={styles.tools} role="group" aria-label={t('builder.printEditor.history')}>
-              <Button size="sm" data-tool="undo" disabled={!canUndo(hist)} onClick={() => dispatch({ t: 'undo' })}>{t('builder.printEditor.tool.undo')}</Button>
-              <Button size="sm" data-tool="redo" disabled={!canRedo(hist)} onClick={() => dispatch({ t: 'redo' })}>{t('builder.printEditor.tool.redo')}</Button>
+              <Button size="sm" data-tool="undo" disabled={!canUndo(hist)} onClick={() => { dispatch({ t: 'undo' }); say(t('builder.printEditor.announce.undone')); }}>{t('builder.printEditor.tool.undo')}</Button>
+              <Button size="sm" data-tool="redo" disabled={!canRedo(hist)} onClick={() => { dispatch({ t: 'redo' }); say(t('builder.printEditor.announce.redone')); }}>{t('builder.printEditor.tool.redo')}</Button>
             </div>
             <div className={styles.tools} role="group" aria-label={t('builder.printEditor.toolbar')}>
               {ADDABLE.map((k) => {
@@ -245,7 +272,7 @@ export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames,
           <ul className={styles.list}>
             {plan.objects.map((o) => (
               <li key={o.id} className={styles.object} data-object-id={o.id} data-selected={selected === o.id ? 'true' : 'false'}>
-                <button type="button" className={styles.pick} aria-pressed={selected === o.id} onClick={() => setSelected(o.id)} onKeyDown={(e) => { if (e.key === 'Enter' && selected === o.id && o.kind === 'text') { e.preventDefault(); startEdit(o.id); } }}>
+                <button type="button" className={styles.pick} data-pick aria-pressed={selected === o.id} onClick={() => { setSelected(o.id); say(t('builder.printEditor.announce.selected', { name: objectName(o, plan.tableColumns, t) })); }} onKeyDown={(e) => { if (e.key === 'Enter' && selected === o.id && o.kind === 'text') { e.preventDefault(); startEdit(o.id); } }}>
                   {objectName(o, plan.tableColumns, t)}
                   {o.kind !== 'table' ? <span className={styles.mode}>{` · ${t(`builder.printEditor.mode.${o.mode}` as MessageKey)}`}</span> : null}
                 </button>
@@ -259,6 +286,7 @@ export function PrintEditorDialog({ sheetName, print, storedCanvas, columnNames,
           {opened.problems.length > 0 ? <p className={styles.note} role="status">{t('builder.printEditor.invalid', { first: opened.problems[0]! })}</p> : opened.converted ? <p className={styles.note}>{t('builder.printEditor.converted')}</p> : null}
           <p className={styles.note}>{t('builder.printEditor.sampleNote')}</p>
         </aside>
+        <div className={styles.live} role="status" aria-live="polite" data-announce>{announce}</div>
       </div>
       {asking ? (
         <Dialog
