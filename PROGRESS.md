@@ -564,7 +564,7 @@ test; tables are generated. Every task starts with the failing test. A task that
 import in the app, the review.
 
 The files (SPEC 21.1 and 21.3), engine, `src/engine/reftable-io/`
-- [ ] T14.1 `export-data.ts`: the csv writer (byte order mark, comma, quoting, ISO dates, `true`/`false`, empty cells) and the file name rules (SPEC 21.1). Tests first: the bytes, the quoting of commas, quotes, line breaks and accents, equal bytes for equal input, the round trip with the Phase 5 `parseCsv` and `prepareImport` (same columns, types, rows).
+- [x] T14.1 `export-data.ts`: the csv writer (byte order mark, comma, quoting, ISO dates, `true`/`false`, empty cells) and the file name rules (SPEC 21.1). Tests first: the bytes, the quoting of commas, quotes, line breaks and accents, equal bytes for equal input, the round trip with the Phase 5 `parseCsv` and `prepareImport` (same columns, types, rows).
 - [ ] T14.2 The xlsx writer for one version (one sheet named after the table, typed cells, date cells with the format `yyyy-mm-dd`), with the writer that the Output step already uses (no new dependency). Tests first: read the file back with the Phase 5 reader (`readGrid`, `prepareImport`) for the four column types, empty cells, 50,000 rows and 100 columns; a sheet name with illegal characters or over 31 characters.
 - [ ] T14.3 `table-file.ts`: `exportRefTable(record)` gives the text of the `.reftable.json` and its file name (SPEC 21.1 point 2: the order of the keys, 2 spaces, a final line break, equal bytes for equal input, no id, no link, no notice). Tests first, including the refusal above 40 MB with the message of 21.2 point 3.
 - [ ] T14.4 `read-table-file.ts`: `readRefTableFile(text)` (SPEC 21.3): size, JSON with position, `format` and `formatVersion`, name and description, versions, dates, columns, rows, cells, the refused keys; all the errors up to 20 with the position and what to do, in the order of 21.3; the warnings. Tests first for every error and its order.
@@ -753,6 +753,11 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 - [x] T9.23 `dropLastRows` for the Input step (SPEC 13.2, D143): engine setting (xlsx and csv), analysis proposal (the last 1 or 2 rows are sums), line in the analysis panel, field in the form, messages en and vi, layout fixtures `trailing-total` and `trailing-totals`. Then the full gates again.
 
 ## Log
+
+### 2026-12-11 T14.1 csv writer and file names
+Changed: src/engine/reftable-io/export-data.ts and test, docs/DECISIONS.md (D185).
+Gates run: check PASS (193 files, 2890 tests). Store check for T14.8 done: existing methods can make the table, the versions and the dates; drafts may overlap (D185).
+Next: T14.2.
 
 ### 2026-12-11 Phases 14 and 15 planned
 Harold asked for (1) export and import of reference tables and (2) a print layout editor in a popup with drag and drop. After two rounds of questions (D175 to D183) the work is two phases. Docs updated: SPEC sections 21 (Phase 14) and 22 (Phase 15) with the scope list, the phase table and the gates; `GOALS.md` with the two goals; this file with the task lists T14.1 to T14.16 and T15.1 to T15.26 and the rows of Needs Harold; `docs/DECISIONS.md` D175 to D183 (next free D185); `CLAUDE.md` and `PROMPT.md` (scope of each phase); `docs/DESIGN.md` (placeholders for the new screens). No code was changed. Phase 14 starts after the Phase 13 state is on `main`; Phase 15 starts after Phase 14 is merged, and its first task is a spike that can stop it.
