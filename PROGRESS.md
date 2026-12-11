@@ -580,7 +580,7 @@ Import in the app (SPEC 21.4)
 - [x] T14.10 E2E journeys: export in one browser context and import as the admin in a clean one (the same table, every version a draft, the dates kept); an invalid file saves nothing; a taken name; the same on the local store and, where `test:functions`/`test:db` cover it, against a local Supabase; and one test that fails on any request that is not a static file or a store call.
 
 Rules, docs and review
-- [ ] T14.11 Docs: `docs/DEPLOY.md` ("Upgrade to Phase 14": no migration, no function, the app only, what the files hold, that the table file is as sensitive as the table, that a link is set again after an import, the limits of 21.3, how to check it, and the sentence in "Limits" about reference tables), `README.md`, `docs/DESIGN.md` (the export menu, the import dialog) and `CLAUDE.md` are updated.
+- [x] T14.11 Docs: `docs/DEPLOY.md` ("Upgrade to Phase 14": no migration, no function, the app only, what the files hold, that the table file is as sensitive as the table, that a link is set again after an import, the limits of 21.3, how to check it, and the sentence in "Limits" about reference tables), `README.md`, `docs/DESIGN.md` (the export menu, the import dialog) and `CLAUDE.md` are updated.
 - [ ] T14.12 The sweep of the rules: the Reference tables route with the Export menu open and closed, the import dialog in each state, the entry points for the admin and for a user, in light 1280 and 1440 and dark 1440, with the pseudo-locale; run the full `npm run test:ui-rules` in the background and fix what it finds.
 - [ ] T14.13 `docs/UI_AUDIT_P14.md`: the review of the new screens in both themes and in Vietnamese (the header with the menu, the dialog in each state with a long name, 20 errors, a table file with 20 versions); add each finding that is not cosmetic to the list below as a new task.
 - [ ] T14.14 The findings of T14.13, each as a task of its own (leave this line open until the audit is written, then replace it with the tasks).
@@ -753,6 +753,11 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 - [x] T9.23 `dropLastRows` for the Input step (SPEC 13.2, D143): engine setting (xlsx and csv), analysis proposal (the last 1 or 2 rows are sums), line in the analysis panel, field in the form, messages en and vi, layout fixtures `trailing-total` and `trailing-totals`. Then the full gates again.
 
 ## Log
+
+### 2026-12-11 T14.11 Docs
+Changed: docs/DEPLOY.md ("Upgrade to Phase 14" and the sentence in "Limits"), README.md, docs/DESIGN.md (the export menu, the import dialog, the states to check), CLAUDE.md (the files of the UI part).
+Gates run: check PASS (199 files, 2941 tests).
+Next: T14.12.
 
 ### 2026-12-11 T14.10 E2E journeys of the import
 Changed: e2e/ref-table-journeys.spec.ts (5 journeys: a table file made in one browser context imported as the admin in a clean one, same table with every version a draft and the dates kept, compared cell by cell through `window.dfwStore`; the request watcher that fails on anything but a GET of a static file, with a test that it does fail on a POST; an invalid file saves nothing; a taken name refused in the dialog and at the store when it was taken after the dialog checked; a user has no button and `createRefTable` and `importRefTable` from the page are refused with `forbidden`), integration/supabase-store.test.ts (the same sequence on a local Supabase: drafts with dates, overlapping drafts, taken name and a user refused).
