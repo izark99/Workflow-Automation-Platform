@@ -1502,3 +1502,39 @@ Measured on `/dev/components` in Vietnamese at 1440 px, light theme, with `min-w
 - Pages build after Phase 13: the main file is 2,131,679 bytes (2,047,914 after Phase 12; limit 2,300,000) and `dist` is 3,557,656 bytes (3,470,084). The brief is 35,214 characters without a request or a file; the warning above 100,000 characters is unchanged. (Measured by the build.)
 - In step 3 "Check the answer" is a normal button and "Create draft flow" is the one primary button, because the UI rules allow one primary button in a dialog. The check can also be run by choosing a file. (Decided by the build; cosmetic and reversible.)
 
+
+## D175 Phases 14 and 15: two phases, not one
+
+Harold asked on 11 Dec 2026 for (1) export and import of reference tables and (2) a print layout editor in a popup with drag and drop. The two are different in size and risk, so they are two phases with their own goal, gates and pull request: Phase 14 (export and import of reference tables, SPEC 21) and Phase 15 (the print layout editor, SPEC 22). Phase 15 starts only when Phase 14 is merged. (Asked and answered.)
+
+## D176 Phase 14: two kinds of file
+
+Both are in scope: (a) a data file of one version, `.xlsx` or `.csv`, data only, that the existing import of Phase 5 can read back; (b) a table file, `.reftable.json`, that holds the name, the description, the columns with their types and every version with its dates, for a backup or for moving a table to another environment. (Asked and answered.)
+
+## D177 Phase 14: the table file always imports as drafts, into a new table
+
+An import of a table file never publishes. It makes a new table (the name is checked and may be changed, an existing table is never overwritten) and every version of the file becomes a draft, with its dates and its rows. A version that was published in the file arrives as a draft too, and the admin publishes each one as today. Drafts of one table may overlap (only published versions may not, `ref_table_versions_no_overlap`), so the import never fails on dates; it warns that two versions overlap, because the second publish would fail. The link of a table (`RefLink`) is server configuration and is not in the file. Importing into an existing table stays the job of the Phase 5 import of one xlsx or csv version. The "never publishes" part was asked and answered; the rest was settled by Claude from the rules of SPEC 4 and 12.1 (reversible) and is listed under Needs Harold.
+
+## D178 Phase 14: who may export and import, the formats
+
+Export is allowed to everyone who can open the rows of the table (the screen already limits that), and runs in the browser from the rows that the app holds: no request. Import of a table file is for the admin only, as the Phase 5 import is. The csv is UTF-8 with a byte order mark, comma separated, one header row; the xlsx has one sheet with the table name and one header row, typed cells. File names: `<table name>-v<n>.xlsx`, `.csv` and `<table name>.reftable.json`. Limits of the file: 50,000 rows for each version (as today), 100 columns, at most 20 versions and 40 MB. (Defaults chosen by Claude; cosmetic and reversible; listed under Needs Harold.)
+
+## D179 Phase 15: a free canvas in a popup, snapped to the sheet grid
+
+The print layout is edited on a page drawn in a large popup (like a small Word): the person adds objects and drags, resizes and edits them in place. Objects are placed freely but snap to the grid of the sheet (the columns of the layout, rows in small steps), because an xlsx cell grid cannot hold text or a table at any x and y. The page in the popup therefore matches the xlsx file point for point, and D141 (the preview draws the same plan as the file) stays. An image can sit at an exact position because ExcelJS anchors it freely. (Asked and answered; the cost and risk of a free canvas were stated and accepted.)
+
+## D180 Phase 15: the objects, and the logo reverses an out-of-scope line
+
+Four kinds of object can be added to the page: a text box (with the tokens `{month_year}`, `{param:key}` and the others of SPEC 16), the data table, a signature block with page numbers, and an image such as a company logo. "A company logo on a printed report" was out of scope; it is now in scope for the print layout only. An image is stored in the flow definition, so it needs limits (type png or jpg, size, count) and is not an input file; the limits are listed under Needs Harold. (Asked and answered.)
+
+## D181 Phase 15: how an object behaves on several pages
+
+Each object has a page mode: first page only, every page (as a header or a footer), last page only, or follows the table (for example a signature that goes down after the last row). The table runs from the place where it was dragged to the end of the print area; the pages after the first start at the top margin of the print area. The canvas draws one template page. The exact rules where modes meet the table (a top band of repeated objects, a bottom band, an object that would overlap the table) are settled by the spike of T15.1 and written to `docs/DECISIONS.md` then. (Asked and answered; the details are open until the spike.)
+
+## D182 Phase 15: old layouts stay valid
+
+A flow with a Phase 9 print layout (header lines, date line, signers, page numbers) is not changed and prints exactly as before. The editor opens it as objects (a conversion function that is tested), and the layout becomes a canvas layout only when the person saves from the editor. The form group "Print layout" keeps the page setup (paper, orientation, margins, fit width, repeat header row); the objects move to the editor. (Default chosen by Claude; reversible; listed under Needs Harold.)
+
+## D183 Phase 15 comes with a stated risk and a first task that can stop it
+
+A free canvas, a new plan and writer, images and an editor with undo is the largest phase so far, and the main risk is that the preview and the xlsx file disagree. Its first task (T15.1) is a spike on the model (snap to grid, page modes, one image) with a test that the plan of the preview and the cells of the file agree. If the spike shows that the model cannot hold, the task stops and asks Harold before any screen is built (D162 is the precedent). (Decided with Harold's choices in D179 to D181.)
