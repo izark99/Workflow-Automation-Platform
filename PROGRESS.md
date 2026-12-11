@@ -568,7 +568,7 @@ The files (SPEC 21.1 and 21.3), engine, `src/engine/reftable-io/`
 - [x] T14.2 The xlsx writer for one version (one sheet named after the table, typed cells, date cells with the format `yyyy-mm-dd`), with the writer that the Output step already uses (no new dependency). Tests first: read the file back with the Phase 5 reader (`readGrid`, `prepareImport`) for the four column types, empty cells, 50,000 rows and 100 columns; a sheet name with illegal characters or over 31 characters.
 - [x] T14.3 `table-file.ts`: `exportRefTable(record)` gives the text of the `.reftable.json` and its file name (SPEC 21.1 point 2: the order of the keys, 2 spaces, a final line break, equal bytes for equal input, no id, no link, no notice). Tests first, including the refusal above 40 MB with the message of 21.2 point 3.
 - [x] T14.4 `read-table-file.ts`: `readRefTableFile(text)` (SPEC 21.3): size, JSON with position, `format` and `formatVersion`, name and description, versions, dates, columns, rows, cells, the refused keys; all the errors up to 20 with the position and what to do, in the order of 21.3; the warnings. Tests first for every error and its order.
-- [ ] T14.5 The round trip: for generated tables (four types, empty cells, hard text, three versions, 50,000 rows, 100 columns) `exportRefTable` then `readRefTableFile` gives equal name, description, columns, types, rows and dates, and every status is read as a draft. A property-style test with a seeded generator, in `acceptance/`.
+- [x] T14.5 The round trip: for generated tables (four types, empty cells, hard text, three versions, 50,000 rows, 100 columns) `exportRefTable` then `readRefTableFile` gives equal name, description, columns, types, rows and dates, and every status is read as a draft. A property-style test with a seeded generator, in `acceptance/`.
 
 Export in the app (SPEC 21.2)
 - [ ] T14.6 The "Export" menu in the table header of the Reference tables screen (SPEC 21.2, DESIGN "Reference table export and import"): the three items, the version that is open, only for a table whose rows the person may open, a download made in the browser, a toast with the file name, en and vi wording. Tests first (component test, then an e2e that compares the downloaded bytes with the table for the three kinds).
@@ -753,6 +753,11 @@ Request of Harold (2026-11-30, after T9.22a): the Input step, "Analyze a sample 
 - [x] T9.23 `dropLastRows` for the Input step (SPEC 13.2, D143): engine setting (xlsx and csv), analysis proposal (the last 1 or 2 rows are sums), line in the analysis panel, field in the form, messages en and vi, layout fixtures `trailing-total` and `trailing-totals`. Then the full gates again.
 
 ## Log
+
+### 2026-12-11 T14.5 Round trips of generated tables
+Changed: acceptance/reftable-roundtrip.spec.ts (seeded generator; table file with three versions, 50,000 rows, 100 columns; xlsx and csv through the Phase 5 reader for 50,000 rows and for 100 columns), src/engine/reftable-io/index.ts, the xlsx writer (a carriage return is written as a line feed, D186).
+Gates run: check PASS (196 files, 2918 tests), test:acceptance PASS (69 passed, 1 skipped, both datasets).
+Next: T14.6.
 
 ### 2026-12-11 T14.4 Table file reader
 Changed: src/engine/reftable-io/read-table-file.ts and test (17 tests: every error code, the order, the 20-error cap with the total count, refused keys with path, warnings, the round trip with `exportRefTable`), docs/DECISIONS.md (D187).

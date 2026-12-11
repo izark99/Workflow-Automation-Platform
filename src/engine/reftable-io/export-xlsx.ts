@@ -24,7 +24,8 @@ function cellOf(type: Column['type'], v: Cell | undefined): XLSX.CellObject | un
     const s = serial(String(v));
     return s === undefined ? { t: 's', v: String(v) } : { t: 'n', v: s, z: XLSX_DATE_FORMAT };
   }
-  return { t: 's', v: String(v) };
+  // SheetJS writes a carriage return as `_x000d_`, which the Phase 5 reader keeps as that text; a line break in an Excel cell is a line feed anyway (D186).
+  return { t: 's', v: String(v).replace(/\r\n?/g, '\n') };
 }
 
 /** The bytes of an xlsx file with one sheet named after the table: a header row, then typed cells. The same input gives the same bytes. */

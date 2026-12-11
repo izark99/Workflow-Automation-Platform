@@ -37,6 +37,11 @@ describe('xlsxBytes', () => {
     expect(sheets[0]!.startsWith('Limits 2026 what')).toBe(true);
   });
 
+  it('writes a carriage return as a line feed, which the reader reads back as one', async () => {
+    const grid = await readGrid(file(xlsxBytes('T', [{ name: 'c', type: 'text' }], [['a\r\nb'], ['c\rd']])));
+    expect(grid.rows.slice(1)).toEqual([['a\nb'], ['c\nd']]);
+  });
+
   it('reads a table with no rows as the header only', async () => {
     const grid = await readGrid(file(xlsxBytes('T', cols, [])));
     expect(grid.rows).toEqual([cols.map((c) => c.name)]);
